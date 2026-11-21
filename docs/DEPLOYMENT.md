@@ -22,10 +22,15 @@ never a personal one, and hand its login to the organisation.
    npx supabase functions deploy admin-users
    ```
 
+Supabase may label the keys **Publishable key** / **Secret key** (new names) or
+**anon public** / **service_role** (legacy names). Either pair works: publishable/anon
+for the app, secret/service_role for the bootstrap script only.
+
 ## 2. First admin (DGM)
+In a **PowerShell** window opened in this folder:
 ```
-set SUPABASE_URL=https://<ref>.supabase.co
-set SUPABASE_SERVICE_ROLE_KEY=<service role key>
+$env:SUPABASE_URL="https://<ref>.supabase.co"
+$env:SUPABASE_SERVICE_ROLE_KEY="<secret / service_role key>"
 node scripts/create-admin.mjs
 ```
 Enter the DGM's name and mobile (see PILOT_CHECKLIST.md). Note the temporary PIN
@@ -40,8 +45,10 @@ it prints. Close the terminal afterwards so the key isn't left in the session.
    npx wrangler pages deploy dist --project-name rick-labour
    ```
    The app is live at `https://rick-labour.pages.dev`.
-4. Add that URL to the Edge Function CORS allow-list and to Supabase
-   **Authentication → URL Configuration → Site URL**.
+4. Add that URL to Supabase **Authentication → URL Configuration → Site URL**.
+   The Edge Function already allows `https://rick-labour.pages.dev` (and its preview
+   sub-domains). If Cloudflare gave a different address, set it once:
+   `npx supabase secrets set ALLOWED_ORIGINS=https://<your-address>`
 
 To publish an update later: `npm run build` then the same `wrangler pages deploy` command.
 Installed phones update automatically.

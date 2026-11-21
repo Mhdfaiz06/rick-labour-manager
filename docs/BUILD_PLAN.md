@@ -68,13 +68,14 @@ dashboard clicks), stop and give exact instructions.
 > Status 2026-11-21: verified in the UI against the local stand-in: add user → temp PIN (Copy / WhatsApp) → first login forced PIN change (weak PIN refused) → reset PIN → turn access off (user blocked at login and mid-session) → add future wage rate → every action in the Activity log. Admin cannot switch off or demote themselves. The real Edge Function is checked in Phase 8.
 
 ## Phase 8 – PWA, polish, deploy
-- [ ] Manifest, icons, `autoUpdate` service worker, update toast, install-hint banner.
-- [ ] Accessibility pass (keyboard, focus, labels, contrast, reduced motion).
-- [ ] Performance: code-split admin and print routes; check bundle size.
+- [x] Manifest, icons, `autoUpdate` service worker, update toast, install-hint banner.
+- [x] Accessibility pass (keyboard, focus, labels, contrast, reduced motion).
+- [x] Performance: code-split admin and print routes; check bundle size.
 - [ ] Follow docs/DEPLOYMENT.md with the user: Supabase project, migrations, function, Cloudflare Pages, keep-alive ping, first admin.
-- [ ] Write `README.md` (short: what it is, how to deploy updates) and `docs/USER_GUIDE.md` (non-technical, step-by-step with screenshots placeholders: install, sign in, weekly entry, approve, add a supervisor, reset a PIN).
+- [x] Write `README.md` (short: what it is, how to deploy updates) and `docs/USER_GUIDE.md` (non-technical, step-by-step with screenshots placeholders: install, sign in, weekly entry, approve, add a supervisor, reset a PIN).
 - [ ] Walk through SPEC.md §9 acceptance checklist on the deployed app; record results.
 **Done when:** live URL works on an Android phone, installed to home screen, and the checklist passes.
+> Status 2026-11-21: axe-core (WCAG 2.1 A/AA) passes on every screen in light and dark. First load is about 160 KB gzipped JS (vendor-react 82 KB, vendor-supabase 56 KB, app 16 KB + shared 8 KB); entry, statements, print, labourers, admin and settings are lazy-loaded. Production preview: the service worker controls the page, the app opens offline, and a rebuilt deploy was picked up automatically with the "App updated." toast. Deployment and the live checklist are next (need the user).
 
 ## Decisions log
 Record any choice not covered by the docs (date — decision — reason).
