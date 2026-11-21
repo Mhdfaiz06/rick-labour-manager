@@ -38,10 +38,11 @@ dashboard clicks), stop and give exact instructions.
 **Done when:** you can toggle themes on a demo page, components look right at 360px and 1280px, both themes pass contrast.
 
 ## Phase 4 – Auth
-- [ ] Login (phone + PIN), Change PIN (forced when `must_change_pin`), sign out.
-- [ ] Deactivated / missing profile handling with clear messages.
-- [ ] Friendly errors for wrong PIN and rate limits.
+- [x] Login (phone + PIN), Change PIN (forced when `must_change_pin`), sign out.
+- [x] Deactivated / missing profile handling with clear messages.
+- [x] Friendly errors for wrong PIN and rate limits.
 **Done when:** bootstrap admin can log in, is forced to change PIN, then lands on Home.
+> Status 2026-11-21: screens built; checked at 360px incl. the network-error path. Live login + forced PIN change is checked in Phase 8 against the real project.
 
 ## Phase 5 – Labourers & weekly entry
 - [ ] Labourers screen (list, add, rename, deactivate).
@@ -95,3 +96,4 @@ Record any choice not covered by the docs (date — decision — reason).
 - 2026-11-21 — `<meta name="theme-color">` follows the top-bar colour (surface): #FFFFFF light, #161E27 dark.
 - 2026-11-21 — Signed-in profile is cached in localStorage so the app opens offline; the DB still enforces everything.
 - 2026-11-21 — Dev-only `/dev/ui` page shows the whole UI kit (not included in production builds).
+- 2026-11-21 — Login remembers the last mobile number on the device (not the PIN) and signs in automatically when the 6th PIN digit is typed. Sign out is device-only (`scope: 'local'`) so it also works offline.
