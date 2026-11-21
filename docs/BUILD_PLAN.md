@@ -45,11 +45,12 @@ dashboard clicks), stop and give exact instructions.
 > Status 2026-11-21: screens built; checked at 360px incl. the network-error path. Live login + forced PIN change is checked in Phase 8 against the real project.
 
 ## Phase 5 – Labourers & weekly entry
-- [ ] Labourers screen (list, add, rename, deactivate).
-- [ ] Entry wizard (3 steps), labourer picker sheet, copy from last week, day chips, steppers, live preview, sticky total bar.
-- [ ] Draft autosave/resume, offline banner and blocked send.
-- [ ] Submit via `submit_statement`; success screen; DB error messages surfaced.
+- [x] Labourers screen (list, add, rename, deactivate).
+- [x] Entry wizard (3 steps), labourer picker sheet, copy from last week, day chips, steppers, live preview, sticky total bar.
+- [x] Draft autosave/resume, offline banner and blocked send.
+- [x] Submit via `submit_statement`; success screen; DB error messages surfaced.
 **Done when:** a supervisor can submit a statement on a 360px screen; DB totals match the preview; duplicates are refused with a clear message.
+> Status 2026-11-21: verified at 360px against a local stand-in API running the real migrations in PGlite (RLS + RPC + triggers): submitted 2 labourers, DB totals = preview (₹5,750); duplicate refused with "A statement for this road, week and section already exists."; offline send blocked, draft kept across a browser restart. Re-check on the real project in Phase 8.
 
 ## Phase 6 – Statements & review
 - [ ] List with filters/search, detail page, timeline.
@@ -97,3 +98,7 @@ Record any choice not covered by the docs (date — decision — reason).
 - 2026-11-21 — Signed-in profile is cached in localStorage so the app opens offline; the DB still enforces everything.
 - 2026-11-21 — Dev-only `/dev/ui` page shows the whole UI kit (not included in production builds).
 - 2026-11-21 — Login remembers the last mobile number on the device (not the PIN) and signs in automatically when the 6th PIN digit is typed. Sign out is device-only (`scope: 'local'`) so it also works offline.
+- 2026-11-21 — One draft per user per device (`rick.draft.<userId>`); `/entry?resend=<id>` loads a rejected statement into it (asks before replacing an unsent draft). Route `/entry/:draftId` not needed.
+- 2026-11-21 — "Copy from last week" copies the labourers only (not days/grass/deductions) so old attendance can't be sent by mistake; skips inactive labourers.
+- 2026-11-21 — Road can't be changed once labourers are added (labourers belong to a road); remove them first.
+- 2026-11-21 — Roads, wage rates and labourer lists are cached on the phone so an entry can be prepared offline.

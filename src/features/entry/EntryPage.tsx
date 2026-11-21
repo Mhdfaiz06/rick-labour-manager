@@ -1,10 +1,379 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, Copy, Send, Trash2, UserPlus, Users, WifiOff } from 'lucide-react'
 import { Page } from '../../components/layout/Page'
+import { Button } from '../../components/ui/Button'
+import { IconButton } from '../../components/ui/IconButton'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
+import { Banner } from '../../components/ui/Banner'
+import { ErrorCard } from '../../components/ui/ErrorCard'
+import { SkeletonList } from '../../components/ui/Skeleton'
+import { useToast } from '../../components/ui/Toast'
+import { useProfile } from '../../hooks/useAuth'
+import { useAsync } from '../../hooks/useAsync'
+import { useOnline } from '../../hooks/useOnline'
+import { latestAllowedWeek } from '../../lib/dates'
+import { computeTotals, MAX_LABOURERS } from '../../lib/wages'
+import { formatRupees } from '../../lib/money'
+import { friendlyError } from '../../lib/errors'
+import { S } from '../../lib/strings'
+import type { Labourer } from '../../lib/database.types'
+import { listWageRates, rateFor, roadName } from '../common/api'
+import { useRoads } from '../common/useRoads'
+import { listLabourers } from '../labourers/api'
+import { clearDraft, hasContent, loadDraft, newDraft, newLine, saveDraft, type Draft, type DraftLine } from './draft'
+import { draftFromRejected, lastWeekLines, submitStatement } from './api'
+import { labourerProblems, weekSiteProblems, allProblems } from './validation'
+import { StepWeekSite } from './StepWeekSite'
+import { StepReview } from './StepReview'
+import { LabourerCard } from './LabourerCard'
+import { LabourerPicker } from './LabourerPicker'
+import { StickyBar } from './StickyBar'
+import { SentScreen } from './SentScreen'
 
-// Placeholder – built in a later phase.
 export default function EntryPage() {
+  const profile = useProfile()
+  const uid = profile.id
+  const toast = useToast()
+  const online = useOnline()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const resendId = params.get('resend')
+  const roads = useRoads()
+  const rates = useAsync(listWageRates, [])
+  const latest = latestAllowedWeek()
+
+  const [stored, setDraft] = useState<Draft>(() => loadDraft(uid) ?? newDraft('', latest))
+  const [showErrors, setShowErrors] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [confirmSend, setConfirmSend] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
+  const [sentId, setSentId] = useState<string | null>(null)
+  const [replaceOk, setReplaceOk] = useState(false)
+  const [resendError, setResendError] = useState<string | null>(null)
+  const [copying, setCopying] = useState(false)
+
+  // A single accessible road is preselected.
+  const road = stored.road || (roads.mine.length === 1 ? roads.mine[0].code : '')
+  const draft = useMemo<Draft>(() => ({ ...stored, road }), [stored, road])
+  const rate = draft.week && rates.data ? rateFor(rates.data, draft.week) : null
+  const labourers = useAsync(() => (road ? listLabourers(road) : Promise.resolve([])), [road])
+
+  // Save on every change (only once something has been typed).
+  useEffect(() => {
+    if (!sentId && (hasContent(stored) || stored.resubmissionOf)) saveDraft(uid, stored)
+  }, [stored, uid, sentId])
+
+  // "Fix and resend": load the rejected statement into the draft.
+  const resendPending = !!resendId && stored.resubmissionOf !== resendId
+  const askReplace = resendPending && hasContent(stored) && !replaceOk
+  useEffect(() => {
+    if (!resendId || !resendPending || askReplace) return
+    let cancelled = false
+    draftFromRejected(resendId).then(
+      (d) => !cancelled && setDraft({ ...newDraft(), ...d, step: 2 }),
+      (e) => !cancelled && setResendError(friendlyError(e)),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [resendId, resendPending, askReplace])
+
+  const update = useCallback((patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch })), [])
+  const goStep = (step: Draft['step']) => {
+    update({ step })
+    setShowErrors(false)
+    window.scrollTo({ top: 0 })
+  }
+
+  const changeLine = useCallback(
+    (i: number, fn: (l: DraftLine) => DraftLine) =>
+      setDraft((d) => ({ ...d, lines: d.lines.map((l, j) => (j === i ? fn(l) : l)) })),
+    [],
+  )
+  const removeLine = useCallback(
+    (i: number, r: DraftLine) => {
+      setDraft((d) => ({ ...d, lines: d.lines.filter((l) => l.labourer_id !== r.labourer_id) }))
+      toast.info(S.entry.removed(r.name), {
+        label: S.common.undo,
+        onClick: () =>
+          setDraft((d) =>
+            d.lines.some((l) => l.labourer_id === r.labourer_id) || d.lines.length >= MAX_LABOURERS
+              ? d
+              : { ...d, lines: [...d.lines.slice(0, i), r, ...d.lines.slice(i)] },
+          ),
+      })
+    },
+    [toast],
+  )
+
+  const addLabourer = (l: Labourer) =>
+    setDraft((d) =>
+      d.lines.length >= MAX_LABOURERS || d.lines.some((x) => x.labourer_id === l.id)
+        ? d
+        : { ...d, road: d.road || road, lines: [...d.lines, newLine(l.id, l.full_name)] },
+    )
+
+  const copyLastWeek = async () => {
+    setCopying(true)
+    try {
+      const lines = await lastWeekLines(uid, road, draft.section)
+      const active = new Set((labourers.data ?? []).filter((l) => l.active).map((l) => l.id))
+      const have = new Set(stored.lines.map((l) => l.labourer_id))
+      const extra = lines
+        .filter((l) => active.has(l.labourer_id) && !have.has(l.labourer_id))
+        .slice(0, MAX_LABOURERS - stored.lines.length)
+      const added = extra.length
+      setDraft((d) => {
+        const now = new Set(d.lines.map((l) => l.labourer_id))
+        const next = [...d.lines, ...extra.filter((l) => !now.has(l.labourer_id))].slice(0, MAX_LABOURERS)
+        return { ...d, road: d.road || road, lines: next }
+      })
+      if (added > 0) toast.success(S.entry.copiedLastWeek(added))
+      else toast.info(S.entry.nothingToCopy)
+    } catch (e) {
+      toast.error(friendlyError(e))
+    } finally {
+      setCopying(false)
+    }
+  }
+
+  const send = async () => {
+    if (!online) {
+      setConfirmSend(false)
+      toast.error(S.entry.offlineBlocked)
+      return
+    }
+    setSending(true)
+    setSendError(null)
+    try {
+      const id = await submitStatement(draft)
+      clearDraft(uid)
+      setSentId(id)
+    } catch (e) {
+      setSendError(friendlyError(e))
+    } finally {
+      setSending(false)
+      setConfirmSend(false)
+    }
+  }
+
+  const discard = () => {
+    clearDraft(uid)
+    setDraft(newDraft('', latest))
+    setConfirmDiscard(false)
+    toast.info(S.entry.draftDiscarded)
+    if (resendId) navigate('/entry', { replace: true })
+  }
+
+  const totals = rate ? computeTotals(draft.lines, rate) : null
+  const step1Problems = weekSiteProblems(draft, latest)
+  const step2Problems = labourerProblems(draft, rate)
+  const problems = allProblems(draft, rate, latest)
+  const addedIds = useMemo(() => new Set(draft.lines.map((l) => l.labourer_id)), [draft.lines])
+
+  if (sentId) return <SentScreen statementId={sentId} />
+
+  const title = draft.resubmissionOf ? S.entry.resendTitle : S.entry.title
+  const stepName = S.entry.stepNames[draft.step - 1]
+
+  if (resendError) {
+    return (
+      <Page title={title} back="/statements">
+        <ErrorCard message={resendError} />
+      </Page>
+    )
+  }
+  if (askReplace) {
+    return (
+      <Page title={title} back="/statements">
+        <ConfirmDialog
+          open
+          title={S.entry.resendTitle}
+          confirmLabel={S.entry.discardDraft}
+          confirmVariant="danger"
+          onConfirm={() => setReplaceOk(true)}
+          onCancel={() => navigate('/entry', { replace: true })}
+        >
+          You have an unsent draft on this phone. Throw it away and start fixing the rejected statement?
+        </ConfirmDialog>
+      </Page>
+    )
+  }
+  if (resendPending || (roads.loading && !roads.all.length)) {
+    return (
+      <Page title={title}>
+        <SkeletonList rows={3} />
+      </Page>
+    )
+  }
+
   return (
-    <Page title="New weekly entry">
-      <p className="text-muted">Coming soon.</p>
+    <Page
+      title={title}
+      bottomBar
+      actions={
+        (hasContent(stored) || stored.resubmissionOf) && (
+          <IconButton label={S.entry.discardDraft} tone="danger" onClick={() => setConfirmDiscard(true)}>
+            <Trash2 className="size-5" aria-hidden="true" />
+          </IconButton>
+        )
+      }
+    >
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-4">
+          <p className="text-sm font-semibold text-primary">{S.entry.step(draft.step, 3, stepName)}</p>
+          <div className="mt-2 grid grid-cols-3 gap-1.5" aria-hidden="true">
+            {[1, 2, 3].map((n) => (
+              <span key={n} className={`h-1.5 rounded-full ${n <= draft.step ? 'bg-primary' : 'bg-surface-2'}`} />
+            ))}
+          </div>
+          {hasContent(stored) && <p className="mt-2 text-xs text-muted">{S.entry.draftSaved}</p>}
+        </div>
+
+        {!online && draft.step === 3 && (
+          <Banner icon={WifiOff} tone="warning" className="mb-4">
+            {S.entry.offlineBlocked}
+          </Banner>
+        )}
+
+        {roads.error && !roads.all.length ? (
+          <ErrorCard message={roads.error} onRetry={roads.reload} />
+        ) : draft.step === 1 ? (
+          <StepWeekSite
+            draft={draft}
+            roads={roads.mine}
+            supervisorName={profile.full_name}
+            showErrors={showErrors}
+            onChange={update}
+          />
+        ) : draft.step === 2 ? (
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="secondary"
+                icon={<Copy className="size-5" aria-hidden="true" />}
+                loading={copying}
+                disabled={!online || draft.lines.length >= MAX_LABOURERS}
+                onClick={() => void copyLastWeek()}
+              >
+                {S.entry.copyLastWeek}
+              </Button>
+              <Button
+                icon={<UserPlus className="size-5" aria-hidden="true" />}
+                onClick={() => setPickerOpen(true)}
+                disabled={draft.lines.length >= MAX_LABOURERS}
+              >
+                {S.entry.addLabourer}
+              </Button>
+            </div>
+            {draft.lines.length >= MAX_LABOURERS && <p className="text-sm text-muted">{S.entry.maxReached}</p>}
+            {draft.lines.length === 0 ? (
+              <EmptyState icon={Users} message={S.entry.noLabourers} hint={S.entry.noLabourersHint} />
+            ) : (
+              draft.lines.map((l, i) => (
+                <LabourerCard
+                  key={l.labourer_id}
+                  index={i}
+                  line={l}
+                  week={draft.week}
+                  rates={rate}
+                  onChange={changeLine}
+                  onRemove={removeLine}
+                />
+              ))
+            )}
+            {showErrors && step2Problems.length > 0 && (
+              <p role="alert" className="text-sm font-medium text-danger">
+                {step2Problems[0]}
+              </p>
+            )}
+          </div>
+        ) : (
+          <StepReview
+            draft={draft}
+            roadLabel={roadName(roads.all, draft.road)}
+            rates={rate}
+            problems={problems}
+            sendError={sendError}
+          />
+        )}
+
+        <StickyBar net={totals ? totals.net : null}>
+          {draft.step > 1 && (
+            <Button variant="secondary" onClick={() => goStep((draft.step - 1) as Draft['step'])} aria-label={S.common.back}>
+              <ArrowLeft className="size-5" aria-hidden="true" />
+            </Button>
+          )}
+          {draft.step < 3 ? (
+            <Button
+              size="lg"
+              icon={<ArrowRight className="size-5" aria-hidden="true" />}
+              onClick={() => {
+                const p = draft.step === 1 ? step1Problems : step2Problems
+                if (p.length) {
+                  setShowErrors(true)
+                  toast.error(p[0])
+                  return
+                }
+                goStep((draft.step + 1) as Draft['step'])
+              }}
+            >
+              {S.common.next}
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              variant="success"
+              icon={<Send className="size-5" aria-hidden="true" />}
+              disabled={problems.length > 0}
+              onClick={() => (online ? setConfirmSend(true) : toast.error(S.entry.offlineBlocked))}
+            >
+              {S.entry.send}
+            </Button>
+          )}
+        </StickyBar>
+      </div>
+
+      <LabourerPicker
+        open={pickerOpen}
+        road={road}
+        labourers={labourers.data}
+        loadError={labourers.status === 'error' ? labourers.error : undefined}
+        onRetry={labourers.reload}
+        addedIds={addedIds}
+        count={draft.lines.length}
+        onPick={addLabourer}
+        onCreated={(l) => {
+          addLabourer(l)
+          labourers.reload()
+        }}
+        onClose={() => setPickerOpen(false)}
+      />
+      <ConfirmDialog
+        open={confirmSend}
+        title={S.entry.confirmTitle}
+        confirmLabel={S.entry.send}
+        confirmVariant="success"
+        loading={sending}
+        onConfirm={() => void send()}
+        onCancel={() => setConfirmSend(false)}
+      >
+        {S.entry.confirmBody(formatRupees(totals?.net ?? 0))}
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirmDiscard}
+        title={S.entry.discardDraft}
+        confirmLabel={S.entry.discardDraft}
+        confirmVariant="danger"
+        onConfirm={discard}
+        onCancel={() => setConfirmDiscard(false)}
+      >
+        {S.entry.discardConfirm}
+      </ConfirmDialog>
     </Page>
   )
 }
