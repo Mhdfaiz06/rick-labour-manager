@@ -1,0 +1,8 @@
+{
+  "name": "RICK Package B Labour Manager",
+  "short_name": "RICK Labour",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f5f8",
+  "theme_color": "#173b59"
+}

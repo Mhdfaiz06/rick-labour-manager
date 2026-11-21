@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b59"><title>RICK Package B | Labour Manager</title>
+<link rel="manifest" href="/manifest.json">
+<style>
+:root{--navy:#173b59;--blue:#2d648d;--bg:#f2f5f8;--line:#dce4ec;--muted:#64748b;--green:#16794b;--amber:#9a6700;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#17212b;font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--navy);color:#fff;padding:16px;position:sticky;top:0;z-index:4}header h1{font-size:19px;margin:0}header p{font-size:12px;color:#d5e3ee;margin:4px 0 0}
+main{max-width:1050px;margin:auto;padding:14px 12px 48px}.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;color:var(--navy);margin:0 0 12px}h3{font-size:14px;margin:0 0 8px;color:var(--navy)}
+label{font-size:12px;font-weight:650;color:#405164;display:block;margin:0 0 5px}
+input,select{width:100%;min-height:42px;border:1px solid #cbd5df;border-radius:9px;padding:9px;font:inherit;background:#fff}
+button{border:0;border-radius:9px;padding:11px 14px;font:600 14px system-ui;cursor:pointer}
+.primary{background:var(--navy);color:#fff}.secondary{background:#e8eef4;color:var(--navy)}.danger{background:#fff0ef;color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{margin-bottom:10px}
+.muted,.hint{color:var(--muted);font-size:12px;line-height:1.45}.hidden{display:none!important}
+.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:12px}.tabs button{white-space:nowrap}
+.tabactive{background:var(--navy);color:#fff}.tabidle{background:#e8eef4;color:var(--navy)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kpi{background:#eef4f8;border-radius:11px;padding:12px}.kpi small{display:block;color:var(--muted)}.kpi strong{font-size:21px;color:var(--navy)}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:middle}th{color:#405164;background:#f7f9fb}
+.tablewrap{overflow:auto}.worker{border:1px solid var(--line);border-radius:11px;padding:10px;margin:9px 0}
+.days{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0}.day{background:#f0f4f8;border-radius:7px;text-align:center;padding:6px 1px;font-size:11px}.day input{width:18px;min-height:0;height:18px;display:block;margin:5px auto 0;accent-color:var(--blue)}
+.summary{background:#eef4f8;border-radius:11px;padding:11px}.sumrow{display:flex;justify-content:space-between;padding:5px 0}.total{font-size:18px;font-weight:800;color:var(--green);border-top:1px solid #cbd8e3;padding-top:9px;margin-top:5px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.actions{display:flex;flex-wrap:wrap;gap:8px}.status{border-radius:20px;padding:4px 8px;font-size:11px;font-weight:700}.pending{background:#fff3cd;color:#805b00}.approved{background:#dcfce7;color:#166534}.rejected{background:#fee2e2;color:#991b1b}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+@media(min-width:700px){.kpis{grid-template-columns:repeat(4,1fr)}.workers{display:grid;grid-template-columns:1fr 1fr;gap:10px}.worker{margin:0}.wide{grid-column:1/-1}}
+@media print{header,.no-print{display:none!important}body{background:#fff}main{padding:0}.card{border:0}.workers{display:grid;grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>RICK Package B – Labour Manager</h1><p>Centralised O&M labour attendance, weekly wages and approvals</p></header>
+<main>
+<section id="login" class="card">
+<h2>Secure mobile OTP login</h2>
+<p class="muted">Sign in using your registered mobile number. Your account role and assigned road determine the access you receive.</p>
+<div class="field"><label>Mobile number (with country code)</label><input id="phone" type="tel" placeholder="+919876543210" autocomplete="tel"></div>
+<div id="recaptcha-container"></div>
+<div class="actions"><button id="sendOtp" class="primary">Send OTP</button></div>
+<div id="otpArea" class="hidden">
+<hr><div class="field"><label>Enter OTP</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP"></div>
+<button id="verifyOtp" class="primary">Verify and sign in</button>
+</div>
+<p id="loginMsg" class="hint" role="status"></p>
+</section>
+
+<section id="app" class="hidden">
+<div class="card row"><div><strong id="userLabel">Signed in</strong><div class="muted" id="roleLabel"></div></div><button id="signOut" class="secondary no-print">Sign out</button></div>
+<nav class="tabs no-print" id="tabs"></nav>
+<section id="dashboard" class="view"></section>
+<section id="entry" class="view hidden"></section>
+<section id="submissions" class="view hidden"></section>
+<section id="admin" class="view hidden"></section>
+</section>
+</main>
+<script type="module" src="/app.js"></script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});</script></body></html>

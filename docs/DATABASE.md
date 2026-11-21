@@ -1,0 +1,203 @@
+# Database Design – Supabase / Postgres
+
+All objects live in schema `public` unless noted. Put them in numbered migrations
+under `supabase/migrations/` (e.g. `0001_schema.sql`, `0002_rls.sql`,
+`0003_functions.sql`, `0004_seed.sql`). Migrations must be re-runnable on a
+fresh project with `supabase db reset`.
+
+## 1. Types
+```sql
+create type user_role   as enum ('admin','supervisor');
+create type road_access as enum ('ALL','KK','VC');
+create type stmt_status as enum ('pending','approved','rejected');
+```
+
+## 2. Tables
+
+### roads
+| col | type | notes |
+|---|---|---|
+| code | text PK | 'KK', 'VC' |
+| name | text not null | |
+| length_km | numeric(5,1) | |
+
+### profiles
+One row per auth user.
+| col | type | notes |
+|---|---|---|
+| id | uuid PK → auth.users(id) on delete cascade | |
+| full_name | text not null, 2–80 chars | |
+| phone | text not null unique, check `~ '^\+91[6-9][0-9]{9}$'` | E.164 |
+| role | user_role not null default 'supervisor' | |
+| road_access | road_access not null default 'ALL' | |
+| active | boolean not null default true | |
+| must_change_pin | boolean not null default true | |
+| created_at, updated_at | timestamptz default now() | |
+
+### wage_rates
+| col | type | notes |
+|---|---|---|
+| id | bigint identity PK | |
+| effective_from | date not null unique | |
+| basic_rate | int not null check > 0 | 850 |
+| grass_rate | int not null check >= 0 | 150 |
+| created_by | uuid → profiles | |
+| created_at | timestamptz | |
+
+Function `rate_for(d date)` returns the row with the greatest `effective_from <= d`.
+
+### labourers
+| col | type | notes |
+|---|---|---|
+| id | uuid PK default gen_random_uuid() | |
+| road_code | text → roads not null | |
+| full_name | text not null | |
+| phone | text null | optional |
+| active | boolean default true | |
+| created_by | uuid → profiles | |
+| created_at | timestamptz | |
+Unique `(road_code, lower(full_name))`.
+
+### statements
+| col | type | notes |
+|---|---|---|
+| id | uuid PK | |
+| road_code | text → roads not null | |
+| week_ending | date not null, check `extract(isodow from week_ending) = 6` | Saturday |
+| section | text not null, 1–120 chars | |
+| supervisor_name | text not null | copied from profile at submit |
+| submitted_by | uuid → profiles not null | |
+| status | stmt_status not null default 'pending' | |
+| basic_rate, grass_rate | int not null | snapshot from `rate_for(week_ending)` |
+| labourer_count, total_days, total_grass_days | int not null default 0 | computed |
+| total_basic, total_allowance, total_deduction, total_net | int not null default 0 | computed |
+| resubmission_of | uuid null → statements | |
+| review_note | text null | reason required when rejected |
+| reviewed_by | uuid null → profiles | |
+| reviewed_at | timestamptz null | |
+| created_at | timestamptz default now() | |
+
+Partial unique index (duplicate prevention):
+```sql
+create unique index statements_one_per_week
+  on statements (road_code, week_ending, lower(btrim(section)))
+  where status <> 'rejected';
+```
+Check: `status = 'rejected'` ⇒ `review_note` not empty.
+
+### statement_lines
+| col | type | notes |
+|---|---|---|
+| id | uuid PK | |
+| statement_id | uuid → statements on delete cascade | |
+| position | smallint 1–10 | unique per statement |
+| labourer_id | uuid → labourers not null | unique per statement |
+| labourer_name | text not null | snapshot |
+| mon, tue, wed, thu, fri, sat | boolean not null default false | |
+| grass_days | smallint not null check 0–6 | |
+| deduction | int not null check >= 0 | |
+| days | smallint generated always as (mon::int + … + sat::int) stored | |
+| check | `grass_days <= days` | |
+| basic, allowance, gross, net | int | set by trigger from statement rates |
+| check | `deduction <= gross` | via trigger (needs rates) |
+
+### audit_log
+| col | type | notes |
+|---|---|---|
+| id | bigint identity PK | |
+| at | timestamptz default now() | |
+| actor | uuid → profiles null | |
+| action | text not null | e.g. `statement.submitted`, `statement.approved`, `statement.rejected`, `user.created`, `user.pin_reset`, `user.deactivated`, `user.reactivated`, `rate.created` |
+| entity | text, entity_id text | |
+| details | jsonb | |
+
+## 3. Helper functions (SECURITY DEFINER, `set search_path = public`)
+```sql
+current_profile() returns profiles          -- for auth.uid(); null if none
+is_active_user()  returns boolean           -- profile exists and active
+is_admin()        returns boolean           -- active and role = 'admin'
+can_access_road(code text) returns boolean  -- active and (admin or road_access in ('ALL', code))
+```
+
+## 4. Row Level Security
+Enable RLS on every table. Revoke all from `anon`. Grant only what is listed.
+
+| table | select | insert | update | delete |
+|---|---|---|---|---|
+| roads | active users | – | – | – |
+| profiles | self, or admin | – (Edge Function only) | self: none directly (PIN flag cleared by RPC); admin: via Edge Function | – |
+| wage_rates | active users | admin, via RPC `add_wage_rate` | – | – |
+| labourers | `can_access_road(road_code)` | `can_access_road(road_code)` | `can_access_road(road_code)` (name, phone, active only) | – |
+| statements | `can_access_road(road_code)` | – (RPC only) | – (RPC only) | – |
+| statement_lines | via parent statement access | – | – | – |
+| audit_log | admin | – (functions only) | – | – |
+
+## 5. RPC functions (SECURITY DEFINER, validate everything, raise friendly errors)
+
+Use `raise exception using errcode = 'P0001', message = '<plain English>'`
+for business-rule failures so the client can show the message directly.
+
+### `submit_statement(p jsonb) returns uuid`
+Input:
+```json
+{ "road_code":"KK", "week_ending":"2026-12-12", "section":"Ch 12+400 – 14+000",
+  "resubmission_of": null,
+  "lines":[{"labourer_id":"…","days":{"mon":true,"tue":true,"wed":true,"thu":true,"fri":true,"sat":false},
+            "grass_days":2,"deduction":500}] }
+```
+Steps: require active user and `can_access_road`; check week is a Saturday and not
+after the upcoming Saturday (Asia/Kolkata); 1–10 lines, unique labourers, each
+labourer belongs to the road and is active; snapshot rates; insert statement +
+lines; trigger computes per-line and statement totals; validate
+`grass_days <= days`, `deduction <= gross`; on unique-index violation raise
+"A statement for this road, week and section already exists."; if
+`resubmission_of` given it must be the caller's own rejected statement; write
+`audit_log`. Ignore any totals in the payload.
+
+### `review_statement(p_id uuid, p_decision stmt_status, p_note text) returns void`
+Admin only; statement must be `pending`; decision in (approved, rejected);
+note required for rejected; sets reviewed_by/at; audit.
+
+### `add_wage_rate(p_effective_from date, p_basic int, p_grass int) returns void`
+Admin only; audit.
+
+### `clear_must_change_pin() returns void`
+Called by the client right after the user successfully changes their PIN via
+`supabase.auth.updateUser({ password })`. Sets own `must_change_pin = false`.
+
+### `dashboard_summary() returns jsonb`
+One round trip for the home screen KPIs, scoped by `can_access_road`.
+
+### Triggers
+- `statement_lines` BEFORE INSERT/UPDATE: compute basic/allowance/gross/net from
+  the parent's snapshot rates; enforce `deduction <= gross`.
+- `statement_lines` AFTER INSERT/UPDATE/DELETE: recompute parent totals.
+- `statements` BEFORE UPDATE: if OLD.status <> 'pending' raise "This statement is final and can't be changed."
+- `profiles`, `labourers`: maintain `updated_at`.
+
+## 6. Edge Function `admin-users` (Deno, `supabase/functions/admin-users`)
+Verifies the caller's JWT, loads their profile, requires active admin. Uses the
+service-role client (env `SUPABASE_SERVICE_ROLE_KEY`, auto-provided by Supabase).
+
+Actions (`POST { action, ... }`):
+| action | input | effect |
+|---|---|---|
+| `create` | full_name, phone, role, road_access | normalise phone; `auth.admin.createUser({ email: synthetic, password: tempPin, email_confirm: true })`; insert profile (`must_change_pin = true`); audit; return `{ tempPin }` |
+| `reset_pin` | user_id | new temp PIN via `auth.admin.updateUserById`; `must_change_pin = true`; audit; return `{ tempPin }` |
+| `set_active` | user_id, active | update profile; when deactivating also `auth.admin.updateUserById(id, { ban_duration: '876000h' })`, reactivating sets `'none'`; audit |
+| `update` | user_id, full_name?, role?, road_access? | update profile; audit |
+| `list` | – | profiles joined with `last_sign_in_at` from auth |
+
+Rules: admin cannot deactivate/demote themselves; phone must be unique (friendly
+error); temp PIN is 6 random digits from `crypto.getRandomValues`, never `123456`
+or all-same. Return CORS headers for the Cloudflare Pages origin and localhost.
+
+## 7. Seed (`0004_seed.sql`)
+- roads KK / VC.
+- wage_rates: effective_from `2025-01-01`, basic 850, grass 150.
+
+## 8. Tests (`supabase/tests/*.sql`, pgTAP via `supabase test db`)
+Cover every row of the acceptance checklist in SPEC.md §9 that is DB-enforced:
+road isolation, tampered totals, grass > days, deduction > gross, duplicates,
+immutability after review, non-admin review blocked, deactivated user blocked,
+rate snapshot unchanged after new rate.

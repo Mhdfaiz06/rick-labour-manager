@@ -1,0 +1,14 @@
+node_modules
+dist
+dev-dist
+.env
+.env.*
+!.env.example
+.supabase
+.wrangler
+supabase/.temp
+supabase/.branches
+*.log
+.DS_Store
+.idea
+coverage

@@ -1,0 +1,68 @@
+# Deployment & Handover
+
+Everything here uses free tiers. Create **all accounts with one
+organisation-owned Google account** (e.g. a dedicated Gmail for RICK Package B),
+never a personal one, and hand its login to the organisation.
+
+## 1. Supabase project
+1. supabase.com → Sign in with the organisation Google account → **New project**.
+   Name `rick-labour`, region **Mumbai (ap-south-1)**, generate and save a strong DB password.
+2. **Authentication → Sign In / Providers:**
+   - Email provider **enabled**, **Confirm email OFF**.
+   - **Allow new users to sign up: OFF** (only the admin creates users).
+   - Minimum password length: 6.
+3. **Project Settings → API:** copy *Project URL* and *anon public key* (for the
+   frontend), and *service_role key* (only for the one-time bootstrap script —
+   never paste into code or chat).
+4. From this folder:
+   ```
+   npx supabase login
+   npx supabase link --project-ref <project-ref>
+   npx supabase db push
+   npx supabase functions deploy admin-users
+   ```
+
+## 2. First admin (DGM)
+```
+set SUPABASE_URL=https://<ref>.supabase.co
+set SUPABASE_SERVICE_ROLE_KEY=<service role key>
+node scripts/create-admin.mjs
+```
+Enter the DGM's name and mobile (see PILOT_CHECKLIST.md). Note the temporary PIN
+it prints. Close the terminal afterwards so the key isn't left in the session.
+
+## 3. Cloudflare Pages (hosting)
+1. dash.cloudflare.com → sign up with the organisation account.
+2. Create `.env.production` locally with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+3. ```
+   npm run build
+   npx wrangler login
+   npx wrangler pages deploy dist --project-name rick-labour
+   ```
+   The app is live at `https://rick-labour.pages.dev`.
+4. Add that URL to the Edge Function CORS allow-list and to Supabase
+   **Authentication → URL Configuration → Site URL**.
+
+To publish an update later: `npm run build` then the same `wrangler pages deploy` command.
+Installed phones update automatically.
+
+## 4. Keep-alive (prevents the free Supabase project pausing)
+1. cron-job.org → free account (organisation email).
+2. New cron job: URL `https://<ref>.supabase.co/rest/v1/roads?select=code`,
+   header `apikey: <anon key>`, schedule **every 2 days**, notify on failure to the org email.
+3. Run it once and confirm status 200.
+
+If the project ever pauses anyway: sign in to supabase.com → project → **Restore**. Data is kept.
+
+## 5. Roll-out
+1. DGM opens the link in Chrome, signs in with the temporary PIN, sets their own PIN.
+2. Chrome menu ⋮ → **Add to Home screen**.
+3. DGM → More → Admin → Users → **Add user** for each supervisor; share the PIN via WhatsApp.
+4. Each supervisor opens the link, signs in, sets their PIN, adds to home screen.
+5. Run the acceptance checklist (docs/SPEC.md §9) with a small pilot week before payroll use.
+
+## 6. Handover pack
+- Organisation Google account login (owns Supabase, Cloudflare, cron-job.org).
+- App URL.
+- docs/USER_GUIDE.md (printed or PDF).
+- Note: backups — DGM exports the CSV each month and keeps it in Google Drive.

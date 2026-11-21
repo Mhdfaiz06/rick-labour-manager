@@ -1,0 +1,79 @@
+# Build Plan
+
+Work through phases **in order**. Tick `[x]` as you finish. Run
+`npm run build && npm run test` before closing a phase, then commit
+(`git commit -m "Phase N: <title>"`). If a step needs the user (accounts, keys,
+dashboard clicks), stop and give exact instructions.
+
+## Phase 0 – Repo & scaffolding
+- [x] `git init` if not already a repo; add `.gitignore` (node_modules, dist, .env*, .supabase, .wrangler).
+- [x] Move the v1 Firebase files (`public/`, `firebase.json`, `firestore.rules`, `.firebaserc.example`, `SETUP_GUIDE.md`) into `legacy/firebase-v1/`. Keep `PILOT_CHECKLIST.md` at root.
+- [x] Scaffold Vite React-TS app at the root; add Tailwind, React Router, supabase-js, lucide-react, vite-plugin-pwa, Vitest, ESLint, Prettier. Pin exact versions.
+- [x] `.env.example` with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+- [x] `npx supabase init` (creates `supabase/`).
+**Done when:** `npm run dev` shows a placeholder page; build and lint pass.
+
+## Phase 1 – Database
+- [ ] Migrations per docs/DATABASE.md: types, tables, indexes, checks.
+- [ ] Helper functions, RLS policies, grants (revoke from anon).
+- [ ] RPCs: submit_statement, review_statement, add_wage_rate, clear_must_change_pin, dashboard_summary.
+- [ ] Triggers: line computation, totals rollup, immutability, updated_at.
+- [ ] Seed roads and wage rates.
+- [ ] pgTAP tests in `supabase/tests/` for every DB-enforced acceptance item.
+**Done when:** `supabase db reset` + `supabase test db` pass locally (needs Docker; if Docker is unavailable, ask the user whether to test against the linked cloud project instead).
+
+## Phase 2 – Edge Function & bootstrap
+- [ ] `supabase/functions/admin-users` with create / reset_pin / set_active / update / list.
+- [ ] `scripts/create-admin.mjs`: prompts for name + phone, reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from env (never from a committed file), creates the first admin with a temp PIN, prints the PIN.
+**Done when:** a function call with an admin JWT creates a user who can sign in; non-admin gets 403.
+
+## Phase 3 – App foundation
+- [ ] `src/lib`: supabase client, phone normalisation, Asia/Kolkata date helpers (Saturday logic), money formatting, wage preview maths (mirrors DB), errors mapping, strings.
+- [ ] Unit tests for phone, dates (incl. early-morning IST edge), wages.
+- [ ] Theme system (tokens, inline pre-paint script, Light/Dark/System, text size), persisted with try/catch around localStorage.
+- [ ] UI component kit from docs/UI_DESIGN.md §4.
+- [ ] AppShell with responsive BottomNav / SideNav, route guards.
+**Done when:** you can toggle themes on a demo page, components look right at 360px and 1280px, both themes pass contrast.
+
+## Phase 4 – Auth
+- [ ] Login (phone + PIN), Change PIN (forced when `must_change_pin`), sign out.
+- [ ] Deactivated / missing profile handling with clear messages.
+- [ ] Friendly errors for wrong PIN and rate limits.
+**Done when:** bootstrap admin can log in, is forced to change PIN, then lands on Home.
+
+## Phase 5 – Labourers & weekly entry
+- [ ] Labourers screen (list, add, rename, deactivate).
+- [ ] Entry wizard (3 steps), labourer picker sheet, copy from last week, day chips, steppers, live preview, sticky total bar.
+- [ ] Draft autosave/resume, offline banner and blocked send.
+- [ ] Submit via `submit_statement`; success screen; DB error messages surfaced.
+**Done when:** a supervisor can submit a statement on a 360px screen; DB totals match the preview; duplicates are refused with a clear message.
+
+## Phase 6 – Statements & review
+- [ ] List with filters/search, detail page, timeline.
+- [ ] Approve / Reject (reason) for admin; Fix and resend for rejected.
+- [ ] Print view (A4).
+- [ ] CSV exports (statements and per-labourer), Excel-friendly.
+**Done when:** full submit → reject → resend → approve cycle works and appears in the activity log.
+
+## Phase 7 – Dashboard, admin, settings
+- [ ] Home dashboard via `dashboard_summary`, attention list, continue-draft banner.
+- [ ] Admin Users (add with temp PIN + copy/WhatsApp share, reset PIN, deactivate, edit), Wage rates, Activity log.
+- [ ] Settings screen (profile, change PIN, theme, text size, version, check for update, sign out).
+**Done when:** the admin can run the whole team without the Supabase dashboard.
+
+## Phase 8 – PWA, polish, deploy
+- [ ] Manifest, icons, `autoUpdate` service worker, update toast, install-hint banner.
+- [ ] Accessibility pass (keyboard, focus, labels, contrast, reduced motion).
+- [ ] Performance: code-split admin and print routes; check bundle size.
+- [ ] Follow docs/DEPLOYMENT.md with the user: Supabase project, migrations, function, Cloudflare Pages, keep-alive ping, first admin.
+- [ ] Write `README.md` (short: what it is, how to deploy updates) and `docs/USER_GUIDE.md` (non-technical, step-by-step with screenshots placeholders: install, sign in, weekly entry, approve, add a supervisor, reset a PIN).
+- [ ] Walk through SPEC.md §9 acceptance checklist on the deployed app; record results.
+**Done when:** live URL works on an Android phone, installed to home screen, and the checklist passes.
+
+## Decisions log
+Record any choice not covered by the docs (date — decision — reason).
+- 2026-11-21 — Supabase instead of Firebase — relational payroll data, free server-side rules and Edge Functions (PIN reset).
+- 2026-11-21 — Phone number + PIN login, no OTP — customer requires phone-number registration; SMS OTP not free in India.
+- 2026-11-21 — Cloudflare Pages for hosting + external keep-alive ping — free, never sleeps; ping prevents Supabase free-tier pause.
+- 2026-11-21 — Tailwind v4 (CSS-first `@theme` in `src/index.css`, no `tailwind.config.js`) — current Tailwind major; tokens map to CSS variables directly.
+- 2026-11-21 — `supabase/config.toml`: `enable_signup = false` locally too, so local tests match production auth settings.

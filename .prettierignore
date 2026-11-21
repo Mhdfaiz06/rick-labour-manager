@@ -1,0 +1,5 @@
+legacy
+dist
+dev-dist
+supabase/migrations
+src/lib/database.types.ts

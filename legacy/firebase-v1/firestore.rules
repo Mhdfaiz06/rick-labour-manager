@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function activeUser() { return signedIn() && userDoc().active == true; }
+    function isAdmin() { return activeUser() && userDoc().role == 'admin'; }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // Only an active DGM administrator can provision or update user profiles.
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name','role','road','active','phoneNumber'])
+        && request.resource.data.name is string
+        && request.resource.data.role in ['admin','supervisor']
+        && request.resource.data.road in ['ALL','KK Road','VC Road']
+        && request.resource.data.active is bool;
+      allow delete: if false;
+    }
+    match /statements/{statementId} {
+      allow create: if activeUser()
+        && request.resource.data.submittedBy == request.auth.uid
+        && request.resource.data.status == 'Pending'
+        && (isAdmin() || userDoc().road == 'ALL' || request.resource.data.road == userDoc().road)
+        && request.resource.data.road in ['KK Road','VC Road'];
+      allow read: if isAdmin() || (activeUser() && (userDoc().road == 'ALL' || resource.data.road == userDoc().road));
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedBy','reviewedAt'])
+        && request.resource.data.status in ['Approved','Rejected'];
+      allow delete: if false;
+    }
+  }
+}
