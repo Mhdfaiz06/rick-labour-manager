@@ -9,6 +9,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useOnline } from '../../hooks/useOnline'
 import { supabase } from '../../lib/supabase'
 import { S } from '../../lib/strings'
+import { onStatementsChanged } from '../../lib/events'
 
 async function pendingCount(): Promise<number> {
   const { count } = await supabase
@@ -26,6 +27,9 @@ export function AppShell() {
   const [more, setMore] = useState(false)
   const [signOut, setSignOut] = useState(false)
   const [pending, setPending] = useState(0)
+  const [changed, setChanged] = useState(0)
+
+  useEffect(() => onStatementsChanged(() => setChanged((n) => n + 1)), [])
 
   // Admin: pending badge on Statements, refreshed on every screen change.
   useEffect(() => {
@@ -38,7 +42,7 @@ export function AppShell() {
     return () => {
       cancelled = true
     }
-  }, [isAdmin, online, location.pathname])
+  }, [isAdmin, online, location.pathname, changed])
 
   return (
     <div className="flex min-h-dvh">

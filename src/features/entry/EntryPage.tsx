@@ -172,7 +172,13 @@ export default function EntryPage() {
   const totals = rate ? computeTotals(draft.lines, rate) : null
   const step1Problems = weekSiteProblems(draft, latest)
   const step2Problems = labourerProblems(draft, rate)
-  const problems = allProblems(draft, rate, latest)
+  const inactive = new Set((labourers.data ?? []).filter((l) => !l.active).map((l) => l.id))
+  const problems = [
+    ...allProblems(draft, rate, latest),
+    ...draft.lines
+      .filter((l) => inactive.has(l.labourer_id))
+      .map((l) => `${l.name} is marked inactive. Turn them back on in Labourers first.`),
+  ]
   const addedIds = useMemo(() => new Set(draft.lines.map((l) => l.labourer_id)), [draft.lines])
 
   if (sentId) return <SentScreen statementId={sentId} />

@@ -1,0 +1,95 @@
+import { supabase } from '../../lib/supabase'
+import type { Statement, StatementLine, Status } from '../../lib/database.types'
+import { notifyStatementsChanged } from '../../lib/events'
+
+export interface StatementFilters {
+  road: string // '' = all accessible
+  status: Status | ''
+  from: string // week_ending >= (inclusive), '' = no limit
+  to: string // week_ending < (exclusive), '' = no limit
+  q: string
+}
+
+export const PAGE_SIZE = 30
+
+function applyFilters<T extends { eq: (c: string, v: string) => T; gte: (c: string, v: string) => T; lt: (c: string, v: string) => T; or: (f: string) => T }>(
+  query: T,
+  f: StatementFilters,
+): T {
+  let q = query
+  if (f.road) q = q.eq('road_code', f.road)
+  if (f.status) q = q.eq('status', f.status)
+  if (f.from) q = q.gte('week_ending', f.from)
+  if (f.to) q = q.lt('week_ending', f.to)
+  // Characters that would break the PostgREST `or` syntax are dropped.
+  const needle = f.q.trim().replace(/[,()*%\\]/g, ' ').trim()
+  if (needle) q = q.or(`section.ilike.*${needle}*,supervisor_name.ilike.*${needle}*`)
+  return q
+}
+
+export async function listStatements(f: StatementFilters, page: number): Promise<{ rows: Statement[]; total: number }> {
+  const from = page * PAGE_SIZE
+  const query = applyFilters(supabase.from('statements').select('*', { count: 'exact' }), f)
+    .order('week_ending', { ascending: false })
+    .order('created_at', { ascending: false })
+    .range(from, from + PAGE_SIZE - 1)
+  const { data, error, count } = await query
+  if (error) throw error
+  return { rows: data, total: count ?? data.length }
+}
+
+/** Every matching statement (for CSV export). */
+export async function listAllStatements(f: StatementFilters): Promise<Statement[]> {
+  const out: Statement[] = []
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await applyFilters(supabase.from('statements').select('*'), f)
+      .order('week_ending', { ascending: false })
+      .order('road_code')
+      .range(from, from + 999)
+    if (error) throw error
+    out.push(...data)
+    if (data.length < 1000) return out
+  }
+}
+
+export async function linesFor(statementIds: string[]): Promise<StatementLine[]> {
+  const out: StatementLine[] = []
+  for (let i = 0; i < statementIds.length; i += 100) {
+    const { data, error } = await supabase
+      .from('statement_lines')
+      .select('*')
+      .in('statement_id', statementIds.slice(i, i + 100))
+      .order('position')
+    if (error) throw error
+    out.push(...data)
+  }
+  return out
+}
+
+export interface StatementDetail {
+  statement: Statement
+  lines: StatementLine[]
+  resentAs: Pick<Statement, 'id' | 'status'> | null
+}
+
+export async function getStatement(id: string): Promise<StatementDetail | null> {
+  const { data: statement, error } = await supabase.from('statements').select('*').eq('id', id).maybeSingle()
+  if (error) throw error
+  if (!statement) return null
+  const [lines, resent] = await Promise.all([
+    linesFor([id]),
+    supabase.from('statements').select('id, status').eq('resubmission_of', id).order('created_at', { ascending: false }).limit(1),
+  ])
+  if (resent.error) throw resent.error
+  return { statement, lines, resentAs: resent.data[0] ?? null }
+}
+
+export async function reviewStatement(id: string, decision: 'approved' | 'rejected', note: string): Promise<void> {
+  const { error } = await supabase.rpc('review_statement', {
+    p_id: id,
+    p_decision: decision,
+    p_note: note.trim() || null,
+  })
+  if (error) throw error
+  notifyStatementsChanged()
+}

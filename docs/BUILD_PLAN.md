@@ -53,11 +53,12 @@ dashboard clicks), stop and give exact instructions.
 > Status 2026-11-21: verified at 360px against a local stand-in API running the real migrations in PGlite (RLS + RPC + triggers): submitted 2 labourers, DB totals = preview (₹5,750); duplicate refused with "A statement for this road, week and section already exists."; offline send blocked, draft kept across a browser restart. Re-check on the real project in Phase 8.
 
 ## Phase 6 – Statements & review
-- [ ] List with filters/search, detail page, timeline.
-- [ ] Approve / Reject (reason) for admin; Fix and resend for rejected.
-- [ ] Print view (A4).
-- [ ] CSV exports (statements and per-labourer), Excel-friendly.
+- [x] List with filters/search, detail page, timeline.
+- [x] Approve / Reject (reason) for admin; Fix and resend for rejected.
+- [x] Print view (A4).
+- [x] CSV exports (statements and per-labourer), Excel-friendly.
 **Done when:** full submit → reject → resend → approve cycle works and appears in the activity log.
+> Status 2026-11-21: full cycle driven through the UI at 360px against the local stand-in (real migrations); audit_log has submitted → rejected → submitted (resubmission_of set) → approved. Print view checked at A4 width; both CSVs downloaded and inspected (BOM, plain numbers, quoted text).
 
 ## Phase 7 – Dashboard, admin, settings
 - [ ] Home dashboard via `dashboard_summary`, attention list, continue-draft banner.
@@ -102,3 +103,6 @@ Record any choice not covered by the docs (date — decision — reason).
 - 2026-11-21 — "Copy from last week" copies the labourers only (not days/grass/deductions) so old attendance can't be sent by mistake; skips inactive labourers.
 - 2026-11-21 — Road can't be changed once labourers are added (labourers belong to a road); remove them first.
 - 2026-11-21 — Roads, wage rates and labourer lists are cached on the phone so an entry can be prepared offline.
+- 2026-11-21 — Statement filters live in the URL (`/statements?status=pending&road=KK&period=this`) so the Home "Pending" card can link straight to the queue. Period filters use the week-ending date.
+- 2026-11-21 — Per-labourer (payroll) CSV leaves out rejected statements unless the Rejected filter is chosen — their corrected resend is what gets paid. CSV text that starts with = + - @ is prefixed with ' (spreadsheet formula injection).
+- 2026-11-21 — Print view always renders light, marks days P/A, and includes signature lines; uses the browser's Print → Save as PDF.

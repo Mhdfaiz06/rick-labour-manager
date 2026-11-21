@@ -1,10 +1,159 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Check, FileSearch, Pencil, Printer, X } from 'lucide-react'
 import { Page } from '../../components/layout/Page'
+import { Button } from '../../components/ui/Button'
+import { buttonClasses } from '../../components/ui/styles'
+import { Card } from '../../components/ui/Card'
+import { StatusBadge } from '../../components/ui/Badge'
+import { SkeletonList } from '../../components/ui/Skeleton'
+import { ErrorCard } from '../../components/ui/ErrorCard'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { useToast } from '../../components/ui/Toast'
+import { useAuth, useProfile } from '../../hooks/useAuth'
+import { useAsync } from '../../hooks/useAsync'
+import { formatDate } from '../../lib/dates'
+import { formatRupees } from '../../lib/money'
+import { S } from '../../lib/strings'
+import { useRoads } from '../common/useRoads'
+import { roadName } from '../common/api'
+import { TotalsCard } from '../entry/TotalsCard'
+import { getStatement } from './api'
+import { Timeline } from './Timeline'
+import { LinesTable } from './LinesTable'
+import { ReviewDialog } from './ReviewDialog'
 
-// Placeholder – built in a later phase.
 export default function StatementDetailPage() {
+  const { id = '' } = useParams()
+  const profile = useProfile()
+  const { isAdmin } = useAuth()
+  const roads = useRoads()
+  const toast = useToast()
+  const q = useAsync(() => getStatement(id), [id])
+  const [review, setReview] = useState<'approved' | 'rejected' | null>(null)
+
+  const title = S.statements.detailTitle
+  if (q.status === 'error' && !q.data) {
+    return (
+      <Page title={title} back="/statements">
+        <ErrorCard message={q.error} onRetry={q.reload} />
+      </Page>
+    )
+  }
+  if (!q.data && q.status === 'loading') {
+    return (
+      <Page title={title} back="/statements">
+        <SkeletonList rows={3} />
+      </Page>
+    )
+  }
+  if (!q.data) {
+    return (
+      <Page title={title} back="/statements">
+        <EmptyState icon={FileSearch} message={S.statements.notFound} />
+      </Page>
+    )
+  }
+
+  const { statement: s, lines, resentAs } = q.data
+  const canReview = isAdmin && s.status === 'pending'
+  const canResend = s.status === 'rejected' && s.submitted_by === profile.id && !resentAs
+  const totals = {
+    labourers: s.labourer_count,
+    days: s.total_days,
+    grass_days: s.total_grass_days,
+    basic: s.total_basic,
+    allowance: s.total_allowance,
+    deduction: s.total_deduction,
+    net: s.total_net,
+  }
+
   return (
-    <Page title="Statement">
-      <p className="text-muted">Coming soon.</p>
+    <Page title={title} back="/statements" bottomBar={canReview || canResend}>
+      <div className="grid gap-4 md:grid-cols-[1fr_20rem] md:items-start">
+        <div className="flex flex-col gap-4">
+          <Card>
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <h2 className="text-lg font-bold">{S.home.weekEnding(formatDate(s.week_ending))}</h2>
+              <StatusBadge status={s.status} />
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              <dt className="text-muted">{S.statements.road}</dt>
+              <dd className="font-medium">{roadName(roads.all, s.road_code)}</dd>
+              <dt className="text-muted">{S.statements.section}</dt>
+              <dd className="font-medium break-words">{s.section}</dd>
+              <dt className="text-muted">{S.statements.supervisor}</dt>
+              <dd className="font-medium">{s.supervisor_name}</dd>
+            </dl>
+            {s.resubmission_of && (
+              <p className="mt-3 text-sm">
+                {S.statements.resubmissionOf}{' '}
+                <Link className="font-semibold text-primary underline" to={`/statements/${s.resubmission_of}`}>
+                  {S.statements.earlierStatement}
+                </Link>
+                .
+              </p>
+            )}
+            {resentAs && (
+              <p className="mt-3 text-sm">
+                {S.statements.resentAs}{' '}
+                <Link className="font-semibold text-primary underline" to={`/statements/${resentAs.id}`}>
+                  {S.statements.newStatement}
+                </Link>{' '}
+                ({S.status[resentAs.status]}).
+              </p>
+            )}
+          </Card>
+          <LinesTable lines={lines} week={s.week_ending} />
+        </div>
+        <div className="flex flex-col gap-4">
+          <Timeline s={s} />
+          <TotalsCard totals={totals} />
+          <p className="text-sm text-muted">
+            {S.statements.ratesUsed}: {formatRupees(s.basic_rate)} {S.statements.perDay}, {formatRupees(s.grass_rate)}{' '}
+            {S.statements.grassPerDay}
+          </p>
+          <Link to={`/statements/${s.id}/print`} className={buttonClasses('secondary', 'md', true)}>
+            <Printer className="size-5" aria-hidden="true" />
+            {S.statements.print}
+          </Link>
+        </div>
+      </div>
+
+      {(canReview || canResend) && (
+        <div className="no-print sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-6 flex gap-2 border-t border-border bg-surface px-4 py-3 md:bottom-0 md:mx-0 md:rounded-t-[var(--radius-card)] md:border-x">
+          {canReview && (
+            <>
+              <Button variant="danger" size="lg" block icon={<X className="size-5" aria-hidden="true" />} onClick={() => setReview('rejected')}>
+                {S.statements.reject}
+              </Button>
+              <Button variant="success" size="lg" block icon={<Check className="size-5" aria-hidden="true" />} onClick={() => setReview('approved')}>
+                {S.statements.approve}
+              </Button>
+            </>
+          )}
+          {canResend && (
+            <Link to={`/entry?resend=${s.id}`} className={buttonClasses('primary', 'lg', true)}>
+              <Pencil className="size-5" aria-hidden="true" />
+              {S.statements.fixResend}
+            </Link>
+          )}
+        </div>
+      )}
+
+      {review && (
+        <ReviewDialog
+          decision={review}
+          statementId={s.id}
+          net={s.total_net}
+          onCancel={() => setReview(null)}
+          onDone={() => {
+            toast.success(review === 'approved' ? S.statements.approvedToast : S.statements.rejectedToast)
+            setReview(null)
+            q.reload()
+          }}
+        />
+      )}
     </Page>
   )
 }

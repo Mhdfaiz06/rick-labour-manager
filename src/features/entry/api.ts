@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase'
 import { DAY_KEYS, emptyDays, type Days } from '../../lib/wages'
 import type { Draft, DraftLine } from './draft'
+import { notifyStatementsChanged } from '../../lib/events'
 
 /** Send for approval. The database recomputes every amount; only inputs are sent. */
 export async function submitStatement(d: Draft): Promise<string> {
@@ -18,6 +19,7 @@ export async function submitStatement(d: Draft): Promise<string> {
   }
   const { data, error } = await supabase.rpc('submit_statement', { p: payload })
   if (error) throw error
+  notifyStatementsChanged()
   return data
 }
 
