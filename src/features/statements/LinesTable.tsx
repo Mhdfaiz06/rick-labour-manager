@@ -17,7 +17,10 @@ export function LinesTable({ lines, week }: { lines: StatementLine[]; week: stri
               <span className="font-semibold">{l.labourer_name}</span>
               <span className="tabular font-bold">{formatRupees(l.net)}</span>
             </div>
-            <p className="mt-1 flex flex-wrap gap-1" aria-label={`Days present: ${DAY_KEYS.flatMap((k, i) => (l[k] ? [dayName(dates[i])] : [])).join(', ') || 'none'}`}>
+            <p className="mt-1 flex flex-wrap gap-1">
+              <span className="sr-only">
+                Days present: {DAY_KEYS.flatMap((k, i) => (l[k] ? [dayName(dates[i])] : [])).join(', ') || 'none'}
+              </span>
               {DAY_KEYS.map((k, i) => (
                 <span
                   key={k}

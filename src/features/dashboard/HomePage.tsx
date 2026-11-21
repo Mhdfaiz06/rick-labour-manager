@@ -17,6 +17,7 @@ import type { Statement } from '../../lib/database.types'
 import { useRoads } from '../common/useRoads'
 import { roadName } from '../common/api'
 import { hasContent, loadDraft } from '../entry/draft'
+import { InstallBanner } from '../pwa/InstallBanner'
 import { dashboardSummary, myRejectedToFix, pendingQueue, recentStatements } from './api'
 
 function greeting(): string {
@@ -77,6 +78,8 @@ export function HomePage() {
             {S.home.newEntry}
           </Link>
         </div>
+
+        <InstallBanner />
 
         {hasContent(draft) && draft && (
           <Banner

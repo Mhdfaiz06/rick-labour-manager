@@ -13,6 +13,7 @@ import { friendlyError } from '../../lib/errors'
 import { readStore, writeStore } from '../../lib/storage'
 import { S } from '../../lib/strings'
 import { signInWithPin } from './api'
+import { InstallBanner } from '../pwa/InstallBanner'
 
 const LAST_PHONE = 'rick.lastPhone'
 
@@ -104,6 +105,9 @@ export function LoginPage() {
           </Button>
           <p className="text-center text-sm text-muted">{S.auth.forgot}</p>
         </form>
+        <div className="mt-4">
+          <InstallBanner />
+        </div>
       </div>
     </main>
   )

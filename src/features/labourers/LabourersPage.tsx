@@ -116,7 +116,7 @@ export default function LabourersPage() {
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface">
             {shown.map((l) => (
-              <li key={l.id} className={cn('flex items-center gap-2 py-2 pr-2 pl-4', !l.active && 'opacity-70')}>
+              <li key={l.id} className={cn('flex items-center gap-2 py-2 pr-2 pl-4', !l.active && 'bg-surface-2')}>
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     <span className="truncate">{l.full_name}</span>

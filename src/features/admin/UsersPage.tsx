@@ -93,7 +93,7 @@ export default function UsersPage() {
             {sorted.map((u) => {
               const self = u.id === me.id
               return (
-                <li key={u.id} className={cn('rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow)]', !u.active && 'opacity-75')}>
+                <li key={u.id} className={cn('rounded-[var(--radius-card)] border bg-surface p-4 shadow-[var(--shadow)]', u.active ? 'border-border' : 'border-dashed border-danger/50')}>
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">

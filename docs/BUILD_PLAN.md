@@ -109,3 +109,6 @@ Record any choice not covered by the docs (date — decision — reason).
 - 2026-11-21 — Print view always renders light, marks days P/A, and includes signature lines; uses the browser's Print → Save as PDF.
 - 2026-11-21 — Home "Needs your attention" for supervisors lists their rejected statements that have not been fixed and resent yet (drafts appear as the Continue-draft banner above it).
 - 2026-11-21 — Login error for an unknown number is the same as for a wrong PIN ("Wrong mobile number or PIN.") so the app doesn't reveal who is registered.
+- 2026-11-21 — "App updated" toast: each build has a build-time ID; when the app starts with a different ID than last time, it shows the toast. Updates are also checked hourly and whenever the app returns to the foreground.
+- 2026-11-21 — Cloudflare `_headers`: `sw.js`, `index.html` and the manifest are never cached; hashed `/assets/*` are cached for a year; basic security headers.
+- 2026-11-21 — Inactive users/labourers are shown with a dashed border / grey row instead of fading (fading failed contrast).

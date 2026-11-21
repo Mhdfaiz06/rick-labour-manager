@@ -1,0 +1,133 @@
+# RICK Labour Manager – User Guide
+
+This guide is for supervisors and the DGM. No technical knowledge is needed.
+
+> **[Screenshot placeholder]** marks where a picture of the phone screen will go.
+
+---
+
+## 1. Open and install the app
+
+1. Open **Chrome** on your Android phone.
+2. Type the app address the DGM gave you (for example `rick-labour.pages.dev`) and open it.
+3. Tap Chrome's **⋮** menu (top right) → **Add to Home screen** (or **Install app**) → **Install**.
+4. From now on, open the app from its icon on your home screen.
+
+> **[Screenshot placeholder: Chrome ⋮ menu with "Add to Home screen"]**
+
+The app updates itself. You never need to reinstall it.
+
+---
+
+## 2. Sign in
+
+1. Type your **10-digit mobile number**.
+2. Type your **6-digit PIN**. The app signs you in when the 6th digit is typed.
+3. **First time only:** you signed in with a temporary PIN from the DGM. The app now
+   asks you to **set your own PIN**:
+   - type a new 6-digit PIN, then type it again;
+   - it must not be all the same digit (like 111111) or 123456 / 654321;
+   - the ticks turn green when the PIN is OK → tap **Save PIN**.
+
+> **[Screenshot placeholder: Sign-in screen]**
+
+You stay signed in on your phone until you tap **Sign out**.
+
+**Forgot your PIN?** Ask the DGM to reset it. You will get a new temporary PIN.
+
+**"Your access has been turned off"** means the DGM has switched off your account. Contact the DGM.
+
+---
+
+## 3. Weekly entry (supervisors)
+
+Tap the big **+ New entry** button.
+
+### Step 1 – Week & site
+- **Road:** choose KK Road or VC Road (already chosen if you only have one).
+- **Week ending (Saturday):** the current week is chosen for you.
+- **Section / chainage:** type it, for example `Ch 12+400 – 14+000`.
+- Tap **Next**.
+
+### Step 2 – Labourers
+- Tap **Add labourer** and tap each name to add them (up to 10).
+  Someone new? Tap **Add new labourer** and type their full name.
+- **Copy from last week** adds the same people as your last statement for this road.
+- For each labourer:
+  - tap the **days** they worked (Mon–Sat), or **All 6 days**;
+  - set **grass-cutting days** with − / + (cannot be more than days worked);
+  - type any **deduction (advance)** in rupees.
+- Their **Net** pay shows at the bottom of each card. The running total is at the bottom of the screen.
+- Removed someone by mistake? Tap **Undo**.
+- Tap **Next**.
+
+> **[Screenshot placeholder: Labourer card with day buttons]**
+
+### Step 3 – Review & send
+- Check the table and the **Net payable**.
+- If something is wrong, a red box tells you what to fix. Tap ← to go back.
+- Tap **Send for approval** → **Send for approval** again to confirm.
+
+**No signal?** Everything you type is saved on your phone. Close the app if you
+need to. When you have signal, open it again, tap **Continue draft**, and send.
+
+---
+
+## 4. If the DGM rejects a statement
+
+1. On **Home**, under **Needs your attention**, you will see the statement and the DGM's reason.
+2. Tap it → tap **Fix and resend**.
+3. Correct it and send again.
+
+---
+
+## 5. Approve or reject (DGM)
+
+1. On **Home**, tap **Pending approval** (or open **Statements → Pending**).
+2. Tap a statement to see every labourer, the totals and the rates used.
+3. Tap **Approve** (you can add a note) or **Reject** (you must give a reason – tap a
+   quick reason or type your own).
+
+Approved statements can never be changed. **Print / Save PDF** gives an A4 sheet with signature lines.
+
+**Payroll export:** Statements → choose filters → **Export CSV** (one row per statement) or
+**Per-labourer CSV** (one row per labourer, for payroll). Both open in Excel.
+
+---
+
+## 6. Add a supervisor (DGM)
+
+1. **More → Users** (on a computer: **Users** on the left).
+2. Tap **Add user**. Enter the full name and mobile number, choose **Supervisor** and the road access.
+3. A **temporary PIN** appears – it is shown only once.
+   Tap **Share on WhatsApp** to send the link, number and PIN to the supervisor (or tap **Copy**).
+4. The supervisor signs in with it and sets their own PIN.
+
+> **[Screenshot placeholder: Temporary PIN with WhatsApp button]**
+
+---
+
+## 7. Reset a PIN or turn off access (DGM)
+
+**Reset a PIN:** More → Users → tap the **key** button on the person's card → **Reset PIN**.
+Share the new temporary PIN with them.
+
+**Turn off access** (someone has left): More → Users → switch **off** the toggle on their card → confirm.
+They are signed out and cannot sign in. Switch it back on to restore access.
+
+You cannot turn off your own account.
+
+---
+
+## 8. Other DGM tools
+
+- **Wage rates:** More → Wage rates → **Add rate** with the start date. Old statements keep the rate they were made with.
+- **Activity log:** More → Activity log shows every send, approval, rejection, user change and rate change.
+- **Labourers:** anyone can add, rename or mark labourers inactive (never deleted).
+
+---
+
+## 9. Settings
+
+More → Settings: change your PIN, choose **Light / Dark / System** theme, choose **Large** text,
+**Check for update**, and **Sign out**.

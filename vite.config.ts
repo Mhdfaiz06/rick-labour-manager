@@ -9,6 +9,9 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    // Build time (UTC) – only used to notice that a new version loaded.
+    // eslint-disable-next-line no-restricted-syntax -- a timestamp, not a business date
+    __BUILD_ID__: JSON.stringify(new Date().toISOString().slice(0, 19)),
   },
   plugins: [
     react(),
@@ -25,7 +28,7 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#1E4E79',
+        theme_color: '#FFFFFF',
         background_color: '#F4F6F9',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
@@ -36,12 +39,25 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // Never serve API calls from the cache.
+        navigateFallbackDenylist: [/^\/(rest|auth|functions)\//],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Stable vendor chunks: they rarely change, so phones keep them cached across app updates.
+        manualChunks(id: string) {
+          if (/node_modules[\\/]@supabase[\\/]/.test(id)) return 'vendor-supabase'
+          if (/node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) return 'vendor-react'
+        },
+      },
+    },
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
