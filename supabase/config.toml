@@ -69,8 +69,9 @@ enabled = true
 schema_paths = []
 
 [db.seed]
+# Reference data is a migration (20261121000004_seed.sql), so there is no seed.sql.
 # If enabled, seeds the database after migrations during a db reset.
-enabled = true
+enabled = false
 # Specifies an ordered list of seed files to load during db reset.
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
 sql_paths = ["./seed.sql"]

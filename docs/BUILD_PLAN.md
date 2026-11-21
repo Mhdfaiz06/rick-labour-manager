@@ -14,13 +14,14 @@ dashboard clicks), stop and give exact instructions.
 **Done when:** `npm run dev` shows a placeholder page; build and lint pass.
 
 ## Phase 1 – Database
-- [ ] Migrations per docs/DATABASE.md: types, tables, indexes, checks.
-- [ ] Helper functions, RLS policies, grants (revoke from anon).
-- [ ] RPCs: submit_statement, review_statement, add_wage_rate, clear_must_change_pin, dashboard_summary.
-- [ ] Triggers: line computation, totals rollup, immutability, updated_at.
-- [ ] Seed roads and wage rates.
-- [ ] pgTAP tests in `supabase/tests/` for every DB-enforced acceptance item.
+- [x] Migrations per docs/DATABASE.md: types, tables, indexes, checks.
+- [x] Helper functions, RLS policies, grants (revoke from anon).
+- [x] RPCs: submit_statement, review_statement, add_wage_rate, clear_must_change_pin, dashboard_summary.
+- [x] Triggers: line computation, totals rollup, immutability, updated_at.
+- [x] Seed roads and wage rates.
+- [x] pgTAP tests in `supabase/tests/` for every DB-enforced acceptance item.
 **Done when:** `supabase db reset` + `supabase test db` pass locally (needs Docker; if Docker is unavailable, ask the user whether to test against the linked cloud project instead).
+> Status 2026-11-21: Docker unavailable. All 52 tests pass in PGlite (`npm run test:db`). Still to run: `supabase db reset` + `supabase test db` (Docker) or `db push` to the cloud project in Phase 8.
 
 ## Phase 2 – Edge Function & bootstrap
 - [ ] `supabase/functions/admin-users` with create / reset_pin / set_active / update / list.
@@ -77,3 +78,11 @@ Record any choice not covered by the docs (date — decision — reason).
 - 2026-11-21 — Cloudflare Pages for hosting + external keep-alive ping — free, never sleeps; ping prevents Supabase free-tier pause.
 - 2026-11-21 — Tailwind v4 (CSS-first `@theme` in `src/index.css`, no `tailwind.config.js`) — current Tailwind major; tokens map to CSS variables directly.
 - 2026-11-21 — `supabase/config.toml`: `enable_signup = false` locally too, so local tests match production auth settings.
+- 2026-11-21 — Migration files use Supabase CLI timestamp names (`20261121000001_schema.sql` …) instead of `0001_…` — the CLI tracks versions by the numeric prefix; same order as DATABASE.md.
+- 2026-11-21 — Added `@electric-sql/pglite` (dev only) + `npm run test:db` — runs the migrations and pgTAP tests without Docker, using a small Supabase stand-in. Not a replacement for `supabase test db`.
+- 2026-11-21 — `anon` may read `roads.code` only — the keep-alive ping uses the anon key on `/rest/v1/roads` and must get HTTP 200. Nothing else is visible to anon.
+- 2026-11-21 — A user can read their own profile even when deactivated — so the app can show "Your access has been turned off". All other data requires an active profile.
+- 2026-11-21 — Added `statements.reviewer_name` (snapshot, like `supervisor_name`) and `labourers.updated_at` — supervisors can't read other profiles, but the timeline needs the reviewer's name.
+- 2026-11-21 — Every labourer on a statement needs ≥ 1 attendance day — a zero-day line is almost certainly a mistake and pays nothing.
+- 2026-11-21 — "Approved this month" / road totals use statements whose **week-ending** falls in the current IST month.
+- 2026-11-21 — Rate snapshot uses the rate in force on the week-ending Saturday (per SPEC §4).
