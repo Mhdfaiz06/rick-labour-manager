@@ -30,11 +30,11 @@ dashboard clicks), stop and give exact instructions.
 > Status 2026-11-21: code written; type-checked with tsc (no Deno locally); phone/PIN helpers unit-tested and checked identical to the app copy. Live 403 / create-user check runs in Phase 8 once the Supabase project exists.
 
 ## Phase 3 – App foundation
-- [ ] `src/lib`: supabase client, phone normalisation, Asia/Kolkata date helpers (Saturday logic), money formatting, wage preview maths (mirrors DB), errors mapping, strings.
-- [ ] Unit tests for phone, dates (incl. early-morning IST edge), wages.
-- [ ] Theme system (tokens, inline pre-paint script, Light/Dark/System, text size), persisted with try/catch around localStorage.
-- [ ] UI component kit from docs/UI_DESIGN.md §4.
-- [ ] AppShell with responsive BottomNav / SideNav, route guards.
+- [x] `src/lib`: supabase client, phone normalisation, Asia/Kolkata date helpers (Saturday logic), money formatting, wage preview maths (mirrors DB), errors mapping, strings.
+- [x] Unit tests for phone, dates (incl. early-morning IST edge), wages.
+- [x] Theme system (tokens, inline pre-paint script, Light/Dark/System, text size), persisted with try/catch around localStorage.
+- [x] UI component kit from docs/UI_DESIGN.md §4.
+- [x] AppShell with responsive BottomNav / SideNav, route guards.
 **Done when:** you can toggle themes on a demo page, components look right at 360px and 1280px, both themes pass contrast.
 
 ## Phase 4 – Auth
@@ -90,3 +90,8 @@ Record any choice not covered by the docs (date — decision — reason).
 - 2026-11-21 — Phone/PIN helpers live in `src/lib/phone.ts` with a server copy in `supabase/functions/_shared/phone.ts` (Edge Function bundling can't reach `src/`); a unit test checks both behave the same. `scripts/create-admin.mjs` imports the server copy directly (Node ≥ 22.18 strips TS types).
 - 2026-11-21 — Edge Function CORS: localhost always allowed; production origins from the `ALLOWED_ORIGINS` secret (default `https://rick-labour.pages.dev`, incl. its preview sub-domains).
 - 2026-11-21 — Creating/updating an admin forces road access `ALL`. Extra audit actions: `user.updated`, `user.pin_changed`.
+- 2026-11-21 — Light `--accent` #0F8A6A → #0B7559 and `--warning` #9A6400 → #8F5D00: the original values failed WCAG AA (accent 4.3:1 on white; both under 4.5:1 as badge text on their 12% tint). `src/lib/contrast.test.ts` checks every pair.
+- 2026-11-21 — Dialogs and bottom sheets use the native `<dialog>` element (built-in focus trap, Esc, inert background) — no extra library.
+- 2026-11-21 — `<meta name="theme-color">` follows the top-bar colour (surface): #FFFFFF light, #161E27 dark.
+- 2026-11-21 — Signed-in profile is cached in localStorage so the app opens offline; the DB still enforces everything.
+- 2026-11-21 — Dev-only `/dev/ui` page shows the whole UI kit (not included in production builds).

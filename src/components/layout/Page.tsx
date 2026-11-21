@@ -1,0 +1,59 @@
+import { useEffect, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ArrowLeft, Moon, Sun } from 'lucide-react'
+import { IconButton } from '../ui/IconButton'
+import { useTheme } from '../../hooks/useTheme'
+import { S } from '../../lib/strings'
+import { cn } from '../../lib/cn'
+
+interface Props {
+  title: string
+  /** Show a back arrow; string = where to go, true = browser back. */
+  back?: string | boolean
+  actions?: ReactNode
+  children: ReactNode
+  /** Extra space at the bottom for a sticky action bar. */
+  bottomBar?: boolean
+  wide?: boolean
+}
+
+/** Screen wrapper: sticky top bar (title, back, theme toggle) + content column. */
+export function Page({ title, back, actions, children, bottomBar, wide }: Props) {
+  const navigate = useNavigate()
+  const { resolved, toggle } = useTheme()
+
+  useEffect(() => {
+    document.title = `${title} · ${S.appName}`
+  }, [title])
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="no-print sticky top-0 z-20 border-b border-border bg-surface">
+        <div className={cn('mx-auto flex min-h-14 items-center gap-1 px-2 md:px-6', wide ? 'max-w-[1100px]' : 'max-w-[1100px]')}>
+          {back && (
+            <IconButton
+              label={S.common.back}
+              onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}
+            >
+              <ArrowLeft className="size-5" aria-hidden="true" />
+            </IconButton>
+          )}
+          <h1 className={cn('flex-1 truncate text-lg font-semibold', !back && 'pl-2 md:pl-0')}>{title}</h1>
+          {actions}
+          <IconButton label={S.nav.toggleTheme} onClick={toggle}>
+            {resolved === 'dark' ? <Sun className="size-5" aria-hidden="true" /> : <Moon className="size-5" aria-hidden="true" />}
+          </IconButton>
+        </div>
+      </header>
+      <main
+        id="main"
+        className={cn(
+          'mx-auto w-full max-w-[1100px] flex-1 px-4 pt-4 md:px-6 md:pt-6',
+          bottomBar ? 'pb-44 md:pb-28' : 'pb-28 md:pb-10',
+        )}
+      >
+        {children}
+      </main>
+    </div>
+  )
+}

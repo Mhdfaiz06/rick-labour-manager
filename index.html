@@ -1,13 +1,34 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F4F6F9" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="description" content="Weekly labour attendance and wages for RICK Package B" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>RICK Labour Manager</title>
+    <script>
+      // Pre-paint: apply saved theme + text size before React loads (no flash).
+      // Mirrors src/lib/theme.ts.
+      ;(function () {
+        var t = 'system'
+        var s = 'normal'
+        try {
+          t = localStorage.getItem('rick.theme') || 'system'
+          s = localStorage.getItem('rick.textSize') || 'normal'
+        } catch (e) {}
+        var dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
+        var root = document.documentElement
+        root.setAttribute('data-theme', dark ? 'dark' : 'light')
+        if (s === 'large') root.classList.add('text-large')
+        var m = document.querySelector('meta[name="theme-color"]')
+        if (m) m.setAttribute('content', dark ? '#161E27' : '#FFFFFF')
+      })()
+    </script>
   </head>
   <body>
+    <noscript>Please turn on JavaScript to use this app.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

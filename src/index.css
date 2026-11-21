@@ -1,1 +1,156 @@
 @import 'tailwindcss';
+
+/* Dark variant follows the data-theme attribute set by the pre-paint script / useTheme. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ---------------------------------------------------------------- theme tokens
+   Keep these values in sync with docs/UI_DESIGN.md §2.
+   src/lib/contrast.test.ts checks every text/background pair for WCAG AA. */
+:root,
+[data-theme='light'] {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #eef2f6;
+  --border: #dce3ea;
+  --text: #14202b;
+  --text-muted: #5b6b7b;
+  --primary: #1e4e79;
+  --primary-fg: #ffffff;
+  --accent: #0b7559; /* UI_DESIGN #0F8A6A darkened for AA */
+  --warning: #8f5d00; /* UI_DESIGN #9A6400 darkened for AA badges */
+  --danger: #b42318;
+  --focus: #2f7ed8;
+  --badge-alpha: 12%;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: #0e141b;
+  --surface: #161e27;
+  --surface-2: #1e2833;
+  --border: #2a3644;
+  --text: #e6edf3;
+  --text-muted: #93a3b3;
+  --primary: #6ca8dd;
+  --primary-fg: #0b1620;
+  --accent: #3ccb9f;
+  --warning: #f2b84b;
+  --danger: #ff7b72;
+  --focus: #7db7ff;
+  --badge-alpha: 18%;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-focus: var(--focus);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --radius-card: 12px;
+  --radius-ctl: 10px;
+  --shadow-card: var(--shadow);
+}
+
+/* ---------------------------------------------------------------- base */
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+html.text-large {
+  font-size: 18px;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-rise {
+  animation: rise 180ms ease-out;
+}
+.animate-fade {
+  animation: fade 150ms ease-out;
+}
+
+/* ---------------------------------------------------------------- print (A4) */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  :root,
+  [data-theme='dark'] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #ffffff;
+    --border: #999999;
+    --text: #000000;
+    --text-muted: #333333;
+    color-scheme: light;
+  }
+  body {
+    background: #fff;
+    font-size: 11pt;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

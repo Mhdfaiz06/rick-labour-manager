@@ -1,0 +1,59 @@
+import { Link } from 'react-router-dom'
+import { ChevronRight, LogOut } from 'lucide-react'
+import { Modal } from '../ui/Modal'
+import { ADMIN_NAV, SETTINGS_NAV, type NavItem } from './nav'
+import { S } from '../../lib/strings'
+
+interface Props {
+  open: boolean
+  onClose: () => void
+  isAdmin: boolean
+  onSignOut: () => void
+}
+
+function Row({ item, onClose }: { item: NavItem; onClose: () => void }) {
+  return (
+    <li>
+      <Link
+        to={item.to}
+        onClick={onClose}
+        className="flex min-h-12 items-center gap-3 rounded-lg px-2 hover:bg-surface-2"
+      >
+        <item.icon className="size-5 text-primary" aria-hidden="true" />
+        <span className="flex-1 font-medium">{item.label}</span>
+        <ChevronRight className="size-5 text-muted" aria-hidden="true" />
+      </Link>
+    </li>
+  )
+}
+
+export function MoreSheet({ open, onClose, isAdmin, onSignOut }: Props) {
+  return (
+    <Modal open={open} onClose={onClose} title={S.nav.more} variant="sheet">
+      {isAdmin && (
+        <>
+          <h3 className="mb-1 px-2 text-xs font-semibold tracking-wide text-muted uppercase">{S.nav.admin}</h3>
+          <ul className="mb-4">
+            {ADMIN_NAV.map((n) => (
+              <Row key={n.to} item={n} onClose={onClose} />
+            ))}
+          </ul>
+        </>
+      )}
+      <ul className="mb-2">
+        <Row item={SETTINGS_NAV} onClose={onClose} />
+      </ul>
+      <button
+        type="button"
+        onClick={() => {
+          onClose()
+          onSignOut()
+        }}
+        className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 font-medium text-danger hover:bg-surface-2"
+      >
+        <LogOut className="size-5" aria-hidden="true" />
+        {S.nav.signOut}
+      </button>
+    </Modal>
+  )
+}

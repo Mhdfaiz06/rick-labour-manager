@@ -26,8 +26,8 @@ React loads to avoid a flash. Update `<meta name="theme-color">` with the theme.
 | `--text-muted` | `#5B6B7B` | `#93A3B3` | secondary text |
 | `--primary` | `#1E4E79` | `#6CA8DD` | brand / primary buttons |
 | `--primary-fg` | `#FFFFFF` | `#0B1620` | text on primary |
-| `--accent` | `#0F8A6A` | `#3CCB9F` | money totals, success |
-| `--warning` | `#9A6400` | `#F2B84B` | pending |
+| `--accent` | `#0B7559` (was #0F8A6A, failed AA) | `#3CCB9F` | money totals, success |
+| `--warning` | `#8F5D00` (was #9A6400, failed AA on badge tint) | `#F2B84B` | pending |
 | `--danger` | `#B42318` | `#FF7B72` | reject, errors |
 | `--focus` | `#2F7ED8` | `#7DB7FF` | focus ring |
 Status badge backgrounds use the status colour at ~12% alpha (light) / ~18% (dark).
