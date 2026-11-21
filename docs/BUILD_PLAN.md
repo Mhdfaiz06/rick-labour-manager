@@ -24,9 +24,10 @@ dashboard clicks), stop and give exact instructions.
 > Status 2026-11-21: Docker unavailable. All 52 tests pass in PGlite (`npm run test:db`). Still to run: `supabase db reset` + `supabase test db` (Docker) or `db push` to the cloud project in Phase 8.
 
 ## Phase 2 – Edge Function & bootstrap
-- [ ] `supabase/functions/admin-users` with create / reset_pin / set_active / update / list.
-- [ ] `scripts/create-admin.mjs`: prompts for name + phone, reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from env (never from a committed file), creates the first admin with a temp PIN, prints the PIN.
+- [x] `supabase/functions/admin-users` with create / reset_pin / set_active / update / list.
+- [x] `scripts/create-admin.mjs`: prompts for name + phone, reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from env (never from a committed file), creates the first admin with a temp PIN, prints the PIN.
 **Done when:** a function call with an admin JWT creates a user who can sign in; non-admin gets 403.
+> Status 2026-11-21: code written; type-checked with tsc (no Deno locally); phone/PIN helpers unit-tested and checked identical to the app copy. Live 403 / create-user check runs in Phase 8 once the Supabase project exists.
 
 ## Phase 3 – App foundation
 - [ ] `src/lib`: supabase client, phone normalisation, Asia/Kolkata date helpers (Saturday logic), money formatting, wage preview maths (mirrors DB), errors mapping, strings.
@@ -86,3 +87,6 @@ Record any choice not covered by the docs (date — decision — reason).
 - 2026-11-21 — Every labourer on a statement needs ≥ 1 attendance day — a zero-day line is almost certainly a mistake and pays nothing.
 - 2026-11-21 — "Approved this month" / road totals use statements whose **week-ending** falls in the current IST month.
 - 2026-11-21 — Rate snapshot uses the rate in force on the week-ending Saturday (per SPEC §4).
+- 2026-11-21 — Phone/PIN helpers live in `src/lib/phone.ts` with a server copy in `supabase/functions/_shared/phone.ts` (Edge Function bundling can't reach `src/`); a unit test checks both behave the same. `scripts/create-admin.mjs` imports the server copy directly (Node ≥ 22.18 strips TS types).
+- 2026-11-21 — Edge Function CORS: localhost always allowed; production origins from the `ALLOWED_ORIGINS` secret (default `https://rick-labour.pages.dev`, incl. its preview sub-domains).
+- 2026-11-21 — Creating/updating an admin forces road access `ALL`. Extra audit actions: `user.updated`, `user.pin_changed`.
