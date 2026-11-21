@@ -61,10 +61,11 @@ dashboard clicks), stop and give exact instructions.
 > Status 2026-11-21: full cycle driven through the UI at 360px against the local stand-in (real migrations); audit_log has submitted → rejected → submitted (resubmission_of set) → approved. Print view checked at A4 width; both CSVs downloaded and inspected (BOM, plain numbers, quoted text).
 
 ## Phase 7 – Dashboard, admin, settings
-- [ ] Home dashboard via `dashboard_summary`, attention list, continue-draft banner.
-- [ ] Admin Users (add with temp PIN + copy/WhatsApp share, reset PIN, deactivate, edit), Wage rates, Activity log.
-- [ ] Settings screen (profile, change PIN, theme, text size, version, check for update, sign out).
+- [x] Home dashboard via `dashboard_summary`, attention list, continue-draft banner.
+- [x] Admin Users (add with temp PIN + copy/WhatsApp share, reset PIN, deactivate, edit), Wage rates, Activity log.
+- [x] Settings screen (profile, change PIN, theme, text size, version, check for update, sign out).
 **Done when:** the admin can run the whole team without the Supabase dashboard.
+> Status 2026-11-21: verified in the UI against the local stand-in: add user → temp PIN (Copy / WhatsApp) → first login forced PIN change (weak PIN refused) → reset PIN → turn access off (user blocked at login and mid-session) → add future wage rate → every action in the Activity log. Admin cannot switch off or demote themselves. The real Edge Function is checked in Phase 8.
 
 ## Phase 8 – PWA, polish, deploy
 - [ ] Manifest, icons, `autoUpdate` service worker, update toast, install-hint banner.
@@ -106,3 +107,5 @@ Record any choice not covered by the docs (date — decision — reason).
 - 2026-11-21 — Statement filters live in the URL (`/statements?status=pending&road=KK&period=this`) so the Home "Pending" card can link straight to the queue. Period filters use the week-ending date.
 - 2026-11-21 — Per-labourer (payroll) CSV leaves out rejected statements unless the Rejected filter is chosen — their corrected resend is what gets paid. CSV text that starts with = + - @ is prefixed with ' (spreadsheet formula injection).
 - 2026-11-21 — Print view always renders light, marks days P/A, and includes signature lines; uses the browser's Print → Save as PDF.
+- 2026-11-21 — Home "Needs your attention" for supervisors lists their rejected statements that have not been fixed and resent yet (drafts appear as the Continue-draft banner above it).
+- 2026-11-21 — Login error for an unknown number is the same as for a wrong PIN ("Wrong mobile number or PIN.") so the app doesn't reveal who is registered.

@@ -10,6 +10,9 @@ interface ErrorLike {
   details?: string
 }
 
+/** An error whose message is already written for users; shown as-is. */
+export class UserMessage extends Error {}
+
 function asErrorLike(e: unknown): ErrorLike {
   if (e && typeof e === 'object') return e as ErrorLike
   if (typeof e === 'string') return { message: e }
@@ -22,6 +25,7 @@ export function isOffline(): boolean {
 
 /** Plain-English message for any error. Business-rule messages from the DB (P0001) are shown as-is. */
 export function friendlyError(e: unknown): string {
+  if (e instanceof UserMessage) return e.message
   if (isOffline()) return S.errors.offline
   const err = asErrorLike(e)
   const msg = err.message ?? ''
