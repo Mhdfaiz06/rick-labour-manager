@@ -42,9 +42,16 @@ it prints. Close the terminal afterwards so the key isn't left in the session.
 3. ```
    npm run build
    npx wrangler login
-   npx wrangler pages deploy dist --project-name rick-labour
+   npx wrangler pages project create rick-labour --production-branch main --force
+   npx wrangler pages deploy dist --project-name rick-labour --branch main
    ```
    The app is live at `https://rick-labour.pages.dev`.
+   `--force` is needed only on the one-time `project create`: without it, newer
+   wrangler versions turn the project into a Cloudflare *Workers* app instead (it
+   edits `vite.config.ts`/`package.json` and adds `wrangler.jsonc`). If that ever
+   happens, undo those edits with git and delete the `.wrangler` folder.
+   Vite lets `.env.local` override `.env.production`, so keep local-only settings
+   in `.env.development.local`.
 4. Add that URL to Supabase **Authentication → URL Configuration → Site URL**.
    The Edge Function already allows `https://rick-labour.pages.dev` (and its preview
    sub-domains). If Cloudflare gave a different address, set it once:

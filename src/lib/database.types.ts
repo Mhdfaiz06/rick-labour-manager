@@ -1,176 +1,607 @@
-// Database types for supabase-js.
-// Hand-written to match supabase/migrations until the cloud project exists.
-// Once linked, regenerate with:
-//   npx supabase gen types typescript --linked > src/lib/database.types.ts
+// Generated from the live Supabase project. Regenerate after a migration:
+//   npx supabase gen types typescript --project-id evayanxepugzleatrqqf --schema public > src/lib/database.types.ts
+// then re-add the short aliases at the bottom.
 
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
-
-type UserRole = 'admin' | 'supervisor'
-type RoadAccess = 'ALL' | 'KK' | 'VC'
-type StmtStatus = 'pending' | 'approved' | 'rejected'
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
   public: {
     Tables: {
-      roads: {
-        Row: { code: string; name: string; length_km: number | null }
-        Insert: { code: string; name: string; length_km?: number | null }
-        Update: { code?: string; name?: string; length_km?: number | null }
-        Relationships: []
-      }
-      profiles: {
+      audit_log: {
         Row: {
-          id: string
-          full_name: string
-          phone: string
-          role: UserRole
-          road_access: RoadAccess
-          active: boolean
-          must_change_pin: boolean
-          created_at: string
-          updated_at: string
+          action: string
+          actor: string | null
+          at: string
+          details: Json | null
+          entity: string | null
+          entity_id: string | null
+          id: number
         }
         Insert: {
-          id: string
-          full_name: string
-          phone: string
-          role?: UserRole
-          road_access?: RoadAccess
-          active?: boolean
-          must_change_pin?: boolean
+          action: string
+          actor?: string | null
+          at?: string
+          details?: Json | null
+          entity?: string | null
+          entity_id?: string | null
+          id?: never
         }
-        Update: Partial<Database['public']['Tables']['profiles']['Insert']>
-        Relationships: []
-      }
-      wage_rates: {
-        Row: {
-          id: number
-          effective_from: string
-          basic_rate: number
-          grass_rate: number
-          created_by: string | null
-          created_at: string
+        Update: {
+          action?: string
+          actor?: string | null
+          at?: string
+          details?: Json | null
+          entity?: string | null
+          entity_id?: string | null
+          id?: never
         }
-        Insert: { effective_from: string; basic_rate: number; grass_rate: number; created_by?: string | null }
-        Update: Partial<Database['public']['Tables']['wage_rates']['Insert']>
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_fkey"
+            columns: ["actor"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       labourers: {
         Row: {
-          id: string
-          road_code: string
-          full_name: string
-          phone: string | null
           active: boolean
-          created_by: string | null
           created_at: string
+          created_by: string | null
+          full_name: string
+          id: string
+          phone: string | null
+          road_code: string
           updated_at: string
         }
-        Insert: { road_code: string; full_name: string; phone?: string | null }
-        Update: { full_name?: string; phone?: string | null; active?: boolean }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          full_name: string
+          id?: string
+          phone?: string | null
+          road_code: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          full_name?: string
+          id?: string
+          phone?: string | null
+          road_code?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "labourers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "labourers_road_code_fkey"
+            columns: ["road_code"]
+            isOneToOne: false
+            referencedRelation: "roads"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          active: boolean
+          created_at: string
+          full_name: string
+          id: string
+          must_change_pin: boolean
+          phone: string
+          road_access: Database["public"]["Enums"]["road_access"]
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          full_name: string
+          id: string
+          must_change_pin?: boolean
+          phone: string
+          road_access?: Database["public"]["Enums"]["road_access"]
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          full_name?: string
+          id?: string
+          must_change_pin?: boolean
+          phone?: string
+          road_access?: Database["public"]["Enums"]["road_access"]
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
+        }
         Relationships: []
       }
-      statements: {
+      roads: {
         Row: {
-          id: string
-          road_code: string
-          week_ending: string
-          section: string
-          supervisor_name: string
-          submitted_by: string
-          status: StmtStatus
-          basic_rate: number
-          grass_rate: number
-          labourer_count: number
-          total_days: number
-          total_grass_days: number
-          total_basic: number
-          total_allowance: number
-          total_deduction: number
-          total_net: number
-          resubmission_of: string | null
-          review_note: string | null
-          reviewed_by: string | null
-          reviewer_name: string | null
-          reviewed_at: string | null
-          created_at: string
+          code: string
+          length_km: number | null
+          name: string
         }
-        Insert: never
-        Update: never
+        Insert: {
+          code: string
+          length_km?: number | null
+          name: string
+        }
+        Update: {
+          code?: string
+          length_km?: number | null
+          name?: string
+        }
         Relationships: []
       }
       statement_lines: {
         Row: {
+          allowance: number
+          basic: number
+          days: number | null
+          deduction: number
+          fri: boolean
+          grass_days: number
+          gross: number
           id: string
-          statement_id: string
-          position: number
           labourer_id: string
           labourer_name: string
           mon: boolean
+          net: number
+          position: number
+          sat: boolean
+          statement_id: string
+          thu: boolean
           tue: boolean
           wed: boolean
-          thu: boolean
-          fri: boolean
-          sat: boolean
-          grass_days: number
-          deduction: number
-          days: number
-          basic: number
-          allowance: number
-          gross: number
-          net: number
         }
-        Insert: never
-        Update: never
+        Insert: {
+          allowance?: number
+          basic?: number
+          days?: number | null
+          deduction?: number
+          fri?: boolean
+          grass_days?: number
+          gross?: number
+          id?: string
+          labourer_id: string
+          labourer_name: string
+          mon?: boolean
+          net?: number
+          position: number
+          sat?: boolean
+          statement_id: string
+          thu?: boolean
+          tue?: boolean
+          wed?: boolean
+        }
+        Update: {
+          allowance?: number
+          basic?: number
+          days?: number | null
+          deduction?: number
+          fri?: boolean
+          grass_days?: number
+          gross?: number
+          id?: string
+          labourer_id?: string
+          labourer_name?: string
+          mon?: boolean
+          net?: number
+          position?: number
+          sat?: boolean
+          statement_id?: string
+          thu?: boolean
+          tue?: boolean
+          wed?: boolean
+        }
         Relationships: [
           {
-            foreignKeyName: 'statement_lines_statement_id_fkey'
-            columns: ['statement_id']
+            foreignKeyName: "statement_lines_labourer_id_fkey"
+            columns: ["labourer_id"]
             isOneToOne: false
-            referencedRelation: 'statements'
-            referencedColumns: ['id']
+            referencedRelation: "labourers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "statement_lines_statement_id_fkey"
+            columns: ["statement_id"]
+            isOneToOne: false
+            referencedRelation: "statements"
+            referencedColumns: ["id"]
           },
         ]
       }
-      audit_log: {
+      statements: {
         Row: {
-          id: number
-          at: string
-          actor: string | null
-          action: string
-          entity: string | null
-          entity_id: string | null
-          details: Json | null
+          basic_rate: number
+          created_at: string
+          grass_rate: number
+          id: string
+          labourer_count: number
+          resubmission_of: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_name: string | null
+          road_code: string
+          section: string
+          status: Database["public"]["Enums"]["stmt_status"]
+          submitted_by: string
+          supervisor_name: string
+          total_allowance: number
+          total_basic: number
+          total_days: number
+          total_deduction: number
+          total_grass_days: number
+          total_net: number
+          week_ending: string
         }
-        Insert: never
-        Update: never
-        Relationships: []
+        Insert: {
+          basic_rate: number
+          created_at?: string
+          grass_rate: number
+          id?: string
+          labourer_count?: number
+          resubmission_of?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_name?: string | null
+          road_code: string
+          section: string
+          status?: Database["public"]["Enums"]["stmt_status"]
+          submitted_by: string
+          supervisor_name: string
+          total_allowance?: number
+          total_basic?: number
+          total_days?: number
+          total_deduction?: number
+          total_grass_days?: number
+          total_net?: number
+          week_ending: string
+        }
+        Update: {
+          basic_rate?: number
+          created_at?: string
+          grass_rate?: number
+          id?: string
+          labourer_count?: number
+          resubmission_of?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_name?: string | null
+          road_code?: string
+          section?: string
+          status?: Database["public"]["Enums"]["stmt_status"]
+          submitted_by?: string
+          supervisor_name?: string
+          total_allowance?: number
+          total_basic?: number
+          total_days?: number
+          total_deduction?: number
+          total_grass_days?: number
+          total_net?: number
+          week_ending?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "statements_resubmission_of_fkey"
+            columns: ["resubmission_of"]
+            isOneToOne: false
+            referencedRelation: "statements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "statements_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "statements_road_code_fkey"
+            columns: ["road_code"]
+            isOneToOne: false
+            referencedRelation: "roads"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "statements_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wage_rates: {
+        Row: {
+          basic_rate: number
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          grass_rate: number
+          id: number
+        }
+        Insert: {
+          basic_rate: number
+          created_at?: string
+          created_by?: string | null
+          effective_from: string
+          grass_rate: number
+          id?: never
+        }
+        Update: {
+          basic_rate?: number
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          grass_rate?: number
+          id?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wage_rates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       labourer_last_seen: {
-        Row: { labourer_id: string | null; last_week: string | null }
-        Relationships: []
+        Row: {
+          labourer_id: string | null
+          last_week: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "statement_lines_labourer_id_fkey"
+            columns: ["labourer_id"]
+            isOneToOne: false
+            referencedRelation: "labourers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
+      add_wage_rate: {
+        Args: { p_basic: number; p_effective_from: string; p_grass: number }
+        Returns: undefined
+      }
+      can_access_road: { Args: { code: string }; Returns: boolean }
+      clear_must_change_pin: { Args: never; Returns: undefined }
+      current_profile: {
+        Args: never
+        Returns: {
+          active: boolean
+          created_at: string
+          full_name: string
+          id: string
+          must_change_pin: boolean
+          phone: string
+          road_access: Database["public"]["Enums"]["road_access"]
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      dashboard_summary: { Args: never; Returns: Json }
+      is_active_user: { Args: never; Returns: boolean }
+      is_admin: { Args: never; Returns: boolean }
+      rate_for: {
+        Args: { d: string }
+        Returns: {
+          basic_rate: number
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          grass_rate: number
+          id: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "wage_rates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      review_statement: {
+        Args: {
+          p_decision: Database["public"]["Enums"]["stmt_status"]
+          p_id: string
+          p_note?: string
+        }
+        Returns: undefined
+      }
       submit_statement: { Args: { p: Json }; Returns: string }
-      review_statement: { Args: { p_id: string; p_decision: StmtStatus; p_note?: string | null }; Returns: undefined }
-      add_wage_rate: { Args: { p_effective_from: string; p_basic: number; p_grass: number }; Returns: undefined }
-      clear_must_change_pin: { Args: Record<PropertyKey, never>; Returns: undefined }
-      dashboard_summary: { Args: Record<PropertyKey, never>; Returns: Json }
-      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      today_ist: { Args: never; Returns: string }
+      upcoming_saturday: { Args: { d?: string }; Returns: string }
+      write_audit: {
+        Args: {
+          p_action: string
+          p_details: Json
+          p_entity: string
+          p_entity_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
-      user_role: UserRole
-      road_access: RoadAccess
-      stmt_status: StmtStatus
+      road_access: "ALL" | "KK" | "VC"
+      stmt_status: "pending" | "approved" | "rejected"
+      user_role: "admin" | "supervisor"
     }
-    CompositeTypes: Record<string, never>
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
 }
 
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      road_access: ["ALL", "KK", "VC"],
+      stmt_status: ["pending", "approved", "rejected"],
+      user_role: ["admin", "supervisor"],
+    },
+  },
+} as const
+
+// ---- short aliases used across the app (keep when regenerating) ----
 type PublicTables = Database['public']['Tables']
+type PublicEnums = Database['public']['Enums']
 export type Row<T extends keyof PublicTables> = PublicTables[T]['Row']
 export type Profile = Row<'profiles'>
 export type Road = Row<'roads'>
@@ -179,6 +610,6 @@ export type Labourer = Row<'labourers'>
 export type Statement = Row<'statements'>
 export type StatementLine = Row<'statement_lines'>
 export type AuditEntry = Row<'audit_log'>
-export type Role = UserRole
-export type RoadAccessValue = RoadAccess
-export type Status = StmtStatus
+export type Role = PublicEnums['user_role']
+export type RoadAccessValue = PublicEnums['road_access']
+export type Status = PublicEnums['stmt_status']

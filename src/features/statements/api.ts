@@ -88,7 +88,7 @@ export async function reviewStatement(id: string, decision: 'approved' | 'reject
   const { error } = await supabase.rpc('review_statement', {
     p_id: id,
     p_decision: decision,
-    p_note: note.trim() || null,
+    p_note: note.trim() || undefined,
   })
   if (error) throw error
   notifyStatementsChanged()

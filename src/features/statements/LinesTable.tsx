@@ -32,7 +32,7 @@ export function LinesTable({ lines, week }: { lines: StatementLine[]; week: stri
               ))}
             </p>
             <p className="tabular mt-1 text-sm text-muted">
-              {S.entry.days(l.days)} · {S.statements.grassShort} {l.grass_days} · {S.statements.deductionShort} {formatRupees(l.deduction)}
+              {S.entry.days(l.days ?? 0)} · {S.statements.grassShort} {l.grass_days} · {S.statements.deductionShort} {formatRupees(l.deduction)}
             </p>
           </li>
         ))}
