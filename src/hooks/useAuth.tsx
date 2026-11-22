@@ -18,7 +18,9 @@ interface AuthState {
   session: Session | null
   profileState: ProfileState
   profile: Profile | null
+  /** DGM rights in the app (the DGM, and the developer). */
   isAdmin: boolean
+  isDeveloper: boolean
   refreshProfile: () => Promise<void>
   signOut: () => Promise<void>
 }
@@ -108,7 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       profileState,
       profile,
-      isAdmin: !!profile && profile.active && profile.role === 'admin',
+      isAdmin: !!profile && profile.active && (profile.role === 'admin' || profile.role === 'developer'),
+      isDeveloper: !!profile && profile.active && profile.role === 'developer',
       refreshProfile,
       signOut,
     }),

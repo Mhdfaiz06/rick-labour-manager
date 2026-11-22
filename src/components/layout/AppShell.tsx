@@ -24,7 +24,7 @@ async function pendingCount(): Promise<number> {
 
 /** Signed-in layout: side nav (desktop) or bottom nav (phone) around the routed screen. */
 export function AppShell() {
-  const { isAdmin } = useAuth()
+  const { isAdmin, isDeveloper } = useAuth()
   const profile = useProfile()
   const navigate = useNavigate()
   const online = useOnline()
@@ -89,7 +89,12 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <SideNav isAdmin={isAdmin} pendingCount={isAdmin ? pending : 0} onSignOut={() => setSignOut(true)} />
+      <SideNav
+        isAdmin={isAdmin}
+        isDeveloper={isDeveloper}
+        pendingCount={isAdmin ? pending : 0}
+        onSignOut={() => setSignOut(true)}
+      />
       <div className="min-w-0 flex-1">
         {!online && (
           <div
@@ -107,6 +112,7 @@ export function AppShell() {
         open={more}
         onClose={() => setMore(false)}
         isAdmin={isAdmin}
+        isDeveloper={isDeveloper}
         onSignOut={() => setSignOut(true)}
       />
       <SignOutDialog open={signOut} onClose={() => setSignOut(false)} />

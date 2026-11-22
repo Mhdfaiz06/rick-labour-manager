@@ -432,3 +432,12 @@ enabled = true
 [functions.admin-users]
 enabled = true
 verify_jwt = true
+
+[functions.developer]
+enabled = true
+verify_jwt = true
+
+# The developer signs in here with a PIN, so there is no session yet.
+[functions.dev-login]
+enabled = true
+verify_jwt = false

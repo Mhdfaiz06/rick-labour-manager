@@ -21,6 +21,15 @@ export function normalisePhone(input: string): string | null {
   return E164_IN.test(e164) ? e164 : null
 }
 
+/** The developer (system) account's number. It isn't a real mobile number, so it has its own check. */
+export const DEVELOPER_PHONE = '+910000009895'
+
+/** True for 0000009895 (with or without +91 / spaces). */
+export function isDeveloperNumber(input: string): boolean {
+  const digits = input.replace(/\D/g, '')
+  return digits === '0000009895' || digits === '910000009895'
+}
+
 /** `+919876543210` → `919876543210@phone.rick.local` (never shown to users). */
 export function phoneToEmail(e164: string): string {
   return `${e164.replace('+', '')}@phone.rick.local`

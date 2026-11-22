@@ -206,3 +206,24 @@ Cover every row of the acceptance checklist in SPEC.md §9 that is DB-enforced:
 road isolation, tampered totals, grass > days, deduction > gross, duplicates,
 immutability after review, non-admin review blocked, deactivated user blocked,
 rate snapshot unchanged after new rate.
+
+## Developer (system) account — migrations 0006–0007
+- `user_role` gains `developer`. At most one (`profiles_one_developer`), always phone `+910000009895`.
+  `is_admin()` and `can_access_road()` treat the developer like the DGM.
+- Trigger `profiles_protect_developer`: inserting a developer, changing a developer row, promoting anyone
+  to developer, or deleting the developer fails unless the transaction-local flag `rick.dev_ok` is set,
+  which only `dev_create_developer` / `dev_set_developer_name` (service role only) do.
+- `developer_credentials (user_id, pin_hash, failed_count, locked_until)`: RLS on, no policies, no grants
+  to `anon`/`authenticated`. `dev_login_state()` / `dev_login_record(ok)` implement the 5-wrong → 15-minute lock.
+- `audit_log`: new `actor_name` (filled on insert), and trigger `audit_log_immutable` blocks every update and
+  delete (and truncate) for everyone, except the automatic actor → null when a user is deleted.
+  New entries: `auth.login`, `auth.login_failed`, `auth.locked` (via `log_sign_in()` / dev-login),
+  `labourer.created` / `labourer.updated`, `dev.insert` / `dev.update` / `dev.delete` / `dev.user_*`.
+- Developer tools (EXECUTE for `service_role` only, called by the `developer` Edge Function):
+  `dev_stats`, `dev_schema`, `dev_rows`, `dev_fk_options`, `dev_dependents`, `dev_insert`, `dev_update`,
+  `dev_delete`, `dev_set_pin_hash`. Browsable tables: roads, profiles (view only), wage_rates, labourers,
+  statements, statement_lines, audit_log (view only). Calculated columns (totals, wages, `updated_at`,
+  generated and identity columns) can't be set by hand. Existing triggers still apply: approved and
+  rejected statements stay final.
+- Edge Functions: `dev-login` (verify_jwt = false; PIN check + lockout, then session) and `developer`
+  (caller must be the active developer). `admin-users` refuses to change the developer.

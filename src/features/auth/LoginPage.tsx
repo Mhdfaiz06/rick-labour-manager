@@ -8,11 +8,11 @@ import { Logo } from '../../components/layout/Logo'
 import { NotConfigured } from '../../components/layout/Guards'
 import { useAuth } from '../../hooks/useAuth'
 import { isConfigured } from '../../lib/supabase'
-import { normalisePhone } from '../../lib/phone'
+import { DEVELOPER_PHONE, isDeveloperNumber, normalisePhone } from '../../lib/phone'
 import { friendlyError } from '../../lib/errors'
 import { readStore, writeStore } from '../../lib/storage'
 import { S } from '../../lib/strings'
-import { signInWithPin } from './api'
+import { devSignIn, signInWithPin } from './api'
 import { InstallBanner } from '../pwa/InstallBanner'
 
 const LAST_PHONE = 'rick.lastPhone'
@@ -41,13 +41,16 @@ export function LoginPage() {
     e?.preventDefault()
     if (busy) return
     setFormError(null)
-    const e164 = normalisePhone(phone)
+    // The developer (system) account has a fixed, non-mobile number and its own sign-in with lockout.
+    const dev = isDeveloperNumber(phone)
+    const e164 = dev ? DEVELOPER_PHONE : normalisePhone(phone)
     setPhoneError(e164 ? null : S.auth.badPhone)
     setPinError(/^\d{6}$/.test(pinValue) ? null : S.auth.badPinLength)
     if (!e164 || !/^\d{6}$/.test(pinValue)) return
     setBusy(true)
     try {
-      await signInWithPin(e164, pinValue)
+      if (dev) await devSignIn(pinValue)
+      else await signInWithPin(e164, pinValue)
       writeStore(LAST_PHONE, e164.slice(3))
       // Auth state change re-renders this page and redirects.
     } catch (err) {
@@ -92,15 +95,24 @@ export function LoginPage() {
               setPinError(null)
             }}
             onComplete={(v) => {
-              if (normalisePhone(phone)) void submit(undefined, v)
+              if (normalisePhone(phone) || isDeveloperNumber(phone)) void submit(undefined, v)
             }}
           />
           {formError && (
-            <p role="alert" className="rounded-lg bg-danger/[var(--badge-alpha)] px-3 py-2 text-sm font-medium text-danger">
+            <p
+              role="alert"
+              className="rounded-lg bg-danger/[var(--badge-alpha)] px-3 py-2 text-sm font-medium text-danger"
+            >
               {formError}
             </p>
           )}
-          <Button type="submit" size="lg" block loading={busy} icon={<LogIn className="size-5" aria-hidden="true" />}>
+          <Button
+            type="submit"
+            size="lg"
+            block
+            loading={busy}
+            icon={<LogIn className="size-5" aria-hidden="true" />}
+          >
             {busy ? S.auth.signingIn : S.auth.signIn}
           </Button>
           <p className="text-center text-sm text-muted">{S.auth.forgot}</p>

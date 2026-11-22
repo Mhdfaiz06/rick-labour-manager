@@ -4,7 +4,7 @@ import { ThemeProvider } from './hooks/useTheme'
 import { AuthProvider } from './hooks/useAuth'
 import { ToastProvider } from './components/ui/Toast'
 import { AppShell } from './components/layout/AppShell'
-import { RequireAdmin, RequireAuth, Splash } from './components/layout/Guards'
+import { NotForDeveloper, RequireAdmin, RequireAuth, RequireDeveloper, Splash } from './components/layout/Guards'
 import { LoginPage } from './features/auth/LoginPage'
 import { HomePage } from './features/dashboard/HomePage'
 import { PwaManager } from './features/pwa/PwaManager'
@@ -21,6 +21,14 @@ const RatesPage = lazy(() => import('./features/admin/RatesPage'))
 const RoadsPage = lazy(() => import('./features/admin/RoadsPage'))
 const ActivityPage = lazy(() => import('./features/admin/ActivityPage'))
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'))
+// Developer (system) dashboard: only ever downloaded by the developer.
+const DevLayout = lazy(() => import('./features/developer/DevLayout'))
+const DevOverviewPage = lazy(() => import('./features/developer/OverviewPage'))
+const DevUsersPage = lazy(() => import('./features/developer/DevUsersPage'))
+const DevDataPage = lazy(() => import('./features/developer/DataPage'))
+const DevActivityPage = lazy(() => import('./features/developer/DevActivityPage'))
+const DevAuditPage = lazy(() => import('./features/developer/DevAuditPage'))
+const DevAccountPage = lazy(() => import('./features/developer/AccountPage'))
 const UiDemoPage = import.meta.env.DEV ? lazy(() => import('./features/dev/UiDemoPage')) : null
 
 export default function App() {
@@ -36,7 +44,9 @@ export default function App() {
                 {UiDemoPage && <Route path="/dev/ui" element={<UiDemoPage />} />}
 
                 <Route element={<RequireAuth />}>
-                  <Route path="/change-pin" element={<ChangePinPage />} />
+                  <Route element={<NotForDeveloper />}>
+                    <Route path="/change-pin" element={<ChangePinPage />} />
+                  </Route>
                   <Route path="/statements/:id/print" element={<PrintPage />} />
 
                   <Route element={<AppShell />}>
@@ -52,6 +62,17 @@ export default function App() {
                       <Route path="/admin/rates" element={<RatesPage />} />
                       <Route path="/admin/roads" element={<RoadsPage />} />
                       <Route path="/admin/activity" element={<ActivityPage />} />
+                    </Route>
+                    <Route element={<RequireDeveloper />}>
+                      <Route path="/developer" element={<DevLayout />}>
+                        <Route index element={<DevOverviewPage />} />
+                        <Route path="users" element={<DevUsersPage />} />
+                        <Route path="data" element={<DevDataPage />} />
+                        <Route path="data/:table" element={<DevDataPage />} />
+                        <Route path="activity" element={<DevActivityPage />} />
+                        <Route path="audit" element={<DevAuditPage />} />
+                        <Route path="account" element={<DevAccountPage />} />
+                      </Route>
                     </Route>
                   </Route>
                 </Route>

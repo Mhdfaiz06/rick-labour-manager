@@ -81,3 +81,14 @@ export function RequireAdmin() {
   const { isAdmin } = useAuth()
   return isAdmin ? <Outlet /> : <Navigate to="/" replace />
 }
+
+export function RequireDeveloper() {
+  const { isDeveloper } = useAuth()
+  return isDeveloper ? <Outlet /> : <Navigate to="/" replace />
+}
+
+/** The developer's PIN isn't a Supabase password, so the normal Change PIN screen isn't for them. */
+export function NotForDeveloper() {
+  const { isDeveloper } = useAuth()
+  return isDeveloper ? <Navigate to="/developer/account" replace /> : <Outlet />
+}

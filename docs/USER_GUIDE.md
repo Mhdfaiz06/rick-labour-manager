@@ -121,6 +121,9 @@ They are signed out and cannot sign in. Switch it back on to restore access.
 
 You cannot turn off your own account.
 
+The list also shows **Developer (system) – protected**. That is the maintenance account; it cannot be
+changed from the app. Its activity is shown in the Activity log like everyone else's.
+
 ---
 
 ## 8. Other DGM tools

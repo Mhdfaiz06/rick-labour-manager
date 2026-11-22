@@ -2,13 +2,14 @@ import { Link } from 'react-router-dom'
 import { ChevronRight, GraduationCap, LogOut } from 'lucide-react'
 import { requestTour } from '../../features/tour/tourState'
 import { Modal } from '../ui/Modal'
-import { ADMIN_NAV, SETTINGS_NAV, type NavItem } from './nav'
+import { ADMIN_NAV, DEVELOPER_NAV, SETTINGS_NAV, type NavItem } from './nav'
 import { S } from '../../lib/strings'
 
 interface Props {
   open: boolean
   onClose: () => void
   isAdmin: boolean
+  isDeveloper: boolean
   onSignOut: () => void
 }
 
@@ -28,7 +29,7 @@ function Row({ item, onClose }: { item: NavItem; onClose: () => void }) {
   )
 }
 
-export function MoreSheet({ open, onClose, isAdmin, onSignOut }: Props) {
+export function MoreSheet({ open, onClose, isAdmin, isDeveloper, onSignOut }: Props) {
   return (
     <Modal open={open} onClose={onClose} title={S.nav.more} variant="sheet">
       {isAdmin && (
@@ -40,6 +41,7 @@ export function MoreSheet({ open, onClose, isAdmin, onSignOut }: Props) {
             {ADMIN_NAV.map((n) => (
               <Row key={n.to} item={n} onClose={onClose} />
             ))}
+            {isDeveloper && <Row item={DEVELOPER_NAV} onClose={onClose} />}
           </ul>
         </>
       )}

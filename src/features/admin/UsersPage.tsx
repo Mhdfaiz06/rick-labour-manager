@@ -105,6 +105,8 @@ export default function UsersPage() {
           <ul className="grid gap-3 md:grid-cols-2">
             {sorted.map((u) => {
               const self = u.id === me.id
+              // The developer (system) account is shown but can't be changed here (the server refuses too).
+              const locked = u.role === 'developer'
               return (
                 <li
                   key={u.id}
@@ -121,18 +123,26 @@ export default function UsersPage() {
                       </p>
                       <p className="tabular text-sm text-muted">{formatPhone(u.phone)}</p>
                     </div>
-                    <Switch
-                      checked={u.active}
-                      disabled={self || togglingId === u.id}
-                      label={`${S.labourers.active}: ${u.full_name}`}
-                      onChange={(v) =>
-                        v ? void doSetActive(u, true) : setConfirm({ kind: 'deactivate', user: u })
-                      }
-                    />
+                    {!locked && (
+                      <Switch
+                        checked={u.active}
+                        disabled={self || togglingId === u.id}
+                        label={`${S.labourers.active}: ${u.full_name}`}
+                        onChange={(v) =>
+                          v ? void doSetActive(u, true) : setConfirm({ kind: 'deactivate', user: u })
+                        }
+                      />
+                    )}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <Badge tone={u.role === 'admin' ? 'primary' : 'neutral'}>{S.roles[u.role]}</Badge>
-                    <Badge>{roadAccessLabel(u.road_access, roads.all)}</Badge>
+                    {locked ? (
+                      <Badge tone="danger">{S.admin.protectedAccount}</Badge>
+                    ) : (
+                      <>
+                        <Badge tone={u.role === 'admin' ? 'primary' : 'neutral'}>{S.roles[u.role]}</Badge>
+                        <Badge>{roadAccessLabel(u.road_access, roads.all)}</Badge>
+                      </>
+                    )}
                     {!u.active && <Badge tone="danger">{S.admin.inactive}</Badge>}
                     {u.must_change_pin && u.active && <Badge tone="warning">Temporary PIN</Badge>}
                   </div>
@@ -142,21 +152,25 @@ export default function UsersPage() {
                         ? S.admin.lastSignIn(formatDateTime(u.last_sign_in_at))
                         : S.admin.neverSignedIn}
                     </span>
-                    <div className="flex">
-                      <IconButton
-                        label={`${S.admin.resetPin}: ${u.full_name}`}
-                        onClick={() => setConfirm({ kind: 'reset', user: u })}
-                        disabled={!u.active}
-                      >
-                        <KeyRound className="size-5" aria-hidden="true" />
-                      </IconButton>
-                      <IconButton
-                        label={`${S.common.edit}: ${u.full_name}`}
-                        onClick={() => setForm({ user: u, n: Date.now() })}
-                      >
-                        <Pencil className="size-5" aria-hidden="true" />
-                      </IconButton>
-                    </div>
+                    {locked ? (
+                      <span className="text-xs text-muted">{S.admin.protectedNote}</span>
+                    ) : (
+                      <div className="flex">
+                        <IconButton
+                          label={`${S.admin.resetPin}: ${u.full_name}`}
+                          onClick={() => setConfirm({ kind: 'reset', user: u })}
+                          disabled={!u.active}
+                        >
+                          <KeyRound className="size-5" aria-hidden="true" />
+                        </IconButton>
+                        <IconButton
+                          label={`${S.common.edit}: ${u.full_name}`}
+                          onClick={() => setForm({ user: u, n: Date.now() })}
+                        >
+                          <Pencil className="size-5" aria-hidden="true" />
+                        </IconButton>
+                      </div>
+                    )}
                   </div>
                 </li>
               )

@@ -3,13 +3,14 @@ import { NavLink } from 'react-router-dom'
 import { GraduationCap, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { requestTour } from '../../features/tour/tourState'
 import { cn } from '../../lib/cn'
-import { ADMIN_NAV, MAIN_NAV, SETTINGS_NAV, type NavItem } from './nav'
+import { ADMIN_NAV, DEVELOPER_NAV, MAIN_NAV, SETTINGS_NAV, type NavItem } from './nav'
 import { S } from '../../lib/strings'
 import { readStore, writeStore } from '../../lib/storage'
 import { Logo } from './Logo'
 
 interface Props {
   isAdmin: boolean
+  isDeveloper: boolean
   pendingCount: number
   onSignOut: () => void
 }
@@ -17,7 +18,7 @@ interface Props {
 const KEY = 'rick.sidenavCollapsed'
 
 /** Desktop / tablet navigation (≥ 768px). Collapsible; state remembered on this device. */
-export function SideNav({ isAdmin, pendingCount, onSignOut }: Props) {
+export function SideNav({ isAdmin, isDeveloper, pendingCount, onSignOut }: Props) {
   const [collapsed, setCollapsed] = useState(() => readStore(KEY) === '1')
   const toggle = () => {
     writeStore(KEY, collapsed ? null : '1')
@@ -99,6 +100,7 @@ export function SideNav({ isAdmin, pendingCount, onSignOut }: Props) {
           </h2>
           <ul data-tour="nav-admin" className={cn('flex flex-col gap-1', collapsed && 'mt-6')}>
             {ADMIN_NAV.map(link)}
+            {isDeveloper && link(DEVELOPER_NAV)}
           </ul>
         </>
       )}

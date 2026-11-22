@@ -1,0 +1,165 @@
+// developer – tools for the developer (system) account only.
+//
+// Every request: verify the caller's session → caller must be the active developer →
+// only then use the service-role key. Data changes go through dev_* database
+// functions (service-role only), which write the change and its audit entry
+// (who, when, table, record, old and new values) in one transaction.
+//
+// POST { action, ... } — see the switch below. Errors return { error }.
+
+import type { createClient as CreateClient, SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { bearer, HttpError, readBody, serve, str, type Env } from '../_shared/http.ts'
+import { hashPin, verifyPin } from '../_shared/pin_hash.ts'
+import { isValidPin } from '../_shared/phone.ts'
+import {
+  audit,
+  caller,
+  createUser,
+  getChangeable,
+  listUsers,
+  resetPin,
+  setActive,
+  updateUser,
+  validName,
+  type Profile,
+} from '../_shared/users.ts'
+
+async function rpc<T>(db: SupabaseClient, fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await db.rpc(fn, args)
+  if (error) throw error
+  return data as T
+}
+
+function table(v: unknown): string {
+  const t = str(v)
+  if (!/^[a-z_]+$/.test(t)) throw new HttpError(400, 'Unknown table.')
+  return t
+}
+
+function values(v: unknown): Record<string, unknown> {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new HttpError(400, 'Nothing to save.')
+  return v as Record<string, unknown>
+}
+
+interface Dependent {
+  table: string
+  column: string
+  count: number
+  effect: string
+}
+
+/** The developer's own PIN must be confirmed for account changes; wrong PINs count towards the lock. */
+async function checkOwnPin(db: SupabaseClient, pin: unknown) {
+  const p = str(pin)
+  const state = await rpc<{ pin_hash: string | null; locked_until: string | null; now: string } | null>(
+    db,
+    'dev_login_state',
+  )
+  if (state?.locked_until && new Date(state.locked_until) > new Date(state.now)) {
+    throw new HttpError(429, 'Too many wrong PINs. Try again later.')
+  }
+  const ok = /^\d{6}$/.test(p) && (await verifyPin(p, state?.pin_hash))
+  await rpc(db, 'dev_login_record', { p_ok: ok, p_what: 'pin_check' })
+  if (!ok) throw new HttpError(400, 'Your current PIN is wrong.')
+}
+
+async function deleteUser(db: SupabaseClient, me: Profile, body: Record<string, unknown>) {
+  const target = await getChangeable(db, body.user_id)
+  if (target.id === me.id) throw new HttpError(400, "You can't delete your own account.")
+  const deps = await rpc<Dependent[]>(db, 'dev_dependents', { p_table: 'profiles', p_pk: target.id })
+  const blocking = deps.filter((d) => d.effect === 'blocks the delete')
+  if (blocking.length) {
+    const list = blocking.map((d) => `${d.count} in ${d.table}`).join(', ')
+    throw new HttpError(
+      409,
+      `${target.full_name} still has records (${list}), so they can't be deleted. Turn off their access instead.`,
+    )
+  }
+  const { error } = await db.auth.admin.deleteUser(target.id) // profile row goes with it (on delete cascade)
+  if (error) throw error
+  await audit(db, me.id, 'dev.user_deleted', target.id, { table: 'profiles', old: target })
+  return { ok: true }
+}
+
+export function makeHandler(deps: { createClient: typeof CreateClient; env: Env }) {
+  const { env } = deps
+  return (req: Request) =>
+    serve(env, req, async () => {
+      const db = deps.createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+      const me = await caller(db, bearer(req), ['developer'], 'Only the developer can use this.')
+      const body = await readBody(req)
+
+      switch (body.action) {
+        // ---------------- overview + data browser
+        case 'stats':
+          return rpc(db, 'dev_stats')
+        case 'schema':
+          return rpc(db, 'dev_schema')
+        case 'rows':
+          return rpc(db, 'dev_rows', {
+            p_table: table(body.table),
+            p_search: str(body.search),
+            p_limit: Number(body.limit ?? 25),
+            p_offset: Number(body.offset ?? 0),
+          })
+        case 'fk_options':
+          return rpc(db, 'dev_fk_options', { p_table: table(body.table) })
+        case 'dependents':
+          return rpc(db, 'dev_dependents', { p_table: table(body.table), p_pk: str(body.pk) })
+        case 'insert':
+          return rpc(db, 'dev_insert', {
+            p_actor: me.id,
+            p_table: table(body.table),
+            p_values: values(body.values),
+          })
+        case 'update':
+          return rpc(db, 'dev_update', {
+            p_actor: me.id,
+            p_table: table(body.table),
+            p_pk: str(body.pk),
+            p_values: values(body.values),
+          })
+        case 'delete':
+          await rpc(db, 'dev_delete', { p_actor: me.id, p_table: table(body.table), p_pk: str(body.pk) })
+          return { ok: true }
+
+        // ---------------- users (never the developer account)
+        case 'users':
+          return listUsers(db)
+        case 'user_create':
+          return createUser(db, me, body)
+        case 'user_update':
+          return updateUser(db, me, body, { allowPhone: true })
+        case 'user_set_active':
+          return setActive(db, me, body)
+        case 'user_reset_pin':
+          return resetPin(db, me, body)
+        case 'user_dependents': {
+          const target = await getChangeable(db, body.user_id)
+          return rpc(db, 'dev_dependents', { p_table: 'profiles', p_pk: target.id })
+        }
+        case 'user_delete':
+          return deleteUser(db, me, body)
+
+        // ---------------- own account (current PIN required)
+        case 'me_change_name':
+          await checkOwnPin(db, body.current_pin)
+          await rpc(db, 'dev_set_developer_name', { p_full_name: validName(body.full_name) })
+          return { ok: true }
+        case 'me_change_pin': {
+          await checkOwnPin(db, body.current_pin)
+          const next = str(body.new_pin)
+          if (!isValidPin(next)) {
+            throw new HttpError(400, 'New PIN must be 6 digits, not all the same, and not 123456 or 654321.')
+          }
+          if (next !== str(body.new_pin_again)) throw new HttpError(400, "The two new PINs don't match.")
+          await rpc(db, 'dev_set_pin_hash', { p_hash: await hashPin(next), p_via: 'developer dashboard' })
+          return { ok: true }
+        }
+        default:
+          throw new HttpError(400, 'Unknown action.')
+      }
+    })
+}

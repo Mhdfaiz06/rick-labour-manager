@@ -1,0 +1,93 @@
+# Developer (system) account
+
+One protected super-user above the DGM, for maintenance. Mobile **0000009895**, 6-digit PIN.
+
+## How it works
+
+| What | How |
+|---|---|
+| Sign-in | Type `0000009895` and the PIN on the normal sign-in screen. The PIN is checked by the `dev-login` Edge Function (not by Supabase's password check). **5 wrong PINs lock the account for 15 minutes.** |
+| Why the lock can't be bypassed | The account's Supabase password is a long random value nobody knows. The PIN is stored only as a salted PBKDF2 hash in `developer_credentials` (no access for app users). Trying PINs anywhere else fails. |
+| Rights | Everything the DGM can do, plus **More → Developer** (side menu on a computer): Overview, Users, Data, Activity, My changes, Account. |
+| Protection | Nobody else can create, change, deactivate, reset or delete the developer, and nobody can be promoted to developer. This is enforced by a database trigger (`profiles_protect_developer`), by the `admin-users` function, and by having no direct write access for app users. The DGM sees the account as "Developer (system) – protected" with no buttons. |
+| Developer tools | All go through the `developer` Edge Function. It verifies the session, checks role = developer, and only then uses the service key to call `dev_*` database functions. Each change and its audit entry are written together. |
+| Audit | Every developer change is in `audit_log` with who, when, table, record, and old and new values. Nobody (not even the developer or the database owner) can edit or delete audit entries. |
+| Not possible on purpose | Typing money totals (calculated by the database), changing approved or rejected statements (they are final), editing `audit_log`, editing users in the data browser (use Users so logins stay in step), bulk delete, or emptying a table. |
+
+## Set up (one time)
+
+Run these in **PowerShell** opened in the project folder (File Explorer → address bar → `powershell` → Enter).
+
+**1. Load the database changes.** (Done by Claude Code with your OK, or by you.)
+```
+npx supabase db push
+```
+Expected: `Applying migration 20261123000006_developer_role.sql...` then `...000007_developer.sql...` then `Finished supabase db push.`
+
+**2. Upload the server functions.**
+```
+npx supabase functions deploy admin-users developer --project-ref evayanxepugzleatrqqf
+npx supabase functions deploy dev-login --no-verify-jwt --project-ref evayanxepugzleatrqqf
+```
+Expected each time: `Deployed Functions` listing the function names.
+`dev-login` must use `--no-verify-jwt` (nobody is signed in yet when it is used).
+
+**3. Create the developer account.** Copy the secret key from Supabase → Project Settings → API Keys → Secret keys (starts with `sb_secret_`).
+Paste these lines one at a time:
+```
+$env:SUPABASE_URL="https://evayanxepugzleatrqqf.supabase.co"
+$env:SUPABASE_SERVICE_ROLE_KEY="PASTE_THE_SECRET_KEY_HERE"
+node scripts/create-developer.mjs
+```
+It asks:
+- `Developer full name:` → type the name, Enter
+- `New 6-digit PIN:` → type the PIN (you see `******`), Enter
+- `Type the PIN again:` → same PIN, Enter
+
+Expected:
+```
+Developer account created.
+  Name:   <your name>
+  Mobile: +91 00000 09895  (type 0000009895 on the sign-in screen)
+Sign in with the PIN you just chose.
+```
+The PIN is never printed. Then **close the PowerShell window** (so the key isn't left in it).
+
+**Forgot the PIN / locked out for good?** Run step 3 again. It says the account exists and asks
+`Reset its PIN? (y/N):` → type `y` → choose a new PIN. This also clears any lock.
+
+**4. Publish the app.**
+```
+npm run build
+npx wrangler pages deploy dist --project-name rick-labour --branch main
+```
+Expected: `✨ Deployment complete!`. Phones update by themselves.
+
+## Test checklist
+
+Developer:
+- [ ] Sign in with `0000009895` + PIN → Home opens; **More → Developer** is there.
+- [ ] Red "DEVELOPER MODE – changes affect live data" bar shows on every Developer tab.
+- [ ] Overview shows users by role, active and inactive users, records per table (today / week / month), last activity, database size.
+- [ ] Users: add a test supervisor → temporary PIN shown; edit their name and mobile → a dialog shows old → new; reset PIN; turn off and on; delete them (type DELETE). A user with records can't be deleted (turn off instead).
+- [ ] Data → roads: add a test road, edit it (old → new dialog), delete it (type DELETE). Try deleting KK Road → it lists the labourers that use it and the Delete button stays off.
+- [ ] Data → statements: totals are greyed out ("calculated by the database").
+- [ ] Data → audit_log and profiles are view only.
+- [ ] Activity: filter by user, area, action and dates.
+- [ ] My changes: everything above is listed, with old and new values under **Details**.
+- [ ] Account: change name (needs current PIN); change PIN (current + new twice); sign out and in with the new PIN.
+- [ ] Type a wrong PIN 5 times → "Too many wrong PINs. Try again in 15 minutes."
+
+DGM:
+- [ ] Users shows "Developer (system) – protected" with no switch and no buttons.
+- [ ] `/developer` in the address bar → goes back to Home.
+- [ ] Direct API calls from a DGM session are refused (checked by Claude Code; see "Results" below).
+
+Everyone:
+- [ ] DGM and supervisors still sign in normally with their own number and PIN.
+
+## Results
+Local (real migrations and real Edge Function code, Supabase stand-in): 103 database checks,
+47 direct-API checks (DGM direct REST, RPC and function calls against the developer all refused;
+lockout; audit) and all screens clicked through in light and dark mode with an accessibility scan.
+Results on the live project are recorded in BUILD_PLAN.md after deployment.

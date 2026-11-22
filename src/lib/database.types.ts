@@ -22,6 +22,7 @@ export type Database = {
         Row: {
           action: string
           actor: string | null
+          actor_name: string | null
           at: string
           details: Json | null
           entity: string | null
@@ -31,6 +32,7 @@ export type Database = {
         Insert: {
           action: string
           actor?: string | null
+          actor_name?: string | null
           at?: string
           details?: Json | null
           entity?: string | null
@@ -40,6 +42,7 @@ export type Database = {
         Update: {
           action?: string
           actor?: string | null
+          actor_name?: string | null
           at?: string
           details?: Json | null
           entity?: string | null
@@ -428,6 +431,7 @@ export type Database = {
       delete_road: { Args: { p_code: string }; Returns: undefined }
       is_active_user: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      log_sign_in: { Args: never; Returns: undefined }
       rate_for: {
         Args: { d: string }
         Returns: {
@@ -472,7 +476,7 @@ export type Database = {
     }
     Enums: {
       stmt_status: "pending" | "approved" | "rejected"
-      user_role: "admin" | "supervisor"
+      user_role: "admin" | "supervisor" | "developer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -601,7 +605,7 @@ export const Constants = {
   public: {
     Enums: {
       stmt_status: ["pending", "approved", "rejected"],
-      user_role: ["admin", "supervisor"],
+      user_role: ["admin", "supervisor", "developer"],
     },
   },
 } as const

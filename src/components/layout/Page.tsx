@@ -15,10 +15,13 @@ interface Props {
   /** Extra space at the bottom for a sticky action bar. */
   bottomBar?: boolean
   wide?: boolean
+  /** Pinned above / below the title row (e.g. developer-mode banner and tabs). */
+  top?: ReactNode
+  sub?: ReactNode
 }
 
 /** Screen wrapper: sticky top bar (title, back, theme toggle) + content column. */
-export function Page({ title, back, actions, children, bottomBar, wide }: Props) {
+export function Page({ title, back, actions, children, bottomBar, wide, top, sub }: Props) {
   const navigate = useNavigate()
   const { resolved, toggle } = useTheme()
 
@@ -29,6 +32,7 @@ export function Page({ title, back, actions, children, bottomBar, wide }: Props)
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="no-print sticky top-0 z-20 border-b border-border bg-surface">
+        {top}
         <div
           className={cn(
             'mx-auto flex min-h-14 items-center gap-1 px-2 md:px-6',
@@ -53,6 +57,7 @@ export function Page({ title, back, actions, children, bottomBar, wide }: Props)
             )}
           </IconButton>
         </div>
+        {sub}
       </header>
       <main
         id="main"

@@ -30,10 +30,11 @@ If the database changed (new files in `supabase/migrations/`):
 npx supabase db push
 ```
 
-If the user-management function changed (`supabase/functions/admin-users/`):
+If a server function changed (`supabase/functions/`):
 
 ```
-npx supabase functions deploy admin-users
+npx supabase functions deploy admin-users developer
+npx supabase functions deploy dev-login --no-verify-jwt
 ```
 
 ## Checks before publishing
@@ -51,4 +52,4 @@ npx supabase test db   # same database tests on real Postgres (needs Docker)
   project never pauses. If it ever does: supabase.com → project → **Restore**.
 - Back-ups: the DGM exports the CSV each month (Statements → Export CSV) and keeps it in Google Drive.
 
-First-time setup is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+First-time setup is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The developer (system) account is described in [docs/DEVELOPER.md](docs/DEVELOPER.md).

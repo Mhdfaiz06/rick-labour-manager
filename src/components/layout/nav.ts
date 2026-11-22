@@ -1,4 +1,4 @@
-import { ClipboardList, Home, PlusCircle, Settings, Users, Wallet, History, HardHat, Route, type LucideIcon } from 'lucide-react'
+import { ClipboardList, Home, PlusCircle, Settings, Users, Wallet, History, HardHat, Route, ShieldAlert, type LucideIcon } from 'lucide-react'
 import { S } from '../../lib/strings'
 
 export interface NavItem {
@@ -23,5 +23,8 @@ export const ADMIN_NAV: NavItem[] = [
   { to: '/admin/roads', label: S.nav.roads, icon: Route },
   { to: '/admin/activity', label: S.nav.activity, icon: History },
 ]
+
+/** Only for the developer (system) account. */
+export const DEVELOPER_NAV: NavItem = { to: '/developer', label: S.nav.developer, icon: ShieldAlert }
 
 export const SETTINGS_NAV: NavItem = { to: '/settings', label: S.nav.settings, icon: Settings, tour: 'nav-settings' }

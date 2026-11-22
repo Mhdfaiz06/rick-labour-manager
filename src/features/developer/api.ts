@@ -1,0 +1,128 @@
+// Developer dashboard data access. Everything goes through the `developer` Edge Function,
+// which checks the caller is the developer before using the service key.
+import { supabase } from '../../lib/supabase'
+import { functionError, UserMessage } from '../../lib/errors'
+import type { AuditEntry, Json, Profile } from '../../lib/database.types'
+
+async function dev<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('developer', { body })
+  if (error) throw new UserMessage(await functionError(error))
+  return data as T
+}
+
+// ------------------------------------------------------------------ overview
+export interface Stats {
+  tables: { table: string; total: number; today: number | null; week: number | null; month: number | null }[]
+  roles: Record<string, number>
+  active_users: number
+  inactive_users: number
+  last_activity: string | null
+  db_size: string
+}
+export const getStats = () => dev<Stats>({ action: 'stats' })
+
+// ------------------------------------------------------------------ data browser
+export interface Column {
+  name: string
+  type: string // e.g. "integer", "text", "timestamp with time zone"
+  udt: string // e.g. "int4", "text", "timestamptz", "stmt_status"
+  nullable: boolean
+  has_default: boolean
+  readonly: boolean
+  enum: string[] | null
+  fk: { table: string; column: string } | null
+}
+export interface TableInfo {
+  name: string
+  pk: string
+  readonly: string | null
+  columns: Column[]
+}
+export type Row = Record<string, Json>
+export interface Dependent {
+  table: string
+  column: string
+  count: number
+  effect: string
+}
+export interface Option {
+  value: string
+  label: string
+}
+
+export const getSchema = () => dev<TableInfo[]>({ action: 'schema' })
+export const getRows = (table: string, search: string, offset: number, limit = 25) =>
+  dev<{ rows: Row[]; total: number }>({ action: 'rows', table, search, offset, limit })
+export const getFkOptions = (table: string) => dev<Option[]>({ action: 'fk_options', table })
+export const getDependents = (table: string, pk: string) =>
+  dev<Dependent[]>({ action: 'dependents', table, pk })
+export const insertRow = (table: string, values: Record<string, unknown>) =>
+  dev<Row>({ action: 'insert', table, values })
+export const updateRow = (table: string, pk: string, values: Record<string, unknown>) =>
+  dev<Row>({ action: 'update', table, pk, values })
+export const deleteRow = (table: string, pk: string) => dev<{ ok: true }>({ action: 'delete', table, pk })
+
+// ------------------------------------------------------------------ users
+export interface DevUser extends Profile {
+  last_sign_in_at: string | null
+  protected: boolean
+}
+export const listDevUsers = () => dev<{ users: DevUser[] }>({ action: 'users' }).then((r) => r.users)
+export const createDevUser = (u: { full_name: string; phone: string; role: string; road_access: string }) =>
+  dev<{ tempPin: string; user: Profile }>({ action: 'user_create', ...u })
+export const updateDevUser = (
+  userId: string,
+  patch: { full_name?: string; phone?: string; role?: string; road_access?: string },
+) => dev<{ user: Profile }>({ action: 'user_update', user_id: userId, ...patch })
+export const setDevUserActive = (userId: string, active: boolean) =>
+  dev<{ user: Profile }>({ action: 'user_set_active', user_id: userId, active })
+export const resetDevUserPin = (userId: string) =>
+  dev<{ tempPin: string }>({ action: 'user_reset_pin', user_id: userId })
+export const userDependents = (userId: string) =>
+  dev<Dependent[]>({ action: 'user_dependents', user_id: userId })
+export const deleteDevUser = (userId: string) => dev<{ ok: true }>({ action: 'user_delete', user_id: userId })
+
+// ------------------------------------------------------------------ own account
+export const changeOwnName = (currentPin: string, fullName: string) =>
+  dev<{ ok: true }>({ action: 'me_change_name', current_pin: currentPin, full_name: fullName })
+export const changeOwnPin = (currentPin: string, newPin: string, newPinAgain: string) =>
+  dev<{ ok: true }>({
+    action: 'me_change_pin',
+    current_pin: currentPin,
+    new_pin: newPin,
+    new_pin_again: newPinAgain,
+  })
+
+// ------------------------------------------------------------------ activity (audit_log is readable by DGM rights)
+export interface ActivityFilter {
+  actor?: string
+  entity?: string
+  action?: string
+  from?: string // YYYY-MM-DD (IST)
+  to?: string
+}
+export const ACTIVITY_PAGE = 50
+
+export async function listAuditEntries(
+  f: ActivityFilter,
+  page: number,
+): Promise<{ rows: AuditEntry[]; total: number }> {
+  let q = supabase.from('audit_log').select('*', { count: 'exact' })
+  if (f.actor) q = q.eq('actor', f.actor)
+  if (f.entity) q = q.eq('entity', f.entity)
+  if (f.action) q = f.action.endsWith('.') ? q.like('action', `${f.action}*`) : q.eq('action', f.action)
+  if (f.from) q = q.gte('at', `${f.from}T00:00:00+05:30`)
+  if (f.to) q = q.lte('at', `${f.to}T23:59:59.999+05:30`)
+  const from = page * ACTIVITY_PAGE
+  const { data, error, count } = await q
+    .order('at', { ascending: false })
+    .range(from, from + ACTIVITY_PAGE - 1)
+  if (error) throw error
+  return { rows: data, total: count ?? data.length }
+}
+
+export async function profileOptions(): Promise<Option[]> {
+  const { data, error } = await supabase.from('profiles').select('id, full_name, role').order('full_name')
+  if (error) throw error
+  return data.map((p) => ({ value: p.id, label: `${p.full_name} (${p.role})` }))
+}

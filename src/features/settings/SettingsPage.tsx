@@ -61,7 +61,11 @@ export default function SettingsPage() {
         </Card>
 
         <Card title={S.settings.security} padded={false}>
-          <Link to="/change-pin" className="flex min-h-12 items-center gap-3 px-4 pb-3 hover:bg-surface-2">
+          {/* The developer's PIN is not a Supabase password: it is changed in the developer dashboard. */}
+          <Link
+            to={profile.role === 'developer' ? '/developer/account' : '/change-pin'}
+            className="flex min-h-12 items-center gap-3 px-4 pb-3 hover:bg-surface-2"
+          >
             <KeyRound className="size-5 text-primary" aria-hidden="true" />
             <span className="flex-1 font-medium">{S.settings.changePin}</span>
             <ChevronRight className="size-5 text-muted" aria-hidden="true" />
