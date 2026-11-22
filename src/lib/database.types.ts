@@ -424,8 +424,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      delete_road: { Args: { p_code: string }; Returns: undefined }
       dashboard_summary: { Args: never; Returns: Json }
+      delete_road: { Args: { p_code: string }; Returns: undefined }
       is_active_user: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       rate_for: {
@@ -455,11 +455,11 @@ export type Database = {
       }
       submit_statement: { Args: { p: Json }; Returns: string }
       today_ist: { Args: never; Returns: string }
+      upcoming_saturday: { Args: { d?: string }; Returns: string }
       update_road: {
         Args: { p_code: string; p_length_km?: number; p_name: string }
         Returns: undefined
       }
-      upcoming_saturday: { Args: { d?: string }; Returns: string }
       write_audit: {
         Args: {
           p_action: string

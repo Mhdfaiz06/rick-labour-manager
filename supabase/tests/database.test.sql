@@ -172,7 +172,8 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select lives_ok(format($$select public.review_statement('%s', 'approved', 'OK')$$, current_setting('t.s2')), 'admin approves');
 select is((select jsonb_array_length(public.dashboard_summary() -> 'roads')), 2, 'admin dashboard shows both roads');
-select is((select count(*) from public.audit_log where action in ('statement.submitted','statement.approved','rate.created')), 4::bigint,
+select is((select count(*) from public.audit_log where action in ('statement.submitted','statement.approved','rate.created')
+  and actor::text ~ '^[a-e]0000000-0000-0000-0000-000000000001$'), 4::bigint,
   'submit, approve and rate change are in the audit log');
 reset role;
 
