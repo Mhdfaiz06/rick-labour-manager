@@ -15,31 +15,48 @@ import { formatPhone } from '../../lib/phone'
 import { S } from '../../lib/strings'
 import type { AuditEntry, Json } from '../../lib/database.types'
 import { ACTIVITY_PAGE, listActivity, profileNames } from './api'
+import { useRoads } from '../common/useRoads'
+import { roadAccessLabel } from '../common/api'
+import type { Road } from '../../lib/database.types'
 
 type Details = Record<string, Json | undefined>
 
 function tone(action: string) {
   if (action.endsWith('approved') || action.endsWith('reactivated')) return 'accent' as const
   if (action.endsWith('rejected') || action.endsWith('deactivated')) return 'danger' as const
-  if (action.startsWith('rate.')) return 'warning' as const
+  if (action.startsWith('rate.') || action.startsWith('road.')) return 'warning' as const
   return 'primary' as const
 }
 
 /** One plain-English line describing the event. */
-function describe(e: AuditEntry, names: Record<string, string>): string {
-  const d = (e.details && typeof e.details === 'object' && !Array.isArray(e.details) ? e.details : {}) as Details
+function describe(e: AuditEntry, names: Record<string, string>, roads: Road[]): string {
+  const d = (
+    e.details && typeof e.details === 'object' && !Array.isArray(e.details) ? e.details : {}
+  ) as Details
   const str = (k: string) => (typeof d[k] === 'string' ? (d[k] as string) : '')
   const num = (k: string) => (typeof d[k] === 'number' ? (d[k] as number) : null)
   if (e.action.startsWith('statement.')) {
-    const parts = [str('road'), str('week_ending') ? `week ending ${formatDate(str('week_ending'))}` : '', str('section')]
+    const parts = [
+      str('road'),
+      str('week_ending') ? `week ending ${formatDate(str('week_ending'))}` : '',
+      str('section'),
+    ]
     if (num('net') !== null) parts.push(formatRupees(num('net')!))
     if (str('note')) parts.push(`“${str('note')}”`)
     return parts.filter(Boolean).join(' · ')
   }
   if (e.action.startsWith('user.')) {
     const who = str('full_name') || (e.entity_id ? names[e.entity_id] : '') || ''
-    const extra = [str('phone') ? formatPhone(str('phone')) : '', str('role') ? S.roles[str('role')] : '', str('road_access') ? S.roadAccess[str('road_access')] : '']
+    const extra = [
+      str('phone') ? formatPhone(str('phone')) : '',
+      str('role') ? S.roles[str('role')] : '',
+      str('road_access') ? roadAccessLabel(str('road_access'), roads) : '',
+    ]
     return [who, ...extra].filter(Boolean).join(' · ')
+  }
+  if (e.action.startsWith('road.')) {
+    const km = num('length_km')
+    return [str('code'), str('name'), km !== null ? `${km} km` : ''].filter(Boolean).join(' · ')
   }
   if (e.action === 'rate.created') {
     return `From ${str('effective_from') ? formatDate(str('effective_from')) : '?'}: ${formatRupees(num('basic') ?? 0)}/day, ${formatRupees(num('grass') ?? 0)} grass allowance`
@@ -55,12 +72,14 @@ const FILTERS = [
   { value: 'statement.submitted', label: S.admin.actions['statement.submitted'] },
   { value: 'user.', label: 'Users (all)' },
   { value: 'rate.created', label: S.admin.actions['rate.created'] },
+  { value: 'road.', label: 'Roads (all)' },
 ]
 
 export default function ActivityPage() {
   const [action, setAction] = useState('')
   const [pages, setPages] = useState(1)
   const names = useAsync(profileNames, [])
+  const roads = useRoads()
   const log = useAsync(async () => {
     const rows: AuditEntry[] = []
     let total = 0
@@ -99,7 +118,7 @@ export default function ActivityPage() {
           <>
             <ol className="flex flex-col divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface">
               {log.data.rows.map((e) => {
-                const text = describe(e, n)
+                const text = describe(e, n, roads.all)
                 const body = (
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -109,7 +128,9 @@ export default function ActivityPage() {
                       </time>
                     </div>
                     {text && <p className="mt-1 text-sm break-words">{text}</p>}
-                    <p className="text-xs text-muted">{S.statements.by(e.actor ? (n[e.actor] ?? '…') : S.admin.system)}</p>
+                    <p className="text-xs text-muted">
+                      {S.statements.by(e.actor ? (n[e.actor] ?? '…') : S.admin.system)}
+                    </p>
                   </>
                 )
                 return (
@@ -126,7 +147,12 @@ export default function ActivityPage() {
               })}
             </ol>
             {log.data.rows.length < log.data.total && (
-              <Button variant="secondary" block loading={log.status === 'loading'} onClick={() => setPages((p) => p + 1)}>
+              <Button
+                variant="secondary"
+                block
+                loading={log.status === 'loading'}
+                onClick={() => setPages((p) => p + 1)}
+              >
                 {S.statements.loadMore}
               </Button>
             )}

@@ -16,9 +16,9 @@ const EXTRA_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://rick-labour.p
   .filter(Boolean)
 
 const ROLES = ['admin', 'supervisor'] as const
-const ROAD_ACCESS = ['ALL', 'KK', 'VC'] as const
 type Role = (typeof ROLES)[number]
-type RoadAccess = (typeof ROAD_ACCESS)[number]
+/** 'ALL' or a road code from the roads table. */
+type RoadAccess = string
 
 interface Profile {
   id: string
@@ -84,9 +84,12 @@ function validRole(v: unknown): Role {
   return v as Role
 }
 
-function validRoad(v: unknown): RoadAccess {
-  if (!ROAD_ACCESS.includes(v as RoadAccess)) throw new HttpError(400, 'Please choose road access.')
-  return v as RoadAccess
+async function validRoad(db: SupabaseClient, v: unknown): Promise<RoadAccess> {
+  const code = str(v)
+  if (code === 'ALL') return code
+  const { data } = code ? await db.from('roads').select('code').eq('code', code).maybeSingle() : { data: null }
+  if (!data) throw new HttpError(400, 'Please choose road access.')
+  return code
 }
 
 function validId(v: unknown): string {
@@ -116,7 +119,7 @@ async function createUser(db: SupabaseClient, me: Profile, body: Record<string, 
   const phone = normalisePhone(str(body.phone))
   if (!phone) throw new HttpError(400, 'Please enter a valid 10-digit mobile number.')
   const role = validRole(body.role ?? 'supervisor')
-  const road_access = role === 'admin' ? 'ALL' : validRoad(body.road_access ?? 'ALL')
+  const road_access = role === 'admin' ? 'ALL' : await validRoad(db, body.road_access ?? 'ALL')
 
   const { data: existing } = await db.from('profiles').select('id').eq('phone', phone).maybeSingle()
   if (existing) throw new HttpError(409, 'This mobile number is already registered.')
@@ -188,7 +191,7 @@ async function updateUser(db: SupabaseClient, me: Profile, body: Record<string, 
   const patch: Partial<Profile> = {}
   if (body.full_name !== undefined) patch.full_name = validName(body.full_name)
   if (body.role !== undefined) patch.role = validRole(body.role)
-  if (body.road_access !== undefined) patch.road_access = validRoad(body.road_access)
+  if (body.road_access !== undefined) patch.road_access = await validRoad(db, body.road_access)
   if (target.id === me.id && patch.role && patch.role !== 'admin') {
     throw new HttpError(400, "You can't remove your own admin role.")
   }

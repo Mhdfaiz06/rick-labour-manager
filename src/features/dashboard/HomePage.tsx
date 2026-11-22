@@ -1,5 +1,16 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight, ClipboardCheck, ClipboardList, FilePen, HardHat, IndianRupee, Plus, Route, Wallet, XCircle } from 'lucide-react'
+import {
+  ChevronRight,
+  ClipboardCheck,
+  ClipboardList,
+  FilePen,
+  HardHat,
+  IndianRupee,
+  Plus,
+  Route,
+  Wallet,
+  XCircle,
+} from 'lucide-react'
 import { Page } from '../../components/layout/Page'
 import { Card } from '../../components/ui/Card'
 import { Stat } from '../../components/ui/Stat'
@@ -15,7 +26,7 @@ import { formatRupees } from '../../lib/money'
 import { S } from '../../lib/strings'
 import type { Statement } from '../../lib/database.types'
 import { useRoads } from '../common/useRoads'
-import { roadName } from '../common/api'
+import { roadAccessLabel, roadName } from '../common/api'
 import { hasContent, loadDraft } from '../entry/draft'
 import { InstallBanner } from '../pwa/InstallBanner'
 import { dashboardSummary, myRejectedToFix, pendingQueue, recentStatements } from './api'
@@ -53,7 +64,10 @@ export function HomePage() {
   const roads = useRoads()
   const summary = useAsync(dashboardSummary, [])
   const recent = useAsync(() => recentStatements(5), [])
-  const attention = useAsync(() => (isAdmin ? pendingQueue(5) : myRejectedToFix(profile.id)), [isAdmin, profile.id])
+  const attention = useAsync(
+    () => (isAdmin ? pendingQueue(5) : myRejectedToFix(profile.id)),
+    [isAdmin, profile.id],
+  )
   const draft = loadDraft(profile.id)
   const firstName = profile.full_name.split(' ')[0]
   const d = summary.data
@@ -70,10 +84,14 @@ export function HomePage() {
             </h2>
             <div className="mt-1 flex flex-wrap gap-2">
               <Badge tone="primary">{S.roles[profile.role]}</Badge>
-              <Badge>{S.roadAccess[profile.road_access]}</Badge>
+              <Badge>{roadAccessLabel(profile.road_access, roads.all)}</Badge>
             </div>
           </div>
-          <Link to="/entry" className={`${buttonClasses('primary', 'lg')} w-full sm:w-auto`}>
+          <Link
+            to="/entry"
+            data-tour="home-new-entry"
+            className={`${buttonClasses('primary', 'lg')} w-full sm:w-auto`}
+          >
             <Plus className="size-5" aria-hidden="true" />
             {S.home.newEntry}
           </Link>
@@ -91,17 +109,27 @@ export function HomePage() {
             }
           >
             <p className="font-semibold">{S.home.continueDraft}</p>
-            <p>{S.home.draftLabel(draft.road ? roadLabel(draft.road) : '…', draft.week ? formatShort(draft.week) : '…')}</p>
+            <p>
+              {S.home.draftLabel(
+                draft.road ? roadLabel(draft.road) : '…',
+                draft.week ? formatShort(draft.week) : '…',
+              )}
+            </p>
           </Banner>
         )}
 
         {summary.status === 'error' && !d ? (
           <ErrorCard message={summary.error} onRetry={summary.reload} />
         ) : (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div data-tour="home-stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {d ? (
               <>
-                <Stat label={S.home.weekTotal} value={formatRupees(d.week_total)} icon={IndianRupee} tone="accent" />
+                <Stat
+                  label={S.home.weekTotal}
+                  value={formatRupees(d.week_total)}
+                  icon={IndianRupee}
+                  tone="accent"
+                />
                 <Stat
                   label={S.home.pending}
                   value={d.pending_count}
@@ -109,8 +137,18 @@ export function HomePage() {
                   tone="warning"
                   to="/statements?status=pending"
                 />
-                <Stat label={S.home.approvedMonth} value={formatRupees(d.approved_month)} icon={ClipboardCheck} />
-                <Stat label={S.home.labourersActive} value={d.labourers_active} icon={HardHat} tone="neutral" to="/labourers" />
+                <Stat
+                  label={S.home.approvedMonth}
+                  value={formatRupees(d.approved_month)}
+                  icon={ClipboardCheck}
+                />
+                <Stat
+                  label={S.home.labourersActive}
+                  value={d.labourers_active}
+                  icon={HardHat}
+                  tone="neutral"
+                  to="/labourers"
+                />
               </>
             ) : (
               [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)
@@ -131,10 +169,12 @@ export function HomePage() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
-                    {r.name} <span className="text-sm font-normal text-muted">{S.home.roadKm(r.length_km)}</span>
+                    {r.name}{' '}
+                    <span className="text-sm font-normal text-muted">{S.home.roadKm(r.length_km)}</span>
                   </p>
                   <p className="text-sm text-muted">
-                    {S.home.approvedMonth}: <span className="tabular font-semibold text-text">{formatRupees(r.approved_month)}</span>
+                    {S.home.approvedMonth}:{' '}
+                    <span className="tabular font-semibold text-text">{formatRupees(r.approved_month)}</span>
                   </p>
                 </div>
                 {r.pending_count > 0 && <Badge tone="warning">{S.home.roadPending(r.pending_count)}</Badge>}
@@ -143,40 +183,42 @@ export function HomePage() {
           </div>
         )}
 
-        <Card title={S.home.attention} padded={false}>
-          {attention.status === 'error' && !attention.data ? (
-            <div className="p-4">
-              <ErrorCard message={attention.error} onRetry={attention.reload} />
-            </div>
-          ) : !attention.data ? (
-            <div className="p-4">
-              <Skeleton className="h-14" />
-            </div>
-          ) : attention.data.length === 0 ? (
-            <p className="px-4 pb-4 text-muted">{S.home.nothingNeeded}</p>
-          ) : (
-            <ul className="divide-y divide-border border-t border-border">
-              {attention.data.map((s) => (
-                <StatementRow
-                  key={s.id}
-                  s={s}
-                  roadLabel={roadLabel(s.road_code)}
-                  sub={
-                    isAdmin
-                      ? `${s.supervisor_name} · ${S.home.waitingSince(formatDateTime(s.created_at))}`
-                      : S.home.rejectedBecause(s.review_note ?? '')
-                  }
-                />
-              ))}
-            </ul>
-          )}
-          {!isAdmin && attention.data && attention.data.length > 0 && (
-            <p className="flex items-center gap-2 border-t border-border px-4 py-2 text-sm text-muted">
-              <XCircle className="size-4 text-danger" aria-hidden="true" />
-              Open a rejected statement and tap "{S.statements.fixResend}".
-            </p>
-          )}
-        </Card>
+        <div data-tour="home-attention">
+          <Card title={S.home.attention} padded={false}>
+            {attention.status === 'error' && !attention.data ? (
+              <div className="p-4">
+                <ErrorCard message={attention.error} onRetry={attention.reload} />
+              </div>
+            ) : !attention.data ? (
+              <div className="p-4">
+                <Skeleton className="h-14" />
+              </div>
+            ) : attention.data.length === 0 ? (
+              <p className="px-4 pb-4 text-muted">{S.home.nothingNeeded}</p>
+            ) : (
+              <ul className="divide-y divide-border border-t border-border">
+                {attention.data.map((s) => (
+                  <StatementRow
+                    key={s.id}
+                    s={s}
+                    roadLabel={roadLabel(s.road_code)}
+                    sub={
+                      isAdmin
+                        ? `${s.supervisor_name} · ${S.home.waitingSince(formatDateTime(s.created_at))}`
+                        : S.home.rejectedBecause(s.review_note ?? '')
+                    }
+                  />
+                ))}
+              </ul>
+            )}
+            {!isAdmin && attention.data && attention.data.length > 0 && (
+              <p className="flex items-center gap-2 border-t border-border px-4 py-2 text-sm text-muted">
+                <XCircle className="size-4 text-danger" aria-hidden="true" />
+                Open a rejected statement and tap "{S.statements.fixResend}".
+              </p>
+            )}
+          </Card>
+        </div>
 
         <Card
           title={S.home.recent}

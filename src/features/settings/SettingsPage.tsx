@@ -14,6 +14,8 @@ import { friendlyError } from '../../lib/errors'
 import { S } from '../../lib/strings'
 import type { TextSize, ThemeChoice } from '../../lib/theme'
 import { checkForUpdate, isInstalled } from '../pwa/update'
+import { useRoads } from '../common/useRoads'
+import { roadAccessLabel } from '../common/api'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -26,6 +28,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 export default function SettingsPage() {
   const profile = useProfile()
+  const roads = useRoads()
   const { theme, setTheme, textSize, setTextSize } = useTheme()
   const toast = useToast()
   const [checking, setChecking] = useState(false)
@@ -53,7 +56,7 @@ export default function SettingsPage() {
               <span className="tabular">{formatPhone(profile.phone)}</span>
             </Row>
             <Row label={S.settings.role}>{S.roles[profile.role]}</Row>
-            <Row label={S.settings.access}>{S.roadAccess[profile.road_access]}</Row>
+            <Row label={S.settings.access}>{roadAccessLabel(profile.road_access, roads.all)}</Row>
           </dl>
         </Card>
 

@@ -26,7 +26,13 @@ export function BottomNav({ pendingCount, onMore, moreActive }: Props) {
       <div className="mx-auto flex max-w-xl items-stretch">
         {[home, null, statements, labourers].map((n, i) =>
           n ? (
-            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => item(isActive)}>
+            <NavLink
+              key={n.to}
+              to={n.to}
+              end={n.end}
+              data-tour={n.tour}
+              className={({ isActive }) => item(isActive)}
+            >
               {({ isActive }) => (
                 <>
                   <n.icon className="size-6" aria-hidden="true" strokeWidth={isActive ? 2.5 : 2} />
@@ -45,6 +51,7 @@ export function BottomNav({ pendingCount, onMore, moreActive }: Props) {
             <NavLink
               key={i}
               to={entry.to}
+              data-tour={entry.tour}
               className={({ isActive }) => cn(item(isActive), 'text-primary')}
               aria-label={entry.label}
             >
@@ -55,7 +62,13 @@ export function BottomNav({ pendingCount, onMore, moreActive }: Props) {
             </NavLink>
           ),
         )}
-        <button type="button" onClick={onMore} className={item(moreActive)} aria-haspopup="dialog">
+        <button
+          type="button"
+          onClick={onMore}
+          className={item(moreActive)}
+          aria-haspopup="dialog"
+          data-tour="nav-more"
+        >
           <Menu className="size-6" aria-hidden="true" />
           <span>{S.nav.more}</span>
         </button>

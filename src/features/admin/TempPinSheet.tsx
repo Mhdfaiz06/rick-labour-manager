@@ -43,7 +43,13 @@ export function TempPinSheet({ name, phone, pin, onClose }: Props) {
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="secondary"
-            icon={copied ? <Check className="size-5" aria-hidden="true" /> : <Copy className="size-5" aria-hidden="true" />}
+            icon={
+              copied ? (
+                <Check className="size-5" aria-hidden="true" />
+              ) : (
+                <Copy className="size-5" aria-hidden="true" />
+              )
+            }
             onClick={() => void copy()}
           >
             {copied ? S.common.copied : S.common.copy}

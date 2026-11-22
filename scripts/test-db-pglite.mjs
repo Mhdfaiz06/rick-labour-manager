@@ -68,7 +68,7 @@ for (const f of readdirSync(migDir).sort()) {
   }
 }
 // Re-run seed to prove it is idempotent.
-await db.exec(readFileSync(join(migDir, readdirSync(migDir).sort().at(-1)), 'utf8'))
+await db.exec(readFileSync(join(migDir, readdirSync(migDir).find((f) => f.includes('_seed'))), 'utf8'))
 
 const testDir = join(proj, 'supabase', 'tests')
 let failed = 0

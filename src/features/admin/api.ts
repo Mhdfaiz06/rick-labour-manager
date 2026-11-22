@@ -15,20 +15,30 @@ async function adminUsers<T>(body: Record<string, unknown>): Promise<T> {
 
 export const listUsers = () => adminUsers<{ users: ManagedUser[] }>({ action: 'list' }).then((r) => r.users)
 
-export const createUser = (u: { full_name: string; phone: string; role: Role; road_access: RoadAccessValue }) =>
-  adminUsers<{ tempPin: string; user: Profile }>({ action: 'create', ...u })
+export const createUser = (u: {
+  full_name: string
+  phone: string
+  role: Role
+  road_access: RoadAccessValue
+}) => adminUsers<{ tempPin: string; user: Profile }>({ action: 'create', ...u })
 
-export const resetPin = (userId: string) => adminUsers<{ tempPin: string }>({ action: 'reset_pin', user_id: userId })
+export const resetPin = (userId: string) =>
+  adminUsers<{ tempPin: string }>({ action: 'reset_pin', user_id: userId })
 
 export const setActive = (userId: string, active: boolean) =>
   adminUsers<{ user: Profile }>({ action: 'set_active', user_id: userId, active })
 
-export const updateUser = (userId: string, patch: { full_name?: string; role?: Role; road_access?: RoadAccessValue }) =>
-  adminUsers<{ user: Profile }>({ action: 'update', user_id: userId, ...patch })
+export const updateUser = (
+  userId: string,
+  patch: { full_name?: string; role?: Role; road_access?: RoadAccessValue },
+) => adminUsers<{ user: Profile }>({ action: 'update', user_id: userId, ...patch })
 
 // ------------------------------------------------------------------ wage rates
 export async function listRates(): Promise<WageRate[]> {
-  const { data, error } = await supabase.from('wage_rates').select('*').order('effective_from', { ascending: false })
+  const { data, error } = await supabase
+    .from('wage_rates')
+    .select('*')
+    .order('effective_from', { ascending: false })
   if (error) throw error
   return data
 }
@@ -42,15 +52,50 @@ export async function addRate(effectiveFrom: string, basic: number, grass: numbe
   if (error) throw error
 }
 
+// ------------------------------------------------------------------ roads
+export interface RoadInput {
+  code: string
+  name: string
+  length_km: number | null
+}
+
+export async function addRoad(r: RoadInput): Promise<void> {
+  const { error } = await supabase.rpc('add_road', {
+    p_code: r.code,
+    p_name: r.name,
+    p_length_km: r.length_km ?? undefined,
+  })
+  if (error) throw error
+}
+
+export async function updateRoad(r: RoadInput): Promise<void> {
+  const { error } = await supabase.rpc('update_road', {
+    p_code: r.code,
+    p_name: r.name,
+    p_length_km: r.length_km ?? undefined,
+  })
+  if (error) throw error
+}
+
+export async function deleteRoad(code: string): Promise<void> {
+  const { error } = await supabase.rpc('delete_road', { p_code: code })
+  if (error) throw error
+}
+
 // ------------------------------------------------------------------ activity
 export const ACTIVITY_PAGE = 50
 
-export async function listActivity(action: string, page: number): Promise<{ rows: AuditEntry[]; total: number }> {
+export async function listActivity(
+  action: string,
+  page: number,
+): Promise<{ rows: AuditEntry[]; total: number }> {
   let q = supabase.from('audit_log').select('*', { count: 'exact' })
   if (action.endsWith('.')) q = q.like('action', `${action}*`)
   else if (action) q = q.eq('action', action)
   const from = page * ACTIVITY_PAGE
-  const { data, error, count } = await q.order('at', { ascending: false }).range(from, from + ACTIVITY_PAGE - 1)
+  const { data, error, count } = await q
+    .order('at', { ascending: false })
+    .range(from, from + ACTIVITY_PAGE - 1)
   if (error) throw error
   return { rows: data, total: count ?? data.length }
 }

@@ -29,7 +29,12 @@ export function Page({ title, back, actions, children, bottomBar, wide }: Props)
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="no-print sticky top-0 z-20 border-b border-border bg-surface">
-        <div className={cn('mx-auto flex min-h-14 items-center gap-1 px-2 md:px-6', wide ? 'max-w-[1100px]' : 'max-w-[1100px]')}>
+        <div
+          className={cn(
+            'mx-auto flex min-h-14 items-center gap-1 px-2 md:px-6',
+            wide ? 'max-w-[1100px]' : 'max-w-[1100px]',
+          )}
+        >
           {back && (
             <IconButton
               label={S.common.back}
@@ -41,7 +46,11 @@ export function Page({ title, back, actions, children, bottomBar, wide }: Props)
           <h1 className={cn('flex-1 truncate text-lg font-semibold', !back && 'pl-2 md:pl-0')}>{title}</h1>
           {actions}
           <IconButton label={S.nav.toggleTheme} onClick={toggle}>
-            {resolved === 'dark' ? <Sun className="size-5" aria-hidden="true" /> : <Moon className="size-5" aria-hidden="true" />}
+            {resolved === 'dark' ? (
+              <Sun className="size-5" aria-hidden="true" />
+            ) : (
+              <Moon className="size-5" aria-hidden="true" />
+            )}
           </IconButton>
         </div>
       </header>

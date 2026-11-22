@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { WifiOff } from 'lucide-react'
 import { BottomNav } from './BottomNav'
 import { SideNav } from './SideNav'
 import { MoreSheet } from './MoreSheet'
 import { SignOutDialog } from './SignOutDialog'
-import { useAuth } from '../../hooks/useAuth'
+import { useAuth, useProfile } from '../../hooks/useAuth'
+import { Tour } from '../../features/tour/Tour'
+import { findTarget, tourSteps, type TourStep } from '../../features/tour/steps'
+import { markTourDone, onTourRequested, tourDone } from '../../features/tour/tourState'
 import { useOnline } from '../../hooks/useOnline'
 import { supabase } from '../../lib/supabase'
 import { S } from '../../lib/strings'
@@ -22,12 +25,46 @@ async function pendingCount(): Promise<number> {
 /** Signed-in layout: side nav (desktop) or bottom nav (phone) around the routed screen. */
 export function AppShell() {
   const { isAdmin } = useAuth()
+  const profile = useProfile()
+  const navigate = useNavigate()
   const online = useOnline()
   const location = useLocation()
   const [more, setMore] = useState(false)
   const [signOut, setSignOut] = useState(false)
   const [pending, setPending] = useState(0)
   const [changed, setChanged] = useState(0)
+  const [tour, setTour] = useState<TourStep[] | null>(null)
+
+  // Guided tour: only steps whose element is on screen (phone and computer layouts differ).
+  const startTour = useCallback(() => {
+    const phone = window.matchMedia('(max-width: 767px)').matches
+    setTour(tourSteps(isAdmin, phone).filter((s) => !s.target || findTarget(s.target)))
+  }, [isAdmin])
+  const closeTour = useCallback(() => {
+    markTourDone(profile.id)
+    setTour(null)
+  }, [profile.id])
+
+  // First time on Home (per user, per device) the tour starts by itself.
+  useEffect(() => {
+    if (tour || location.pathname !== '/' || tourDone(profile.id)) return
+    const t = setTimeout(startTour, 800)
+    return () => clearTimeout(t)
+  }, [tour, location.pathname, profile.id, startTour])
+
+  // More → Tutorial: go Home, then start.
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined
+    const off = onTourRequested(() => {
+      navigate('/')
+      clearTimeout(t)
+      t = setTimeout(startTour, 500)
+    })
+    return () => {
+      off()
+      clearTimeout(t)
+    }
+  }, [navigate, startTour])
 
   useEffect(() => onStatementsChanged(() => setChanged((n) => n + 1)), [])
 
@@ -55,7 +92,10 @@ export function AppShell() {
       <SideNav isAdmin={isAdmin} pendingCount={isAdmin ? pending : 0} onSignOut={() => setSignOut(true)} />
       <div className="min-w-0 flex-1">
         {!online && (
-          <div role="status" className="no-print sticky top-0 z-40 flex items-center justify-center gap-2 bg-warning px-4 py-1.5 text-sm font-semibold text-primary-fg dark:text-bg">
+          <div
+            role="status"
+            className="no-print sticky top-0 z-40 flex items-center justify-center gap-2 bg-warning px-4 py-1.5 text-sm font-semibold text-primary-fg dark:text-bg"
+          >
             <WifiOff className="size-4" aria-hidden="true" />
             {S.pwa.offline}
           </div>
@@ -63,8 +103,14 @@ export function AppShell() {
         <Outlet />
       </div>
       <BottomNav pendingCount={isAdmin ? pending : 0} onMore={() => setMore(true)} moreActive={more} />
-      <MoreSheet open={more} onClose={() => setMore(false)} isAdmin={isAdmin} onSignOut={() => setSignOut(true)} />
+      <MoreSheet
+        open={more}
+        onClose={() => setMore(false)}
+        isAdmin={isAdmin}
+        onSignOut={() => setSignOut(true)}
+      />
       <SignOutDialog open={signOut} onClose={() => setSignOut(false)} />
+      {tour && tour.length > 0 && <Tour steps={tour} onClose={closeTour} />}
     </div>
   )
 }

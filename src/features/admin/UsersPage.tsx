@@ -20,11 +20,14 @@ import { cn } from '../../lib/cn'
 import { listUsers, resetPin, setActive, type ManagedUser } from './api'
 import { UserFormSheet } from './UserFormSheet'
 import { TempPinSheet } from './TempPinSheet'
+import { useRoads } from '../common/useRoads'
+import { roadAccessLabel } from '../common/api'
 
 type Pending = { kind: 'reset' | 'deactivate'; user: ManagedUser } | null
 
 export default function UsersPage() {
   const me = useProfile()
+  const roads = useRoads()
   const toast = useToast()
   const users = useAsync(listUsers, [])
   const [form, setForm] = useState<{ user: ManagedUser | null; n: number } | null>(null)
@@ -64,21 +67,31 @@ export default function UsersPage() {
   }
 
   const list = users.data ?? []
-  const sorted = [...list].sort((a, b) => Number(b.active) - Number(a.active) || a.full_name.localeCompare(b.full_name))
+  const sorted = [...list].sort(
+    (a, b) => Number(b.active) - Number(a.active) || a.full_name.localeCompare(b.full_name),
+  )
 
   return (
     <Page
       title={S.admin.usersTitle}
       actions={
         <span className="hidden sm:block">
-          <Button icon={<UserPlus className="size-5" aria-hidden="true" />} onClick={() => setForm({ user: null, n: Date.now() })}>
+          <Button
+            icon={<UserPlus className="size-5" aria-hidden="true" />}
+            onClick={() => setForm({ user: null, n: Date.now() })}
+          >
             {S.admin.addUser}
           </Button>
         </span>
       }
     >
       <div className="flex flex-col gap-3">
-        <Button className="sm:!hidden" block icon={<UserPlus className="size-5" aria-hidden="true" />} onClick={() => setForm({ user: null, n: Date.now() })}>
+        <Button
+          className="sm:!hidden"
+          block
+          icon={<UserPlus className="size-5" aria-hidden="true" />}
+          onClick={() => setForm({ user: null, n: Date.now() })}
+        >
           {S.admin.addUser}
         </Button>
 
@@ -93,11 +106,18 @@ export default function UsersPage() {
             {sorted.map((u) => {
               const self = u.id === me.id
               return (
-                <li key={u.id} className={cn('rounded-[var(--radius-card)] border bg-surface p-4 shadow-[var(--shadow)]', u.active ? 'border-border' : 'border-dashed border-danger/50')}>
+                <li
+                  key={u.id}
+                  className={cn(
+                    'rounded-[var(--radius-card)] border bg-surface p-4 shadow-[var(--shadow)]',
+                    u.active ? 'border-border' : 'border-dashed border-danger/50',
+                  )}
+                >
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">
-                        {u.full_name} {self && <span className="font-normal text-muted">({S.admin.you})</span>}
+                        {u.full_name}{' '}
+                        {self && <span className="font-normal text-muted">({S.admin.you})</span>}
                       </p>
                       <p className="tabular text-sm text-muted">{formatPhone(u.phone)}</p>
                     </div>
@@ -105,24 +125,35 @@ export default function UsersPage() {
                       checked={u.active}
                       disabled={self || togglingId === u.id}
                       label={`${S.labourers.active}: ${u.full_name}`}
-                      onChange={(v) => (v ? void doSetActive(u, true) : setConfirm({ kind: 'deactivate', user: u }))}
+                      onChange={(v) =>
+                        v ? void doSetActive(u, true) : setConfirm({ kind: 'deactivate', user: u })
+                      }
                     />
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <Badge tone={u.role === 'admin' ? 'primary' : 'neutral'}>{S.roles[u.role]}</Badge>
-                    <Badge>{S.roadAccess[u.road_access]}</Badge>
+                    <Badge>{roadAccessLabel(u.road_access, roads.all)}</Badge>
                     {!u.active && <Badge tone="danger">{S.admin.inactive}</Badge>}
                     {u.must_change_pin && u.active && <Badge tone="warning">Temporary PIN</Badge>}
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2">
                     <span className="text-xs text-muted">
-                      {u.last_sign_in_at ? S.admin.lastSignIn(formatDateTime(u.last_sign_in_at)) : S.admin.neverSignedIn}
+                      {u.last_sign_in_at
+                        ? S.admin.lastSignIn(formatDateTime(u.last_sign_in_at))
+                        : S.admin.neverSignedIn}
                     </span>
                     <div className="flex">
-                      <IconButton label={`${S.admin.resetPin}: ${u.full_name}`} onClick={() => setConfirm({ kind: 'reset', user: u })} disabled={!u.active}>
+                      <IconButton
+                        label={`${S.admin.resetPin}: ${u.full_name}`}
+                        onClick={() => setConfirm({ kind: 'reset', user: u })}
+                        disabled={!u.active}
+                      >
                         <KeyRound className="size-5" aria-hidden="true" />
                       </IconButton>
-                      <IconButton label={`${S.common.edit}: ${u.full_name}`} onClick={() => setForm({ user: u, n: Date.now() })}>
+                      <IconButton
+                        label={`${S.common.edit}: ${u.full_name}`}
+                        onClick={() => setForm({ user: u, n: Date.now() })}
+                      >
                         <Pencil className="size-5" aria-hidden="true" />
                       </IconButton>
                     </div>
@@ -162,9 +193,13 @@ export default function UsersPage() {
           confirmVariant={confirm.kind === 'reset' ? 'primary' : 'danger'}
           loading={busy}
           onCancel={() => setConfirm(null)}
-          onConfirm={() => void (confirm.kind === 'reset' ? doReset(confirm.user) : doSetActive(confirm.user, false))}
+          onConfirm={() =>
+            void (confirm.kind === 'reset' ? doReset(confirm.user) : doSetActive(confirm.user, false))
+          }
         >
-          {confirm.kind === 'reset' ? S.admin.resetConfirm(confirm.user.full_name) : S.admin.deactivateConfirm(confirm.user.full_name)}
+          {confirm.kind === 'reset'
+            ? S.admin.resetConfirm(confirm.user.full_name)
+            : S.admin.deactivateConfirm(confirm.user.full_name)}
         </ConfirmDialog>
       )}
     </Page>

@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(52);
+select plan(63);
 
 -- ------------------------------------------------------------------ fixtures
 insert into auth.users (id, email) values
@@ -181,6 +181,35 @@ select throws_ok(format($$update public.statements set total_net = 1 where id = 
   'P0001', 'This statement is final and can''t be changed.', 'approved statement cannot be updated by anyone');
 select throws_ok(format($$update public.statement_lines set deduction = 0 where statement_id = '%s'$$, current_setting('t.s2')),
   'P0001', 'This statement is final and can''t be changed.', 'approved statement lines cannot be updated by anyone');
+
+-- ------------------------------------------------------------------ roads (DGM)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select throws_ok($$select public.add_road('MR', 'Main Road', 5)$$,
+  'P0001', 'Only the DGM can change roads.', 'supervisor cannot add a road');
+select throws_ok($$insert into public.roads (code, name) values ('ZZ', 'Direct')$$,
+  '42501', null, 'direct INSERT on roads denied');
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select lives_ok($$select public.add_road(' mr ', '  Main   Road ', 12.34)$$, 'admin adds a road');
+select is((select name || '|' || length_km from public.roads where code = 'MR'), 'Main Road|12.3', 'road code upper-cased, name tidied, length rounded');
+select throws_ok($$select public.add_road('MR', 'Again', null)$$,
+  'P0001', 'A road with this code already exists.', 'duplicate road code blocked');
+select throws_ok($$select public.add_road('M1', 'Bad', null)$$,
+  'P0001', 'Road code must be 2 to 4 letters, like KK.', 'road code must be letters');
+select lives_ok($$select public.update_road('MR', 'Main Road East', 13)$$, 'admin renames a road');
+select throws_ok($$select public.delete_road('KK')$$,
+  'P0001', 'This road is already used by statements, labourers or users, so it can''t be removed.', 'a used road cannot be removed');
+reset role;
+-- Road access accepts the new road, and rejects one that doesn't exist.
+update public.profiles set road_access = 'MR' where id = 'b0000000-0000-0000-0000-000000000001';
+select is((select road_access from public.profiles where id = 'b0000000-0000-0000-0000-000000000001'), 'MR', 'supervisor can be given the new road');
+select throws_ok($$update public.profiles set road_access = 'QQ' where id = 'b0000000-0000-0000-0000-000000000001'$$,
+  'P0001', 'Please choose road access.', 'road access must be an existing road');
+update public.profiles set road_access = 'ALL' where id = 'b0000000-0000-0000-0000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select lives_ok($$select public.delete_road('MR')$$, 'an unused road can be removed');
+reset role;
 
 select * from finish();
 rollback;

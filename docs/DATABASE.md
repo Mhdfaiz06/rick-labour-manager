@@ -8,7 +8,8 @@ fresh project with `supabase db reset`.
 ## 1. Types
 ```sql
 create type user_role   as enum ('admin','supervisor');
-create type road_access as enum ('ALL','KK','VC');
+-- road_access was an enum ('ALL','KK','VC'); since migration 0005 it is text:
+-- 'ALL' or an existing road code (checked by trigger profiles_road_access_check).
 create type stmt_status as enum ('pending','approved','rejected');
 ```
 
@@ -29,7 +30,7 @@ One row per auth user.
 | full_name | text not null, 2–80 chars | |
 | phone | text not null unique, check `~ '^\+91[6-9][0-9]{9}$'` | E.164 |
 | role | user_role not null default 'supervisor' | |
-| road_access | road_access not null default 'ALL' | |
+| road_access | text not null default 'ALL' | 'ALL' or a roads.code (trigger-checked) |
 | active | boolean not null default true | |
 | must_change_pin | boolean not null default true | |
 | created_at, updated_at | timestamptz default now() | |
@@ -124,7 +125,7 @@ Enable RLS on every table. Revoke all from `anon`. Grant only what is listed.
 
 | table | select | insert | update | delete |
 |---|---|---|---|---|
-| roads | active users | – | – | – |
+| roads | active users | admin, via RPC `add_road` | admin, via RPC `update_road` (name, length) | admin, via RPC `delete_road` (only if unused) |
 | profiles | self, or admin | – (Edge Function only) | self: none directly (PIN flag cleared by RPC); admin: via Edge Function | – |
 | wage_rates | active users | admin, via RPC `add_wage_rate` | – | – |
 | labourers | `can_access_road(road_code)` | `can_access_road(road_code)` | `can_access_road(road_code)` (name, phone, active only) | – |
@@ -160,6 +161,10 @@ note required for rejected; sets reviewed_by/at; audit.
 
 ### `add_wage_rate(p_effective_from date, p_basic int, p_grass int) returns void`
 Admin only; audit.
+
+### `add_road(p_code, p_name, p_length_km)` / `update_road(p_code, p_name, p_length_km)` / `delete_road(p_code)`
+Admin only; audit (`road.created` / `road.updated` / `road.deleted`). Code is 2–4 capital
+letters and never changes. A road used by any statement, labourer or user can't be deleted.
 
 ### `clear_must_change_pin() returns void`
 Called by the client right after the user successfully changes their PIN via

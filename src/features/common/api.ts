@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { cached } from '../../lib/cache'
 import type { Profile, Road, WageRate } from '../../lib/database.types'
 import type { Rates } from '../../lib/wages'
+import { S } from '../../lib/strings'
 
 export async function listRoads(): Promise<Road[]> {
   return cached('roads', async () => {
@@ -36,4 +37,9 @@ export function rateFor(rates: WageRate[], date: string): Rates | null {
 
 export function roadName(roads: Road[], code: string): string {
   return roads.find((r) => r.code === code)?.name ?? code
+}
+
+/** "All roads" or "KK Road only". */
+export function roadAccessLabel(access: string, roads: Road[]): string {
+  return access === 'ALL' ? S.roadAccessAll : S.roadAccessOnly(roadName(roads, access))
 }

@@ -8,6 +8,8 @@ import { S } from '../../lib/strings'
 import { friendlyError } from '../../lib/errors'
 import type { Role, RoadAccessValue } from '../../lib/database.types'
 import { createUser, updateUser, type ManagedUser } from './api'
+import { useRoads } from '../common/useRoads'
+import { roadAccessLabel } from '../common/api'
 
 interface Props {
   user: ManagedUser | null // null = add
@@ -22,6 +24,7 @@ export function UserFormSheet({ user, isSelf, onClose, onCreated, onSaved }: Pro
   const [phone, setPhone] = useState('')
   const [role, setRole] = useState<Role>(user?.role ?? 'supervisor')
   const [road, setRoad] = useState<RoadAccessValue>(user?.road_access ?? 'ALL')
+  const roads = useRoads()
   const [errors, setErrors] = useState<{ name?: string; phone?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
 
@@ -51,9 +54,23 @@ export function UserFormSheet({ user, isSelf, onClose, onCreated, onSaved }: Pro
   }
 
   return (
-    <Modal open onClose={onClose} title={user ? S.admin.editUser : S.admin.addUser} variant="sheet" locked={busy}>
+    <Modal
+      open
+      onClose={onClose}
+      title={user ? S.admin.editUser : S.admin.addUser}
+      variant="sheet"
+      locked={busy}
+    >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Input id="u-name" label={S.admin.fullName} value={name} maxLength={80} autoComplete="off" error={errors.name} onChange={(e) => setName(e.target.value)} />
+        <Input
+          id="u-name"
+          label={S.admin.fullName}
+          value={name}
+          maxLength={80}
+          autoComplete="off"
+          error={errors.name}
+          onChange={(e) => setName(e.target.value)}
+        />
         {!user && (
           <Input
             id="u-phone"
@@ -85,7 +102,10 @@ export function UserFormSheet({ user, isSelf, onClose, onCreated, onSaved }: Pro
             label={S.admin.roadAccess}
             value={road}
             onChange={(e) => setRoad(e.target.value as RoadAccessValue)}
-            options={(['ALL', 'KK', 'VC'] as const).map((v) => ({ value: v, label: S.roadAccess[v] }))}
+            options={['ALL', ...roads.all.map((r) => r.code)].map((v) => ({
+              value: v,
+              label: roadAccessLabel(v, roads.all),
+            }))}
           />
         )}
         {errors.form && (

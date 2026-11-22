@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight, LogOut } from 'lucide-react'
+import { ChevronRight, GraduationCap, LogOut } from 'lucide-react'
+import { requestTour } from '../../features/tour/tourState'
 import { Modal } from '../ui/Modal'
 import { ADMIN_NAV, SETTINGS_NAV, type NavItem } from './nav'
 import { S } from '../../lib/strings'
@@ -32,7 +33,9 @@ export function MoreSheet({ open, onClose, isAdmin, onSignOut }: Props) {
     <Modal open={open} onClose={onClose} title={S.nav.more} variant="sheet">
       {isAdmin && (
         <>
-          <h3 className="mb-1 px-2 text-xs font-semibold tracking-wide text-muted uppercase">{S.nav.admin}</h3>
+          <h3 className="mb-1 px-2 text-xs font-semibold tracking-wide text-muted uppercase">
+            {S.nav.admin}
+          </h3>
           <ul className="mb-4">
             {ADMIN_NAV.map((n) => (
               <Row key={n.to} item={n} onClose={onClose} />
@@ -42,6 +45,20 @@ export function MoreSheet({ open, onClose, isAdmin, onSignOut }: Props) {
       )}
       <ul className="mb-2">
         <Row item={SETTINGS_NAV} onClose={onClose} />
+        <li>
+          <button
+            type="button"
+            onClick={() => {
+              onClose()
+              requestTour()
+            }}
+            className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-surface-2"
+          >
+            <GraduationCap className="size-5 text-primary" aria-hidden="true" />
+            <span className="flex-1 font-medium">{S.nav.tutorial}</span>
+            <ChevronRight className="size-5 text-muted" aria-hidden="true" />
+          </button>
+        </li>
       </ul>
       <button
         type="button"

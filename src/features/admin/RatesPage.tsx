@@ -46,9 +46,31 @@ function AddRateSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   return (
     <Modal open onClose={onClose} title={S.admin.addRate} variant="sheet" locked={busy}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Input id="r-date" type="date" label={S.admin.effectiveFrom} value={date} onChange={(e) => setDate(e.target.value)} />
-        <Input id="r-basic" label={S.admin.basicRate} prefix="₹" inputMode="numeric" value={basic} placeholder="850" onChange={(e) => setBasic(e.target.value)} />
-        <Input id="r-grass" label={S.admin.grassRate} prefix="₹" inputMode="numeric" value={grass} placeholder="150" onChange={(e) => setGrass(e.target.value)} />
+        <Input
+          id="r-date"
+          type="date"
+          label={S.admin.effectiveFrom}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+        <Input
+          id="r-basic"
+          label={S.admin.basicRate}
+          prefix="₹"
+          inputMode="numeric"
+          value={basic}
+          placeholder="850"
+          onChange={(e) => setBasic(e.target.value)}
+        />
+        <Input
+          id="r-grass"
+          label={S.admin.grassRate}
+          prefix="₹"
+          inputMode="numeric"
+          value={grass}
+          placeholder="150"
+          onChange={(e) => setGrass(e.target.value)}
+        />
         <p className="text-sm text-muted">{S.admin.rateNote}</p>
         {error && (
           <p role="alert" className="text-sm font-medium text-danger">
@@ -91,9 +113,17 @@ export default function RatesPage() {
           <ul className="flex flex-col gap-2">
             {rates.data.map((r) => {
               const tone = r.effective_from > today ? 'warning' : r.id === current?.id ? 'accent' : 'neutral'
-              const label = r.effective_from > today ? S.admin.rateFuture : r.id === current?.id ? S.admin.rateCurrent : S.admin.ratePast
+              const label =
+                r.effective_from > today
+                  ? S.admin.rateFuture
+                  : r.id === current?.id
+                    ? S.admin.rateCurrent
+                    : S.admin.ratePast
               return (
-                <li key={r.id} className="rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow)]">
+                <li
+                  key={r.id}
+                  className="rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow)]"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-semibold">
                       {S.admin.effectiveFrom} {formatDate(r.effective_from)}
@@ -101,7 +131,8 @@ export default function RatesPage() {
                     <Badge tone={tone}>{label}</Badge>
                   </div>
                   <p className="tabular mt-1">
-                    {formatRupees(r.basic_rate)} {S.statements.perDay} · {formatRupees(r.grass_rate)} {S.statements.grassPerDay}
+                    {formatRupees(r.basic_rate)} {S.statements.perDay} · {formatRupees(r.grass_rate)}{' '}
+                    {S.statements.grassPerDay}
                   </p>
                   <p className="mt-1 text-xs text-muted">Added {formatDateTime(r.created_at)}</p>
                 </li>

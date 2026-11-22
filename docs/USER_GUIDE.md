@@ -33,6 +33,10 @@ The app updates itself. You never need to reinstall it.
 
 You stay signed in on your phone until you tap **Sign out**.
 
+**Tour:** the first time you open the app on a phone, a short tour lights up each button and
+explains it. Tap **Next** to go on, or **Skip tour**. Watch it again any time: **More → Tutorial**
+(on a computer: **Tutorial** in the menu on the left).
+
 **Forgot your PIN?** Ask the DGM to reset it. You will get a new temporary PIN.
 
 **"Your access has been turned off"** means the DGM has switched off your account. Contact the DGM.
@@ -122,6 +126,9 @@ You cannot turn off your own account.
 ## 8. Other DGM tools
 
 - **Wage rates:** More → Wage rates → **Add rate** with the start date. Old statements keep the rate they were made with.
+- **Roads:** More → Roads → **Add road**. Give a short code of 2–4 letters (like `MR`; it can't be
+  changed later), the road name, and the length if you know it. Then give supervisors access to it in
+  **Users**. A road can be renamed any time; it can only be removed if nothing uses it yet.
 - **Activity log:** More → Activity log shows every send, approval, rejection, user change and rate change.
 - **Labourers:** anyone can add, rename or mark labourers inactive (never deleted).
 

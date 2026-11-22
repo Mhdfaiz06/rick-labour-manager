@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { GraduationCap, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { requestTour } from '../../features/tour/tourState'
 import { cn } from '../../lib/cn'
 import { ADMIN_NAV, MAIN_NAV, SETTINGS_NAV, type NavItem } from './nav'
 import { S } from '../../lib/strings'
@@ -28,6 +29,7 @@ export function SideNav({ isAdmin, pendingCount, onSignOut }: Props) {
       <NavLink
         to={n.to}
         end={n.end}
+        data-tour={n.tour}
         title={collapsed ? n.label : undefined}
         className={({ isActive }) =>
           cn(
@@ -75,7 +77,11 @@ export function SideNav({ isAdmin, pendingCount, onSignOut }: Props) {
           title={collapsed ? S.nav.expand : S.nav.collapse}
           className="inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-surface-2"
         >
-          {collapsed ? <PanelLeftOpen className="size-5" aria-hidden="true" /> : <PanelLeftClose className="size-5" aria-hidden="true" />}
+          {collapsed ? (
+            <PanelLeftOpen className="size-5" aria-hidden="true" />
+          ) : (
+            <PanelLeftClose className="size-5" aria-hidden="true" />
+          )}
         </button>
       </div>
 
@@ -83,15 +89,32 @@ export function SideNav({ isAdmin, pendingCount, onSignOut }: Props) {
 
       {isAdmin && (
         <>
-          <h2 className={cn('mt-6 mb-1 px-3 text-xs font-semibold tracking-wide text-muted uppercase', collapsed && 'sr-only')}>
+          <h2
+            className={cn(
+              'mt-6 mb-1 px-3 text-xs font-semibold tracking-wide text-muted uppercase',
+              collapsed && 'sr-only',
+            )}
+          >
             {S.nav.admin}
           </h2>
-          <ul className={cn('flex flex-col gap-1', collapsed && 'mt-6')}>{ADMIN_NAV.map(link)}</ul>
+          <ul data-tour="nav-admin" className={cn('flex flex-col gap-1', collapsed && 'mt-6')}>
+            {ADMIN_NAV.map(link)}
+          </ul>
         </>
       )}
 
       <div className="mt-auto flex flex-col gap-1 border-t border-border pt-3">
         <ul>{link(SETTINGS_NAV)}</ul>
+        <button
+          type="button"
+          onClick={requestTour}
+          data-tour="nav-tutorial"
+          title={collapsed ? S.nav.tutorial : undefined}
+          className="flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium text-text hover:bg-surface-2"
+        >
+          <GraduationCap className="size-5 shrink-0" aria-hidden="true" />
+          <span className={cn(collapsed && 'sr-only')}>{S.nav.tutorial}</span>
+        </button>
         <button
           type="button"
           onClick={onSignOut}

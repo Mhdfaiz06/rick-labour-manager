@@ -1,4 +1,4 @@
-import { ClipboardList, Home, PlusCircle, Settings, Users, Wallet, History, HardHat, type LucideIcon } from 'lucide-react'
+import { ClipboardList, Home, PlusCircle, Settings, Users, Wallet, History, HardHat, Route, type LucideIcon } from 'lucide-react'
 import { S } from '../../lib/strings'
 
 export interface NavItem {
@@ -6,19 +6,22 @@ export interface NavItem {
   label: string
   icon: LucideIcon
   end?: boolean
+  /** data-tour anchor for the guided tour */
+  tour?: string
 }
 
 export const MAIN_NAV: NavItem[] = [
-  { to: '/', label: S.nav.home, icon: Home, end: true },
-  { to: '/entry', label: S.nav.newEntry, icon: PlusCircle },
-  { to: '/statements', label: S.nav.statements, icon: ClipboardList },
-  { to: '/labourers', label: S.nav.labourers, icon: HardHat },
+  { to: '/', label: S.nav.home, icon: Home, end: true, tour: 'nav-home' },
+  { to: '/entry', label: S.nav.newEntry, icon: PlusCircle, tour: 'nav-entry' },
+  { to: '/statements', label: S.nav.statements, icon: ClipboardList, tour: 'nav-statements' },
+  { to: '/labourers', label: S.nav.labourers, icon: HardHat, tour: 'nav-labourers' },
 ]
 
 export const ADMIN_NAV: NavItem[] = [
   { to: '/admin/users', label: S.nav.users, icon: Users },
   { to: '/admin/rates', label: S.nav.rates, icon: Wallet },
+  { to: '/admin/roads', label: S.nav.roads, icon: Route },
   { to: '/admin/activity', label: S.nav.activity, icon: History },
 ]
 
-export const SETTINGS_NAV: NavItem = { to: '/settings', label: S.nav.settings, icon: Settings }
+export const SETTINGS_NAV: NavItem = { to: '/settings', label: S.nav.settings, icon: Settings, tour: 'nav-settings' }

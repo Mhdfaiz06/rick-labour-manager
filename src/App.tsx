@@ -18,6 +18,7 @@ const PrintPage = lazy(() => import('./features/statements/PrintPage'))
 const LabourersPage = lazy(() => import('./features/labourers/LabourersPage'))
 const UsersPage = lazy(() => import('./features/admin/UsersPage'))
 const RatesPage = lazy(() => import('./features/admin/RatesPage'))
+const RoadsPage = lazy(() => import('./features/admin/RoadsPage'))
 const ActivityPage = lazy(() => import('./features/admin/ActivityPage'))
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'))
 const UiDemoPage = import.meta.env.DEV ? lazy(() => import('./features/dev/UiDemoPage')) : null
@@ -49,6 +50,7 @@ export default function App() {
                       <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
                       <Route path="/admin/users" element={<UsersPage />} />
                       <Route path="/admin/rates" element={<RatesPage />} />
+                      <Route path="/admin/roads" element={<RoadsPage />} />
                       <Route path="/admin/activity" element={<ActivityPage />} />
                     </Route>
                   </Route>

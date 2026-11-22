@@ -112,7 +112,7 @@ export type Database = {
           id: string
           must_change_pin: boolean
           phone: string
-          road_access: Database["public"]["Enums"]["road_access"]
+          road_access: string
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
@@ -123,7 +123,7 @@ export type Database = {
           id: string
           must_change_pin?: boolean
           phone: string
-          road_access?: Database["public"]["Enums"]["road_access"]
+          road_access?: string
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
         }
@@ -134,7 +134,7 @@ export type Database = {
           id?: string
           must_change_pin?: boolean
           phone?: string
-          road_access?: Database["public"]["Enums"]["road_access"]
+          road_access?: string
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
         }
@@ -394,6 +394,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_road: {
+        Args: { p_code: string; p_length_km?: number; p_name: string }
+        Returns: undefined
+      }
       add_wage_rate: {
         Args: { p_basic: number; p_effective_from: string; p_grass: number }
         Returns: undefined
@@ -409,7 +413,7 @@ export type Database = {
           id: string
           must_change_pin: boolean
           phone: string
-          road_access: Database["public"]["Enums"]["road_access"]
+          road_access: string
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
@@ -420,6 +424,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_road: { Args: { p_code: string }; Returns: undefined }
       dashboard_summary: { Args: never; Returns: Json }
       is_active_user: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
@@ -450,6 +455,10 @@ export type Database = {
       }
       submit_statement: { Args: { p: Json }; Returns: string }
       today_ist: { Args: never; Returns: string }
+      update_road: {
+        Args: { p_code: string; p_length_km?: number; p_name: string }
+        Returns: undefined
+      }
       upcoming_saturday: { Args: { d?: string }; Returns: string }
       write_audit: {
         Args: {
@@ -462,7 +471,6 @@ export type Database = {
       }
     }
     Enums: {
-      road_access: "ALL" | "KK" | "VC"
       stmt_status: "pending" | "approved" | "rejected"
       user_role: "admin" | "supervisor"
     }
@@ -592,7 +600,6 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      road_access: ["ALL", "KK", "VC"],
       stmt_status: ["pending", "approved", "rejected"],
       user_role: ["admin", "supervisor"],
     },
@@ -611,5 +618,5 @@ export type Statement = Row<'statements'>
 export type StatementLine = Row<'statement_lines'>
 export type AuditEntry = Row<'audit_log'>
 export type Role = PublicEnums['user_role']
-export type RoadAccessValue = PublicEnums['road_access']
+export type RoadAccessValue = string
 export type Status = PublicEnums['stmt_status']
