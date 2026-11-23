@@ -2,6 +2,14 @@
 
 One entry per version. Newest first.
 
+## 2.2.7 – 2026-11-23
+- Statement page: labourers are **expandable cards**. Collapsed: name, days present, work days, deduction, total.
+  Tap to expand (smooth height animation, one card open at a time): the wage plan used (marked if it differs from
+  the entry's plan) and a collapsible **Wage breakdown** (quantity × rate = amount per work type, deduction,
+  total) that closes again with its card.
+- No animation when the phone is set to reduce motion. Checked on phone and desktop, light and dark, with an
+  accessibility scan.
+
 ## 2.2.6 – 2026-11-23
 - Rejected entries show **Edit & resend** (was "Fix and resend") for the supervisor who sent them. It opens the
   entry form filled in; Send creates a **new** entry. The rejected original is not changed.

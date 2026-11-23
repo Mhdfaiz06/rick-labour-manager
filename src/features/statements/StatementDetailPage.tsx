@@ -22,7 +22,7 @@ import { asSnapshot, planChangedSince, planSpec } from '../../lib/plans'
 import { listWagePlans } from '../common/api'
 import { getStatement } from './api'
 import { Timeline } from './Timeline'
-import { LinesTable } from './LinesTable'
+import { LabourerCards } from './LabourerCards'
 import { ReviewDialog } from './ReviewDialog'
 import { EditHistory } from './EditHistory'
 import { EntryLink } from './EntryLink'
@@ -124,7 +124,7 @@ export default function StatementDetailPage() {
               {S.plans.changedSince}
             </Banner>
           )}
-          <LinesTable lines={lines} week={s.week_ending} />
+          <LabourerCards lines={lines} week={s.week_ending} />
         </div>
         <div className="flex flex-col gap-4">
           <Timeline s={s} />

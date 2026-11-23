@@ -1,0 +1,133 @@
+import { ChevronDown } from 'lucide-react'
+import { Badge } from '../../components/ui/Badge'
+import { formatRupees } from '../../lib/money'
+import { dayName, weekDates } from '../../lib/dates'
+import { DAY_KEYS } from '../../lib/wages'
+import { asBreakdown, asSnapshot, planSpec, workSummary } from '../../lib/plans'
+import { cn } from '../../lib/cn'
+import { S } from '../../lib/strings'
+import type { StatementLine } from '../../lib/database.types'
+import { Collapse } from './Collapse'
+
+interface Props {
+  line: StatementLine
+  week: string
+  open: boolean
+  onToggle: () => void
+  breakdownOpen: boolean
+  onToggleBreakdown: () => void
+}
+
+/** One labourer: summary always visible; tap to see plan, breakdown and actions. */
+export function LabourerCard({ line: l, week, open, onToggle, breakdownOpen, onToggleBreakdown }: Props) {
+  const dates = weekDates(week)
+  const plan = asSnapshot(l.plan_snapshot)
+  const items = asBreakdown(l.breakdown)
+  const panelId = `lab-${l.id}`
+  const bdId = `bd-${l.id}`
+  return (
+    <li>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={onToggle}
+        className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-surface-2 focus-visible:bg-surface-2"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-semibold">{l.labourer_name}</span>
+            <span className="tabular font-bold">{formatRupees(l.net)}</span>
+          </div>
+          {l.plan_overridden && (
+            <Badge tone="primary" className="mt-0.5 max-w-full truncate">
+              {S.entry.ownPlan}: {plan?.name}
+            </Badge>
+          )}
+          <p className="mt-1 flex flex-wrap gap-1">
+            <span className="sr-only">
+              {S.statements.daysPresent}: {DAY_KEYS.flatMap((k, i) => (l[k] ? [dayName(dates[i])] : [])).join(', ') || 'none'}
+            </span>
+            {DAY_KEYS.map((k, i) => (
+              <span
+                key={k}
+                aria-hidden="true"
+                className={`rounded px-1.5 text-xs font-semibold ${l[k] ? 'bg-primary text-primary-fg' : 'bg-surface-2 text-muted line-through'}`}
+              >
+                {dayName(dates[i])}
+              </span>
+            ))}
+          </p>
+          <p className="tabular mt-1 text-sm text-muted">
+            {[S.entry.days(l.days ?? 0), workSummary(l.breakdown), `${S.statements.deductionShort} ${formatRupees(l.deduction)}`]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </div>
+        <ChevronDown
+          className={cn(
+            'mt-1 size-5 shrink-0 text-muted transition-transform duration-300 motion-reduce:transition-none',
+            open && 'rotate-180',
+          )}
+          aria-hidden="true"
+        />
+      </button>
+
+      <Collapse open={open} id={panelId}>
+        <div className="flex flex-col gap-3 px-4 pb-4">
+          <div className="rounded-lg bg-surface-2 p-3 text-sm">
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="text-muted">{S.entry.planUsed}:</span>
+              <span className="font-semibold">{plan?.name ?? '—'}</span>
+              {l.plan_overridden && <Badge tone="primary">{S.statements.differsFromEntry}</Badge>}
+            </p>
+            {plan && <p className="mt-1 text-xs text-muted">{planSpec(plan)} · {S.entry.perDayNote}</p>}
+          </div>
+
+          <div className="rounded-lg border border-border">
+            <button
+              type="button"
+              aria-expanded={breakdownOpen}
+              aria-controls={bdId}
+              onClick={onToggleBreakdown}
+              className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-sm font-semibold"
+            >
+              {S.statements.breakdown}
+              <ChevronDown
+                className={cn('size-4 transition-transform duration-300 motion-reduce:transition-none', breakdownOpen && 'rotate-180')}
+                aria-hidden="true"
+              />
+            </button>
+            <Collapse open={breakdownOpen} id={bdId}>
+              <table className="tabular w-full text-sm">
+                <tbody>
+                  {items.map((b, i) => (
+                    <tr key={i} className="border-t border-border">
+                      <th scope="row" className="px-3 py-1.5 text-left font-normal">
+                        {b.name} {b.code && <span className="text-muted">({b.code})</span>}
+                      </th>
+                      <td className="px-2 py-1.5 text-right text-muted whitespace-nowrap">
+                        {b.qty ?? '–'} × {formatRupees(b.rate ?? 0)}
+                      </td>
+                      <td className="px-3 py-1.5 text-right whitespace-nowrap">{formatRupees(b.amount)}</td>
+                    </tr>
+                  ))}
+                  <tr className="border-t border-border">
+                    <th scope="row" className="px-3 py-1.5 text-left font-normal">{S.entry.deduction}</th>
+                    <td />
+                    <td className="px-3 py-1.5 text-right whitespace-nowrap">− {formatRupees(l.deduction)}</td>
+                  </tr>
+                  <tr className="border-t border-border font-bold">
+                    <th scope="row" className="px-3 py-1.5 text-left">{S.statements.total}</th>
+                    <td />
+                    <td className="px-3 py-1.5 text-right whitespace-nowrap">{formatRupees(l.net)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </Collapse>
+          </div>
+        </div>
+      </Collapse>
+    </li>
+  )
+}

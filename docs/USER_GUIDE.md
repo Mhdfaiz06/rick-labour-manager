@@ -106,7 +106,10 @@ Every entry has a number (#12) shown on the list and on the statement.
 ## 6. Approve or reject (DGM)
 
 1. On **Home**, tap **Pending approval** (or open **Statements → Pending**).
-2. Tap a statement to see every labourer, the totals and the rates used.
+2. Tap a statement to see every labourer, the totals and the wage plan used. Each labourer is a card showing
+   their days, work days, deduction and total. **Tap a card** to open it: you see the wage plan used for them
+   (marked if it differs from the entry's plan) and **Wage breakdown** (tap it: days × rate for each kind of work,
+   deduction and total). Opening another labourer closes the previous one.
 3. Tap **Approve** (you can add a note) or **Reject** (you must give a reason – tap a
    quick reason or type your own).
 
