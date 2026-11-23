@@ -344,3 +344,9 @@ rate snapshot unchanged after new rate.
   after deploy). `claim_push(id)` (service role) marks a notification pushed and returns the recipient's phones, so
   each is pushed once; send-push deletes subscriptions answering 404/410. VAPID keys: Supabase secrets
   VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT (scripts/setup-push.mjs); the app gets VITE_VAPID_PUBLIC_KEY.
+
+## v2.2.15 – Keep-alive (migration 0019)
+- `keepalive` (one row, `last_ping_at`): RLS on, no grants to anon/authenticated.
+- `keepalive_ping()` (security definer): stamps and returns now(). Executable by **anon** (and service_role) only –
+  called daily by the Cloudflare Worker rick-keepalive with the publishable key.
+- `dev_stats()` adds `last_keepalive` (developer Overview, red after 48 h).

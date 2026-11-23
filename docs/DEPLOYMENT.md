@@ -61,12 +61,25 @@ To publish an update later: `npm run build` then the same `wrangler pages deploy
 Installed phones update automatically.
 
 ## 4. Keep-alive (prevents the free Supabase project pausing)
-1. cron-job.org → free account (organisation email).
-2. New cron job: URL `https://<ref>.supabase.co/rest/v1/roads?select=code`,
-   header `apikey: <anon key>`, schedule **every 2 days**, notify on failure to the org email.
-3. Run it once and confirm status 200.
+A free Supabase project pauses after about a week without activity. The Cloudflare Worker **rick-keepalive**
+(`workers/keepalive/`) runs every day at 21:00 UTC (02:30 IST) and calls the database function
+`keepalive_ping()` – the only thing the public key is allowed to run. The developer **Overview** shows
+"Last keep-alive ping" (red when older than 48 hours).
+
+Set up once (PowerShell, from the project folder; `npx wrangler login` first if asked):
+```powershell
+cd workerskeepalive
+npx wrangler deploy
+npx wrangler secret put SUPABASE_KEY     # paste the publishable key (sb_publishable_…) when asked
+cd ....
+```
+Check it: open the Worker's address shown by `wrangler deploy` (`https://rick-keepalive.<account>.workers.dev`)
+– it pings once and shows "Keep-alive OK – database pinged at …". Then developer → Overview shows the time.
+Logs: Cloudflare dashboard → Workers & Pages → rick-keepalive → Logs (each daily run is listed).
+Cloudflare emails the account if a scheduled run fails.
 
 If the project ever pauses anyway: sign in to supabase.com → project → **Restore**. Data is kept.
+(The older cron-job.org job can be deleted once the Worker has run for a few days.)
 
 ## 5. Roll-out
 1. DGM opens the link in Chrome, signs in with the temporary PIN, sets their own PIN.
@@ -76,7 +89,7 @@ If the project ever pauses anyway: sign in to supabase.com → project → **Res
 5. Run the acceptance checklist (docs/SPEC.md §9) with a small pilot week before payroll use.
 
 ## 6. Handover pack
-- Organisation Google account login (owns Supabase, Cloudflare, cron-job.org).
+- Organisation Google account login (owns Supabase and Cloudflare).
 - App URL.
 - docs/USER_GUIDE.md (printed or PDF).
 - Note: backups — DGM exports the CSV each month and keeps it in Google Drive.

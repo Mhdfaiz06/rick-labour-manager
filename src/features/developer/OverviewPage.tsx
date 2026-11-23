@@ -1,4 +1,4 @@
-import { Clock, Database, UserCheck, UserX } from 'lucide-react'
+import { Clock, Database, HeartPulse, UserCheck, UserX } from 'lucide-react'
 import { Card } from '../../components/ui/Card'
 import { Stat } from '../../components/ui/Stat'
 import { Skeleton } from '../../components/ui/Skeleton'
@@ -10,8 +10,12 @@ import { formatNumber } from '../../lib/money'
 import { S } from '../../lib/strings'
 import { DevPage } from './DevPage'
 import { getStats } from './api'
+import { cn } from '../../lib/cn'
 
 const n = (v: number | null) => (v === null ? '—' : formatNumber(v))
+/** The daily ping is late when it is more than 48 hours old (or has never run). */
+const KEEPALIVE_LATE_MS = 48 * 3600 * 1000
+const isLate = (t: string | null) => !t || Date.now() - new Date(t).getTime() > KEEPALIVE_LATE_MS
 
 export default function OverviewPage() {
   const stats = useAsync(getStats, [])
@@ -49,6 +53,23 @@ export default function OverviewPage() {
             />
             <Stat label={S.dev.dbSize} value={d.db_size} icon={Database} tone="warning" />
           </div>
+
+          <Card>
+            <div className="flex items-start gap-3" role="status">
+              <HeartPulse
+                className={cn('mt-0.5 size-5 shrink-0', isLate(d.last_keepalive) ? 'text-danger' : 'text-accent')}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="font-medium">{S.dev.keepalive}</p>
+                <p className={cn('tabular', isLate(d.last_keepalive) ? 'font-semibold text-danger' : 'text-muted')}>
+                  {d.last_keepalive ? formatDateTime(d.last_keepalive) : S.dev.keepaliveNever}
+                  {d.last_keepalive && isLate(d.last_keepalive) && ` – ${S.dev.keepaliveLate}`}
+                </p>
+                {isLate(d.last_keepalive) && <p className="text-sm text-muted">{S.dev.keepaliveCheck}</p>}
+              </div>
+            </div>
+          </Card>
 
           <Card title={S.dev.usersByRole}>
             <ul className="flex flex-wrap gap-x-6 gap-y-2">

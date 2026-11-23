@@ -18,6 +18,21 @@ export type Database = {
   }
   public: {
     Tables: {
+      keepalive: {
+        Row: {
+          id: boolean
+          last_ping_at: string | null
+        }
+        Insert: {
+          id?: boolean
+          last_ping_at?: string | null
+        }
+        Update: {
+          id?: boolean
+          last_ping_at?: string | null
+        }
+        Relationships: []
+      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -757,6 +772,7 @@ export type Database = {
       }
     }
     Functions: {
+      keepalive_ping: { Args: never; Returns: string }
       delete_push_subscription: { Args: { p_endpoint: string }; Returns: undefined }
       save_push_subscription: { Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_user_agent?: string }; Returns: undefined }
       mark_notifications_read: { Args: { p_ids?: number[] }; Returns: number }

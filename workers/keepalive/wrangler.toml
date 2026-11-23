@@ -1,0 +1,17 @@
+# Cloudflare Worker that keeps the free Supabase project awake. Deploy from this folder:
+#   npx wrangler deploy
+#   npx wrangler secret put SUPABASE_KEY      (paste the publishable key sb_publishable_…)
+name = "rick-keepalive"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+SUPABASE_URL = "https://evayanxepugzleatrqqf.supabase.co"
+
+# Every day at 21:00 UTC (02:30 IST). Free plan allows this.
+[triggers]
+crons = ["0 21 * * *"]
+
+[observability]
+enabled = true

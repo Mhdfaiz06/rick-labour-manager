@@ -17,6 +17,8 @@ export interface Stats {
   active_users: number
   inactive_users: number
   last_activity: string | null
+  /** Time of the last daily keep-alive ping (Cloudflare Worker rick-keepalive); null = never. */
+  last_keepalive: string | null
   db_size: string
 }
 export const getStats = () => dev<Stats>({ action: 'stats' })
