@@ -3,7 +3,7 @@ import { HardHat, Pencil, Phone, UserPlus } from 'lucide-react'
 import { Page } from '../../components/layout/Page'
 import { Button } from '../../components/ui/Button'
 import { IconButton } from '../../components/ui/IconButton'
-import { Segmented } from '../../components/ui/Segmented'
+import { RoadSelector } from '../../components/ui/RoadSelector'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { Switch } from '../../components/ui/Switch'
 import { SkeletonList } from '../../components/ui/Skeleton'
@@ -80,15 +80,15 @@ export default function LabourersPage() {
       }
     >
       <div className="flex flex-col gap-4">
-        {roads.mine.length > 1 && (
-          <Segmented
-            label="Road"
+        {roads.mine.length > 0 && (
+          <RoadSelector
+            label={S.entry.road}
+            roads={roads.mine}
             value={road}
             onChange={(v) => {
               writeStore(ROAD_KEY, v)
               setPicked(v)
             }}
-            options={roads.mine.map((r) => ({ value: r.code, label: r.name }))}
           />
         )}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

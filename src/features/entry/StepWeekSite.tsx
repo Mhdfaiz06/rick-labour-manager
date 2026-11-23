@@ -3,6 +3,7 @@ import { Select } from '../../components/ui/Select'
 import { Input } from '../../components/ui/Input'
 import { addDays, dayName, formatDate, formatShort, type Period } from '../../lib/dates'
 import { FilterChips } from '../../components/ui/FilterChips'
+import { RoadSelector } from '../../components/ui/RoadSelector'
 import { WEEKDAY_NAMES, type EntryPeriods } from '../common/api'
 import { S } from '../../lib/strings'
 import type { Road } from '../../lib/database.types'
@@ -58,24 +59,25 @@ export function StepWeekSite({
   return (
     <Card>
       <div className="flex flex-col gap-4">
-        <Select
-          id="road"
-          label={S.entry.road}
-          value={draft.road}
-          disabled={roadLocked || roads.length <= 1}
-          hint={
-            roadLocked && !draft.resubmissionOf ? 'Remove the labourers first to change road.' : undefined
-          }
-          error={showErrors && !draft.road ? S.entry.needRoad : null}
-          onChange={(e) => onChange({ road: e.target.value })}
-          options={[
-            ...(draft.road ? [] : [{ value: '', label: 'Choose a road' }]),
-            ...roads.map((r) => ({
-              value: r.code,
-              label: `${r.name}${r.length_km ? ` (${r.length_km} km)` : ''}`,
-            })),
-          ]}
-        />
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">{S.entry.road}</span>
+          <RoadSelector
+            label={S.entry.road}
+            roads={roads}
+            value={draft.road}
+            disabled={roadLocked}
+            className="[--road-fade:var(--surface)]"
+            onChange={(code) => onChange({ road: code })}
+          />
+          {roadLocked && !draft.resubmissionOf && (
+            <p className="text-sm text-muted">Remove the labourers first to change road.</p>
+          )}
+          {showErrors && !draft.road && (
+            <p role="alert" className="text-sm font-medium text-danger">
+              {S.entry.needRoad}
+            </p>
+          )}
+        </div>
         {daily ? (
           <div className="flex flex-col gap-1.5">
             <span id="date-label" className="text-sm font-medium">

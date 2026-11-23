@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { useScrollFade } from '../../hooks/useScrollFade'
 import { cn } from '../../lib/cn'
 
 export interface ChipOption {
@@ -22,26 +23,7 @@ interface Props {
  * never moves the page. Bleeds to the screen edges but lines up with the page padding.
  */
 export function FilterChips({ label, options, value, onChange, className }: Props) {
-  const row = useRef<HTMLDivElement>(null)
-  const [fade, setFade] = useState({ left: false, right: false })
-
-  const update = useCallback(() => {
-    const el = row.current
-    if (!el) return
-    setFade({
-      left: el.scrollLeft > 4,
-      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
-    })
-  }, [])
-
-  useEffect(() => {
-    update()
-    const el = row.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(update)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [update, options.length])
+  const { ref: row, fade, onScroll: update } = useScrollFade<HTMLDivElement>([options.length])
 
   return (
     <div className={cn('relative -mx-4 md:mx-0', className)}>

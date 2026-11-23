@@ -49,7 +49,7 @@ Tap **+ Weekly entry** on Home, or the round **+** at the bottom of the screen �
 the phone's Back button to close it.)
 
 ### Step 1 – Week & site
-- **Road:** choose KK Road or VC Road (already chosen if you only have one).
+- **Road:** tap the road (already chosen if you only have one). With many roads, swipe the row sideways to see more.
 - **Week:** the current week is chosen for you (7 days, ending on the day the DGM set – Saturday unless changed).
   Earlier weeks are in the list too.
 - **Section / chainage:** type it, for example `Ch 12+400 – 14+000`.

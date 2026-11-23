@@ -2,6 +2,13 @@
 
 One entry per version. Newest first.
 
+## 2.2.13 – 2026-11-23
+- **Road selector** (one component, used on Labourers and in the entry form): 1–3 roads are equal-width capsules
+  filling the row; with 4 or more, each keeps the 3-road width and the row scrolls sideways (snap, momentum, hidden
+  scrollbar, soft fade on the edge with more roads). The selected road is filled; tapping a half-hidden road
+  scrolls it fully into view. Long names end with "…" (full name on long-press). The page never scrolls sideways.
+- Filter chips and the road selector share one scroll-fade helper.
+
 ## 2.2.12 – 2026-11-23
 - **Daily entries**: one date – today or one of the 4 days before, chosen with date chips (checked by the server in
   IST; the DGM has the same window). Everyone added is present that day; each work type is a Yes / No switch; plan
