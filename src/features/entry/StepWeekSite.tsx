@@ -4,7 +4,7 @@ import { Input } from '../../components/ui/Input'
 import { formatDate, recentSaturdays } from '../../lib/dates'
 import { S } from '../../lib/strings'
 import type { Road } from '../../lib/database.types'
-import { planSpec, type WagePlan } from '../../lib/plans'
+import { planOptionLabel, planSpec, type WagePlan } from '../../lib/plans'
 import type { Draft } from './draft'
 
 interface Props {
@@ -71,7 +71,7 @@ export function StepWeekSite({ draft, roads, supervisorName, plans, plan, showEr
             ...(!plan ? [{ value: draft.planId === null ? '' : String(draft.planId), label: plans ? S.entry.needPlan : S.common.loading }] : []),
             ...(plans ?? []).map((p) => ({
               value: String(p.id),
-              label: p.is_default ? `${p.name} ${S.plans.defaultMark}` : p.name,
+              label: p.is_default ? `${planOptionLabel(p)} ${S.plans.defaultMark}` : planOptionLabel(p),
             })),
           ]}
         />

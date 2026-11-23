@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(46);
+select plan(53);
 
 -- ------------------------------------------------------------------ fixtures
 insert into auth.users (id, email) values
@@ -193,6 +193,38 @@ select throws_ok(format($$select public.update_wage_plan(%s, '{"is_default":fals
 select lives_ok(format($$select public.update_wage_plan(%s, '{"is_default":true}')$$, current_setting('t.p1')),
   'v2.2.3: another plan can be made the default');
 select is(public.default_plan_id(), current_setting('t.p1')::bigint, 'v2.2.3: only one default plan');
+
+-- ================================================================== v2.2.4 work types inside a plan
+select throws_ok($j$select public.create_wage_plan('{"components":[{"kind":"basic","code":"BW","name":"Basic","rate":900},
+  {"kind":"work","code":"BW","name":"Again","rate":1}]}')$j$,
+  'P0001', 'The short code BW is used twice.', 'v2.2.4: short codes are unique in a plan');
+select throws_ok($j$select public.create_wage_plan('{"components":[{"kind":"basic","code":"BW","name":"Basic","rate":900},
+  {"kind":"work","code":"1X","name":"Drains","rate":1}]}')$j$,
+  'P0001', 'Drains: the short code must be 1–6 capital letters or numbers, starting with a letter.',
+  'v2.2.4: short codes must be letters/numbers');
+select throws_ok(format($j$select public.create_wage_plan('{"components":[{"kind":"basic","code":"BW","name":"Basic","rate":900},%s]}')$j$,
+  (select string_agg(format('{"kind":"work","code":"W%s","name":"W%s","rate":1}', i, i), ',') from generate_series(1, 12) i)),
+  'P0001', 'A wage plan can have at most 12 work types.', 'v2.2.4: at most 12 work types');
+select set_config('t.p4', public.create_wage_plan($j${"components":[
+  {"kind":"basic","code":"DW","name":"Daily wage","rate":800},
+  {"kind":"work","code":"DC","name":"Drain cleaning","rate":250},
+  {"kind":"work","code":"WE","name":"Weeding","rate":120}]}$j$)::text, true);
+select is((select x ->> 'name' from jsonb_array_elements(public.list_wage_plans()) x
+           where (x ->> 'id')::bigint = current_setting('t.p4')::bigint), 'DW:800; DC:250; WE:120',
+  'v2.2.4: custom work types and codes make the auto name');
+select set_config('request.jwt.claims', '{"sub":"b2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select set_config('t.e6', public.submit_statement(format($j${"road_code":"KK","week_ending":"2026-10-24","section":"T22-W",
+  "plan_id":%s,"lines":[{"labourer_id":"12000000-0000-0000-0000-000000000003",
+  "days":{"mon":true,"tue":true,"wed":true,"thu":true},"work":{"DC":3,"WE":4},"deduction":0}]}$j$,
+  current_setting('t.p4'))::jsonb)::text, true);
+select is((select net from public.statement_lines where statement_id = current_setting('t.e6')::uuid), 4*800 + 3*250 + 4*120,
+  'v2.2.4: pay = daily wage × days + each work type × its days');
+select is((select breakdown -> 1 ->> 'name' from public.statement_lines where statement_id = current_setting('t.e6')::uuid),
+  'Drain cleaning', 'v2.2.4: breakdown names each work type');
+select throws_ok(format($j$select public.submit_statement('{"road_code":"KK","week_ending":"2026-10-24","section":"T22-X",
+  "plan_id":%s,"lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true},"work":{"WE":2}}]}')$j$,
+  current_setting('t.p4')),
+  'P0001', 'T22 Lab Two: weeding days (2) can''t be more than attendance days (1).', 'v2.2.4: work days ≤ days present');
 reset role;
 
 select * from finish();

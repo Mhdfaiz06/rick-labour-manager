@@ -133,8 +133,10 @@ changed from the app. Its activity is shown in the Activity log like everyone el
 
 ## 8. Other DGM tools
 
-- **Wage plans:** More → Wage plans → **Add plan**. A plan has a basic wage per day and, if needed, grass cutting
-  per day. The name is optional (leave it empty and it is named from the rates, like "BW:850; GC:150"); add a
+- **Wage plans:** More → Wage plans → **Add plan**. A plan always has a **basic wage** per day. Grass cutting is
+  added for you (remove it with ✕ if not needed). Tap **+ Add work** for any other kind of work (for example
+  Weeding): type its name and rate per day. A **short code** (like BW, GC, WE) is filled in from the name – you
+  can change it; it is used in the plan's name and on statements. Up to 12 work types per plan. The name is optional (leave it empty and it is named from the rates, like "BW:850; GC:150"); add a
   description if useful. Switch **Active** off to hide a plan from supervisors; switch **Default** on for the plan
   that new entries start with. Every entry keeps a copy of the rates it was sent with, so changing plans never
   changes entries already sent.

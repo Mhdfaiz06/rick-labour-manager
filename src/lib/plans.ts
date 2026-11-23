@@ -1,7 +1,8 @@
 // Wage plans: a basic wage (BW) plus work types (GC, …), each with a rate per day.
 // Entries store a copy (snapshot) of the plan they used; wages are always worked out
 // from that copy, so later edits to a plan never change entries already sent.
-import { formatRupees } from './money'
+import { formatRupees, parseRupees } from './money'
+import { S } from './strings'
 
 export interface PlanComponent {
   kind: 'basic' | 'work'
@@ -110,4 +111,28 @@ export function planChangedSince(copies: (PlanSnapshot | null)[], current: WageP
     const now = current.find((p) => p.id === c.id)
     return !!now && now.version > c.version
   })
+}
+
+/** Plain-English problem with a plan's work types as typed in the form, or null. Mirrors the database checks. */
+export function componentsProblem(rows: { kind: 'basic' | 'work'; name: string; code: string; rate: string }[]): string | null {
+  if (rows.length > MAX_COMPONENTS) return S.plans.tooMany
+  if (rows.filter((r) => r.kind === 'basic').length !== 1) return S.plans.basicRequired
+  const seen = new Set<string>()
+  for (const r of rows) {
+    const name = r.name.trim()
+    if (name.length < 1 || name.length > 40) return S.plans.needName
+    if (!CODE_RE.test(r.code)) return S.plans.badCode(name)
+    if (seen.has(r.code)) return S.plans.dupCode(r.code)
+    seen.add(r.code)
+    const rate = parseRupees(r.rate)
+    if (r.kind === 'basic' && (!rate || rate <= 0)) return S.plans.basicRequired
+    if (rate === null || rate > 100000 || r.rate.trim() === '') return S.plans.badRate(name)
+  }
+  return null
+}
+
+/** Label for a plan in a drop-down: name + rates, e.g. "Monsoon (BW 900 · GC 350)". */
+export function planOptionLabel(p: PlanSnapshot): string {
+  const rates = p.components.map((c) => `${c.code} ${c.rate}`).join(' · ')
+  return p.name === autoName(p.components) ? p.name : `${p.name} (${rates})`
 }

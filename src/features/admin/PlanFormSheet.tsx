@@ -6,19 +6,30 @@ import { IconButton } from '../../components/ui/IconButton'
 import { Input } from '../../components/ui/Input'
 import { Textarea } from '../../components/ui/Textarea'
 import { Switch } from '../../components/ui/Switch'
-import { autoName, basicOf, workOf, type PlanComponent, type WagePlan } from '../../lib/plans'
+import {
+  autoName,
+  basicOf,
+  componentsProblem,
+  MAX_COMPONENTS,
+  suggestCode,
+  workOf,
+  type PlanComponent,
+  type WagePlan,
+} from '../../lib/plans'
 import { parseRupees } from '../../lib/money'
 import { friendlyError } from '../../lib/errors'
 import { S } from '../../lib/strings'
 import { createPlan, updatePlan, type PlanInput } from './api'
 
-interface WorkRow {
-  code: string
+interface Row {
+  key: number
+  kind: 'basic' | 'work'
   name: string
+  code: string
+  /** The code was typed by hand (stop suggesting one from the name). */
+  codeTouched: boolean
   rate: string
 }
-
-const GRASS: WorkRow = { code: 'GC', name: S.plans.grass, rate: '' }
 
 interface Props {
   /** null = new plan. */
@@ -27,37 +38,70 @@ interface Props {
   onSaved: () => void
 }
 
-/** Add a wage plan: name, description, basic wage, work types with rates, active / default. */
+// Row keys only need to be unique while the form is open.
+let keySeq = 0
+const row = (c: Partial<Row> & Pick<Row, 'kind' | 'name' | 'code'>): Row => ({
+  key: keySeq++,
+  codeTouched: true,
+  rate: '',
+  ...c,
+})
+
+/** Add or edit a wage plan: name, description, basic wage, work types (name, short code, rate), switches. */
 export function PlanFormSheet({ plan, onClose, onSaved }: Props) {
   const [name, setName] = useState(plan?.custom_name ?? '')
   const [description, setDescription] = useState(plan?.description ?? '')
-  const [basic, setBasic] = useState(plan ? String(basicOf(plan)?.rate ?? '') : '')
-  const [works, setWorks] = useState<WorkRow[]>(
-    plan ? workOf(plan).map((c) => ({ code: c.code, name: c.name, rate: String(c.rate) })) : [GRASS],
-  )
+  const [rows, setRows] = useState<Row[]>(() => {
+    const basic = plan && basicOf(plan)
+    return [
+      row({
+        kind: 'basic',
+        name: basic?.name ?? S.plans.basic,
+        code: basic?.code ?? 'BW',
+        rate: basic ? String(basic.rate) : '',
+      }),
+      ...(plan
+        ? workOf(plan).map((c) => row({ kind: 'work', name: c.name, code: c.code, rate: String(c.rate) }))
+        : [row({ kind: 'work', name: S.plans.grass, code: 'GC' })]),
+    ]
+  })
   const [active, setActive] = useState(plan?.active ?? true)
   const [isDefault, setIsDefault] = useState(plan?.is_default ?? false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const components = (): PlanComponent[] => [
-    { kind: 'basic', code: 'BW', name: S.plans.basic, rate: parseRupees(basic) ?? 0 },
-    ...works.map((w) => ({ kind: 'work' as const, code: w.code, name: w.name, rate: parseRupees(w.rate) ?? -1 })),
-  ]
-  const preview = autoName(components().filter((c) => c.rate >= 0))
+  const components = (): PlanComponent[] =>
+    rows.map((r) => ({ kind: r.kind, code: r.code, name: r.name.trim(), rate: parseRupees(r.rate) ?? -1 }))
+  const preview = autoName(components().filter((c) => c.rate >= 0 && c.code))
+
+  const setRow = (key: number, patch: Partial<Row>) =>
+    setRows((rs) =>
+      rs.map((r) => {
+        if (r.key !== key) return r
+        const next = { ...r, ...patch }
+        // Suggest a short code from the name until the code is typed by hand.
+        if (patch.name !== undefined && !next.codeTouched) {
+          next.code = suggestCode(next.name, rs.filter((x) => x.key !== key).map((x) => x.code))
+        }
+        return next
+      }),
+    )
+  const addWork = (preset?: { name: string; code: string }) =>
+    setRows((rs) => [
+      ...rs,
+      row(preset ? { kind: 'work', ...preset } : { kind: 'work', name: '', code: '', codeTouched: false }),
+    ])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const comps = components()
-    if (comps[0].rate <= 0) return setError(S.plans.basicRequired)
-    const bad = comps.find((c) => c.rate < 0)
-    if (bad) return setError(`${bad.name}: enter a rate between ₹0 and ₹1,00,000.`)
+    const problem = componentsProblem(rows)
+    if (problem) return setError(problem)
     const input: PlanInput = {
       name: name.trim(),
       description: description.trim(),
       active: isDefault || active,
       is_default: isDefault,
-      components: comps,
+      components: components(),
     }
     setBusy(true)
     setError(null)
@@ -70,9 +114,6 @@ export function PlanFormSheet({ plan, onClose, onSaved }: Props) {
       setBusy(false)
     }
   }
-
-  const setWork = (i: number, patch: Partial<WorkRow>) =>
-    setWorks((ws) => ws.map((w, j) => (j === i ? { ...w, ...patch } : w)))
 
   return (
     <Modal open onClose={onClose} title={plan ? S.plans.edit : S.plans.add} variant="sheet" locked={busy}>
@@ -100,45 +141,77 @@ export function PlanFormSheet({ plan, onClose, onSaved }: Props) {
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-semibold">{S.plans.components}</legend>
-          <Input
-            id="p-basic"
-            label={`${S.plans.basic} (BW) – ${S.plans.rate}`}
-            prefix="₹"
-            inputMode="numeric"
-            value={basic}
-            placeholder="850"
-            onChange={(e) => setBasic(e.target.value)}
-          />
-          {works.map((w, i) => (
-            <div key={w.code} className="flex items-end gap-2">
+          <p className="-mt-1 text-xs text-muted">{S.plans.codeHint}</p>
+          {rows.map((r, i) => (
+            <div key={r.key} className="rounded-[var(--radius-card)] border border-border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold">
+                  {r.kind === 'basic' ? S.plans.basicAlways : S.plans.workN(i)}
+                </p>
+                {r.kind === 'work' && (
+                  <IconButton
+                    label={S.plans.removeWork(r.name || S.plans.workN(i))}
+                    tone="danger"
+                    onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
+                  >
+                    <X className="size-5" aria-hidden="true" />
+                  </IconButton>
+                )}
+              </div>
+              <div className="mt-1 grid grid-cols-[1fr_5.5rem] gap-2">
+                <Input
+                  id={`p-${r.key}-name`}
+                  label={S.plans.workName}
+                  value={r.name}
+                  maxLength={40}
+                  autoComplete="off"
+                  placeholder={r.kind === 'basic' ? S.plans.basic : S.plans.workPlaceholder}
+                  onChange={(e) => setRow(r.key, { name: e.target.value })}
+                />
+                <Input
+                  id={`p-${r.key}-code`}
+                  label={S.plans.code}
+                  value={r.code}
+                  maxLength={6}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  onChange={(e) =>
+                    setRow(r.key, { code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), codeTouched: true })
+                  }
+                />
+              </div>
               <Input
-                id={`p-w-${w.code}`}
-                className="flex-1"
-                label={`${w.name} (${w.code}) – ${S.plans.rate}`}
+                id={`p-${r.key}-rate`}
+                className="mt-0"
+                label={S.plans.rate}
                 prefix="₹"
                 inputMode="numeric"
-                value={w.rate}
-                placeholder="150"
-                onChange={(e) => setWork(i, { rate: e.target.value })}
+                value={r.rate}
+                placeholder={r.kind === 'basic' ? '850' : '150'}
+                onChange={(e) => setRow(r.key, { rate: e.target.value })}
               />
-              <IconButton
-                label={S.plans.removeWork(w.name)}
-                tone="danger"
-                onClick={() => setWorks((ws) => ws.filter((_, j) => j !== i))}
-              >
-                <X className="size-5" aria-hidden="true" />
-              </IconButton>
             </div>
           ))}
-          {!works.some((w) => w.code === 'GC') && (
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
               icon={<Plus className="size-5" aria-hidden="true" />}
-              onClick={() => setWorks((ws) => [GRASS, ...ws])}
+              disabled={rows.length >= MAX_COMPONENTS}
+              onClick={() => addWork()}
             >
-              {S.plans.addGrassBack}
+              {S.plans.addWork}
             </Button>
-          )}
+            {!rows.some((r) => r.code === 'GC') && rows.length < MAX_COMPONENTS && (
+              <Button
+                variant="secondary"
+                icon={<Plus className="size-5" aria-hidden="true" />}
+                onClick={() => addWork({ name: S.plans.grass, code: 'GC' })}
+              >
+                {S.plans.addGrassBack}
+              </Button>
+            )}
+          </div>
         </fieldset>
 
         <div className="flex flex-col gap-1">

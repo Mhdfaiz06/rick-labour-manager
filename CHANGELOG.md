@@ -2,6 +2,13 @@
 
 One entry per version. Newest first.
 
+## 2.2.4 – 2026-11-23
+- Wage plans can have any **work types**: Basic wage (always there, rate required), Grass cutting (added by
+  default, removable) and **+ Add work** for others (e.g. Weeding), up to 12. Each has a display name, a short
+  code (suggested from the name, editable) and a rate per day.
+- Plan drop-downs show the name with its rates; the chosen plan's rates are listed under it.
+- Supervisors enter days for each work type of the labourer's plan; pay is worked out from the copied rates.
+
 ## 2.2.3 – 2026-11-23
 - The DGM can **edit** wage plans (name, description, rates, active, default). Changes apply to entries sent
   afterwards only; sent entries keep their copy of the rates.

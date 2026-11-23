@@ -265,3 +265,9 @@ rate snapshot unchanged after new rate.
   ("Deactivate it instead"). Audit `plan.deleted`.
 - `list_wage_plans()` adds `used_count` (DGM only). Entries keep their plan copies, so edits never change them;
   the app compares the copy's `version` with the live plan to show "Plan changed since submission".
+
+## v2.2.4 – Work types inside a plan (no new migration)
+- `wage_plan_components` already allows any work types: one 'basic' (BW by default; name and code can be changed)
+  and up to 11 'work' rows, each with a display name (1–40 letters), a short code (`^[A-Z][A-Z0-9]{0,5}$`,
+  unique in the plan) and a rate per day. The auto name lists codes and rates, basic first.
+- Supervisors enter days per work type (each ≤ days present); `line_compute` pays each from the plan copy.

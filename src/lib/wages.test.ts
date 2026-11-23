@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allDays, cleanWork, computeLine, computeTotals, emptyDays, lineProblems } from './wages'
-import { autoName, planChangedSince, planSpec, suggestCode, type PlanSnapshot } from './plans'
+import { autoName, componentsProblem, planChangedSince, planOptionLabel, planSpec, suggestCode, type PlanSnapshot } from './plans'
 import { formatRupees, parseRupees } from './money'
 
 const plan: PlanSnapshot = {
@@ -112,5 +112,28 @@ describe('plan changed since submission', () => {
     expect(planChangedSince([plan, plan2], [live(4)])).toBe(true)
     expect(planChangedSince([plan, plan2], [live(3)])).toBe(false)
     expect(planChangedSince([null, { ...plan2, id: null }], [live(9)])).toBe(false)
+  })
+})
+
+describe('plan form checks (mirror the database)', () => {
+  const ok = [
+    { kind: 'basic' as const, name: 'Basic wage', code: 'BW', rate: '850' },
+    { kind: 'work' as const, name: 'Weeding', code: 'WE', rate: '400' },
+  ]
+  it('accepts a valid plan', () => expect(componentsProblem(ok)).toBeNull())
+  it('needs a basic wage above ₹0', () => {
+    expect(componentsProblem([{ ...ok[0], rate: '0' }])).toMatch(/Basic wage must be more than/)
+    expect(componentsProblem([ok[1]])).toMatch(/Basic wage must be more than/)
+  })
+  it('checks names, codes and rates', () => {
+    expect(componentsProblem([ok[0], { ...ok[1], name: ' ' }])).toMatch(/needs a name/)
+    expect(componentsProblem([ok[0], { ...ok[1], code: '1X' }])).toMatch(/short code must be/)
+    expect(componentsProblem([ok[0], { ...ok[1], code: 'BW' }])).toBe('The short code BW is used twice.')
+    expect(componentsProblem([ok[0], { ...ok[1], rate: '' }])).toMatch(/enter a rate/)
+    expect(componentsProblem([ok[0], ...Array.from({ length: 12 }, (_, i) => ({ ...ok[1], code: `W${i}` }))])).toMatch(/at most 12/)
+  })
+  it('drop-down label shows rates unless the name already is the rates', () => {
+    expect(planOptionLabel(plan2)).toBe('Monsoon (BW 900 · GC 350 · WD 400)')
+    expect(planOptionLabel(plan)).toBe('BW:850; GC:150')
   })
 })

@@ -7,7 +7,7 @@ import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { Badge } from '../../components/ui/Badge'
 import { allDays, computeLine, countDays, DAY_KEYS, emptyDays, lineProblems, type DayKey } from '../../lib/wages'
-import { planSpec, workOf, type WagePlan } from '../../lib/plans'
+import { planOptionLabel, planSpec, workOf, type WagePlan } from '../../lib/plans'
 import { formatRupees, parseRupees } from '../../lib/money'
 import { dayName, weekDates } from '../../lib/dates'
 import { S } from '../../lib/strings'
@@ -45,7 +45,7 @@ function LabourerCardInner({ index, line, week, plans, entryPlan, plan, onChange
 
   const planOptions = [
     { value: '', label: S.entry.sameAsEntry(entryPlan?.name ?? '—') },
-    ...plans.filter((p) => p.id !== entryPlan?.id).map((p) => ({ value: String(p.id), label: p.name })),
+    ...plans.filter((p) => p.id !== entryPlan?.id).map((p) => ({ value: String(p.id), label: planOptionLabel(p) })),
     ...(overridden && !plan ? [{ value: String(line.planId), label: S.entry.planGone }] : []),
   ]
 
