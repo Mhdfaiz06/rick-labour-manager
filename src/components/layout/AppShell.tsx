@@ -82,7 +82,7 @@ export function AppShell() {
   }, [isAdmin, online, location.pathname, changed])
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="flex min-h-screen-dvh max-w-full overflow-x-clip">
       <a
         href="#main"
         className="sr-only z-50 rounded bg-primary px-3 py-2 text-primary-fg focus:not-sr-only focus:fixed focus:top-2 focus:left-2"

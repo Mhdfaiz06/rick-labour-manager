@@ -4,7 +4,7 @@ import { ChevronRight, ClipboardList, Download, RotateCw } from 'lucide-react'
 import { Page } from '../../components/layout/Page'
 import { Button } from '../../components/ui/Button'
 import { IconButton } from '../../components/ui/IconButton'
-import { ToggleChip } from '../../components/ui/ToggleChip'
+import { FilterChips } from '../../components/ui/FilterChips'
 import { Select } from '../../components/ui/Select'
 import { Input } from '../../components/ui/Input'
 import { SearchInput } from '../../components/ui/SearchInput'
@@ -94,13 +94,12 @@ export default function StatementsPage() {
       }
     >
       <div className="flex flex-col gap-3">
-        <div role="group" aria-label={S.statements.status} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
-          {STATUS_CHIPS.map((c) => (
-            <ToggleChip key={c.value} pressed={f.status === c.value} onToggle={() => resetPages({ status: c.value })}>
-              {c.label}
-            </ToggleChip>
-          ))}
-        </div>
+        <FilterChips
+          label={S.statements.status}
+          options={[...STATUS_CHIPS]}
+          value={f.status}
+          onChange={(v) => resetPages({ status: v as typeof f.status })}
+        />
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {roads.mine.length > 1 && (

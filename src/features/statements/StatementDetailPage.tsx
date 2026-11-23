@@ -30,6 +30,7 @@ import { LabourerCards } from './LabourerCards'
 import { ReviewDialog } from './ReviewDialog'
 import { EditHistory } from './EditHistory'
 import { EntryLink } from './EntryLink'
+import { ActionBar } from '../../components/layout/ActionBar'
 
 export default function StatementDetailPage() {
   const { id = '' } = useParams()
@@ -191,16 +192,16 @@ export default function StatementDetailPage() {
       </div>
 
       {(canReview || canResend || canEdit) && (
-        <div className="no-print sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-6 flex gap-2 border-t border-border bg-surface px-4 py-3 md:bottom-0 md:mx-0 md:rounded-t-[var(--radius-card)] md:border-x">
+        <ActionBar label={S.statements.actions}>
           {canReview && (
-            <>
-              <Button variant="danger" size="lg" block icon={<X className="size-5" aria-hidden="true" />} onClick={() => setReview('rejected')}>
-                {S.statements.reject}
-              </Button>
-              <Button variant="success" size="lg" block icon={<Check className="size-5" aria-hidden="true" />} onClick={() => setReview('approved')}>
-                {rejectedNow.length ? S.statements.approveWithout(rejectedNow.length) : S.statements.approve}
-              </Button>
-            </>
+            <Button variant="danger" size="lg" block icon={<X className="size-5" aria-hidden="true" />} onClick={() => setReview('rejected')}>
+              {S.statements.reject}
+            </Button>
+          )}
+          {canReview && (
+            <Button variant="success" size="lg" block icon={<Check className="size-5" aria-hidden="true" />} onClick={() => setReview('approved')}>
+              {rejectedNow.length ? S.statements.approveWithout(rejectedNow.length) : S.statements.approve}
+            </Button>
           )}
           {canEdit && (
             <Link to={`/entry?edit=${s.id}`} className={buttonClasses(canReview ? 'secondary' : 'primary', 'lg', true)}>
@@ -214,7 +215,7 @@ export default function StatementDetailPage() {
               {S.statements.fixResend}
             </Link>
           )}
-        </div>
+        </ActionBar>
       )}
 
       {review && (

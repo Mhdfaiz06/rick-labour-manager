@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { NavLink } from 'react-router-dom'
+import { useMeasuredVar } from '../../hooks/useMeasuredVar'
 import { Menu, Plus } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { MAIN_NAV } from './nav'
@@ -13,6 +15,9 @@ interface Props {
 /** Phone navigation: Home · New entry (centre) · Statements · Labourers · More */
 export function BottomNav({ pendingCount, onMore, moreActive }: Props) {
   const [home, entry, statements, labourers] = MAIN_NAV
+  // Its real height (incl. the phone's safe area) for the action bar that sits right on top of it.
+  const ref = useRef<HTMLElement>(null)
+  useMeasuredVar(ref, '--bottomnav-h')
   const item = (active: boolean) =>
     cn(
       'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium',
@@ -20,6 +25,7 @@ export function BottomNav({ pendingCount, onMore, moreActive }: Props) {
     )
   return (
     <nav
+      ref={ref}
       aria-label="Main"
       className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-safe md:hidden"
     >

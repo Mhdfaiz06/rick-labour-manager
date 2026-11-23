@@ -74,6 +74,10 @@
 /* ---------------------------------------------------------------- base */
 html {
   font-size: 16px;
+  /* No rubber-band bounce / scroll chaining: fixed bars never shift. */
+  overscroll-behavior-y: none;
+  /* Safeguard: the page itself never scrolls sideways (wide content scrolls inside its own box). */
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -83,6 +87,8 @@ html.text-large {
 
 body {
   margin: 0;
+  overscroll-behavior-y: none;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
@@ -101,6 +107,32 @@ body {
 
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Full height that ignores the phone's moving address bar (100vh fallback for old browsers). */
+.min-h-screen-dvh {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Content above a fixed action bar + bottom nav: the last card stays fully visible. */
+.pb-actionbar {
+  padding-bottom: calc(var(--actionbar-h, 5.5rem) + var(--bottomnav-h, 3.5rem) + 1rem);
+}
+/* Desktop: the bar sticks to the bottom of the content, so nothing may sit below it. */
+@media (min-width: 768px) {
+  .pb-actionbar {
+    padding-bottom: 0;
+  }
+}
+
+/* Sideways-scrolling rows (chips, actions) without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

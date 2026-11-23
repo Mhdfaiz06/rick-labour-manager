@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { IconButton } from '../../components/ui/IconButton'
 import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
+import { FilterChips } from '../../components/ui/FilterChips'
 import { StatusBadge } from '../../components/ui/Badge'
 import { SkeletonList } from '../../components/ui/Skeleton'
 import { ErrorCard } from '../../components/ui/ErrorCard'
@@ -103,17 +104,16 @@ export default function EntriesPage() {
     <DevPage title={S.dev.tabs.entries}>
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted">{S.dev.entriesIntro}</p>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Select
-            id="ef-status"
-            label={S.dev.status}
-            value={f.status ?? ''}
-            onChange={(e) => set({ status: e.target.value || undefined })}
-            options={[
-              { value: '', label: S.dev.anyStatus },
-              ...STATUSES.map((s) => ({ value: s, label: S.status[s] })),
-            ]}
-          />
+        <FilterChips
+          label={S.dev.status}
+          value={f.status ?? ''}
+          onChange={(v) => set({ status: v || undefined })}
+          options={[
+            { value: '', label: S.dev.anyStatus },
+            ...STATUSES.map((s) => ({ value: s, label: S.status[s] })),
+          ]}
+        />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Select
             id="ef-by"
             label={S.dev.supervisor}

@@ -2,6 +2,22 @@
 
 One entry per version. Newest first.
 
+## 2.2.10 – 2026-11-23
+Mobile layout fixes.
+- **Bottom action bar** (Net + Next / Send; Reject / Approve / Edit; Edit & resend) is one shared component. On
+  phones it is fixed directly on top of the bottom nav (no gap, measured from the nav's real height incl. the
+  safe area), so it never moves on scroll, overscroll or bounce. The page is padded by exactly the bar + nav
+  height, so the last card (e.g. Summary, Wage breakdown) stays fully visible. On computers it sticks to the
+  bottom of the content column with nothing below it.
+- No rubber-band bounce (`overscroll-behavior: none`); full-height layouts use `100dvh` with a `100vh` fallback.
+- **Statements filter chips**: one-line pills (40px tall, 48px tap area) in a row that scrolls sideways with snap
+  and a soft fade at the edge that has more; about 4 chips show at 360–390px. Swiping the row never moves the
+  page. The developer Entries page uses the same chips for its status filter.
+- **Statement detail with three actions** (DGM viewing their own entry): Reject and Approve fully visible, Edit
+  peeking from the right; swipe for the rest. Two actions share the width. Buttons keep their size and text.
+- The page can no longer scroll sideways (`overflow-x: clip` safeguard), and the element that caused it (the
+  third action button) is fixed.
+
 ## 2.2.9 – 2026-11-23
 - **Extra work outside the wage plan**: on each labourer card "+ Add extra work" – what was done, a short
   description and the amount (₹) are required; quantity / days optional. Several per labourer (up to 10). Added to

@@ -30,7 +30,8 @@ import { StepWeekSite } from './StepWeekSite'
 import { StepReview } from './StepReview'
 import { LabourerCard } from './LabourerCard'
 import { LabourerPicker } from './LabourerPicker'
-import { StickyBar } from './StickyBar'
+import { ActionBar } from '../../components/layout/ActionBar'
+import { NetTotal } from './NetTotal'
 import { SentScreen } from './SentScreen'
 
 export default function EntryPage() {
@@ -341,12 +342,23 @@ export default function EntryPage() {
           />
         )}
 
-        <StickyBar net={totals ? totals.net : null}>
-          {draft.step > 1 && (
-            <Button variant="secondary" onClick={() => goStep((draft.step - 1) as Draft['step'])} aria-label={S.common.back}>
-              <ArrowLeft className="size-5" aria-hidden="true" />
-            </Button>
-          )}
+        <ActionBar
+          label={S.entry.actions}
+          lead={
+            <div className="flex items-center gap-3">
+              <NetTotal net={totals ? totals.net : null} />
+              {draft.step > 1 && (
+                <Button
+                  variant="secondary"
+                  onClick={() => goStep((draft.step - 1) as Draft['step'])}
+                  aria-label={S.common.back}
+                >
+                  <ArrowLeft className="size-5" aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+          }
+        >
           {draft.step < 3 ? (
             <Button
               size="lg"
@@ -374,7 +386,7 @@ export default function EntryPage() {
               {editing ? S.entry.saveChanges : S.entry.send}
             </Button>
           )}
-        </StickyBar>
+        </ActionBar>
       </div>
 
       <LabourerPicker

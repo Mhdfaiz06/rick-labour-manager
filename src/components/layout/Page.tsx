@@ -30,7 +30,7 @@ export function Page({ title, back, actions, children, bottomBar, wide, top, sub
   }, [title])
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-screen-dvh min-w-0 flex-col">
       <header className="no-print sticky top-0 z-20 border-b border-border bg-surface">
         {top}
         <div
@@ -63,7 +63,7 @@ export function Page({ title, back, actions, children, bottomBar, wide, top, sub
         id="main"
         className={cn(
           'mx-auto w-full max-w-[1100px] flex-1 px-4 pt-4 md:px-6 md:pt-6',
-          bottomBar ? 'pb-44 md:pb-28' : 'pb-28 md:pb-10',
+          bottomBar ? 'pb-actionbar' : 'pb-28 md:pb-10',
         )}
       >
         {children}
