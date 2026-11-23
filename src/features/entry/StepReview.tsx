@@ -73,7 +73,7 @@ export function StepReview({ draft, roadLabel, plans, plan, problems, sendError 
             <tbody>
               {rows.map(({ l, plan: p, own }) => {
                 const r = p ? computeLine(l, p) : null
-                const work = r?.breakdown.filter((b) => b.kind === 'work').map((b) => `${b.code} ${b.qty}`) ?? []
+                const work = r?.breakdown.flatMap((b) => (b.kind === 'work' ? [`${b.code} ${b.qty}`] : [])) ?? []
                 return (
                   <tr key={l.labourer_id} className="border-b border-border align-top last:border-0">
                     <th scope="row" className="max-w-[8rem] py-2 pr-1 pl-3 text-left font-medium">
@@ -82,6 +82,11 @@ export function StepReview({ draft, roadLabel, plans, plan, problems, sendError 
                         <Badge tone="primary" className="mt-0.5 max-w-full truncate">
                           {p.name}
                         </Badge>
+                      )}
+                      {r && r.extra > 0 && (
+                        <span className="mt-0.5 block w-fit rounded bg-extra px-1.5 text-[0.7rem] font-bold text-extra-fg">
+                          {S.extra.pill(formatRupees(r.extra))}
+                        </span>
                       )}
                     </th>
                     <td className="px-1 py-2 text-right">{r?.days ?? '—'}</td>

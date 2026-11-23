@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(82);
+select plan(90);
 
 -- ------------------------------------------------------------------ fixtures
 insert into auth.users (id, email) values
@@ -355,6 +355,43 @@ select throws_ok(format($$update public.statements set status = 'superseded' whe
   'P0001', 'This statement is final and can''t be changed.', 'v2.2.8: nobody can set "Superseded" by hand');
 select throws_ok(format($$update public.statements set section = 'X' where id = '%s'$$, current_setting('t.l0')),
   'P0001', 'This statement is final and can''t be changed.', 'v2.2.8: a superseded entry is final');
+
+-- ================================================================== v2.2.9 extra work outside the plan
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"b2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select set_config('t.x1', public.submit_statement(format($j${"road_code":"KK","week_ending":"2026-10-03","section":"T22-X",
+  "plan_id":%s,"lines":[{"labourer_id":"12000000-0000-0000-0000-000000000001","days":{"mon":true},"deduction":900,
+    "extras":[{"name":"Culvert cleaning","description":"Cleared culvert at Ch 3+200","amount":500,"qty":1},
+              {"name":"Night watch","description":"Guarded material, Friday night","amount":300}]}]}$j$,
+  current_setting('t.p4'))::jsonb)::text, true);
+select is((select net from public.statement_lines where statement_id = current_setting('t.x1')::uuid), 800 + 500 + 300 - 900,
+  'v2.2.9: extra work is added to the labourer''s pay (and can cover a deduction)');
+select ok((select total_extra = 800 and total_net = 700 from public.statements where id = current_setting('t.x1')::uuid),
+  'v2.2.9: the entry total includes extras (total_extra kept separately)');
+select is((select jsonb_array_length(jsonb_path_query_array(breakdown, '$[*] ? (@.kind == "extra")'))
+           from public.statement_lines where statement_id = current_setting('t.x1')::uuid), 2,
+  'v2.2.9: each extra item is its own line in the breakdown');
+select throws_ok($j$select public.submit_statement('{"road_code":"KK","week_ending":"2026-10-03","section":"T22-X2",
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true},
+    "extras":[{"name":"Culvert","description":" ","amount":500}]}]}')$j$,
+  'P0001', 'T22 Lab Two: extra work "Culvert" needs a short description (up to 200 letters).', 'v2.2.9: description is required');
+select throws_ok($j$select public.submit_statement('{"road_code":"KK","week_ending":"2026-10-03","section":"T22-X2",
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true},
+    "extras":[{"name":"Culvert","description":"x","amount":0}]}]}')$j$,
+  'P0001', 'T22 Lab Two: extra work "Culvert": enter an amount between ₹1 and ₹1,00,000.', 'v2.2.9: amount is required (more than ₹0)');
+select throws_ok($j$select public.submit_statement('{"road_code":"KK","week_ending":"2026-10-03","section":"T22-X2",
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true},
+    "extras":[{"name":" ","description":"x","amount":5}]}]}')$j$,
+  'P0001', 'T22 Lab Two: each extra work needs a name (up to 60 letters).', 'v2.2.9: name is required');
+select is(public.update_statement(current_setting('t.x1')::uuid, 1, format($j${"plan_id":%s,
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000001","days":{"mon":true},"deduction":900,
+    "extras":[{"name":"Culvert cleaning","description":"Cleared culvert at Ch 3+200","amount":600,"qty":1},
+              {"name":"Night watch","description":"Guarded material, Friday night","amount":300}]}]}$j$,
+  current_setting('t.p4'))::jsonb), 2, 'v2.2.9: extras can be edited while pending');
+select ok((select changes @> '[{"what":"T22 Lab One – extra"}]'::jsonb from public.statement_edits
+           where statement_id = current_setting('t.x1')::uuid),
+  'v2.2.9: the edit history shows extra work changes');
+reset role;
 
 select * from finish();
 rollback;

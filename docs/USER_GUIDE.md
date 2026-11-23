@@ -65,7 +65,9 @@ Tap the big **+ New entry** button.
     (the card shows **Own plan**);
   - set the days for each kind of work in the plan (for example **Grass cutting days**) with − / +
     (cannot be more than days worked);
-  - type any **deduction (advance)** in rupees.
+  - type any **deduction (advance)** in rupees;
+  - **+ Add extra work** for work that is not in the wage plan: what was done, a short description, the amount
+    in rupees, and the quantity / days if useful. It is added to their pay and shown to the DGM in yellow.
 - Their **Net** pay shows at the bottom of each card. The running total is at the bottom of the screen.
 - Removed someone by mistake? Tap **Undo**.
 - Tap **Next**.
@@ -116,6 +118,9 @@ Every entry has a number (#12) shown on the list and on the statement.
    deduction and total). Opening another labourer closes the previous one.
 3. Tap **Approve** (you can add a note) or **Reject** (you must give a reason – tap a
    quick reason or type your own).
+
+**Extra work** (outside the wage plan) is shown in yellow: the entry says **Contains extra work · ₹amount**, the
+labourer's card has a blinking **EXTRA ₹amount** badge, and the open card lists each item with its description.
 
 **Reject one labourer** (the rest are fine): open their card → **Reject labourer** → give a reason → **OK**. The
 card turns red; **Undo rejection** puts it back. Then tap **Approve (1 rejected)**: you see the entry total, the

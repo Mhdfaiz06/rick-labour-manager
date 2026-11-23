@@ -515,6 +515,26 @@ export const S = {
     doneBodyDesktop: 'You can watch this tour again any time from Tutorial in the menu on the left.',
   },
 
+  extra: {
+    badge: 'EXTRA',
+    add: 'Add extra work',
+    item: (n: number) => `Extra work ${n}`,
+    itemLegend: (who: string, n: number) => `${who}: extra work ${n}`,
+    remove: (name: string) => `Remove ${name}`,
+    name: 'Work done',
+    namePlaceholder: 'e.g. Culvert cleaning',
+    description: 'Short description',
+    descriptionPlaceholder: 'Where / what, e.g. Ch 3+200, blocked culvert',
+    amount: 'Amount (₹)',
+    qty: 'Quantity / days',
+    optional: 'Optional',
+    total: 'Extra work',
+    flag: (amount: string) => `Contains extra work · ${amount}`,
+    pill: (amount: string) => `EXTRA ${amount}`,
+    section: 'Extra work (outside the wage plan)',
+    qtyShort: (q: number) => `qty ${q}`,
+  },
+
   plans: {
     title: 'Wage plans',
     intro:

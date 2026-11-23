@@ -1,7 +1,7 @@
 // The weekly-entry draft lives on the phone (localStorage), one per user.
 // It is saved on every change and removed after a successful send.
 import { readJson, writeJson } from '../../lib/storage'
-import { emptyDays, type Days, type Work } from '../../lib/wages'
+import { emptyDays, type Days, type Extra, type Work } from '../../lib/wages'
 
 export interface DraftLine {
   labourer_id: string
@@ -10,6 +10,8 @@ export interface DraftLine {
   /** null = same plan as the entry. */
   planId: number | null
   work: Work
+  /** Extra work outside the wage plan (v2.2.9). */
+  extras: Extra[]
   deduction: number
   /** The DGM's reason, when this labourer was rejected in the entry being revised (shown, not sent). */
   rejectReason?: string | null
@@ -50,7 +52,7 @@ export function newDraft(road = '', week = ''): Draft {
 }
 
 export function newLine(labourerId: string, name: string): DraftLine {
-  return { labourer_id: labourerId, name, days: emptyDays(), planId: null, work: {}, deduction: 0 }
+  return { labourer_id: labourerId, name, days: emptyDays(), planId: null, work: {}, extras: [], deduction: 0 }
 }
 
 interface DraftV1 {
@@ -68,7 +70,8 @@ interface DraftV1 {
 export function upgradeDraft(x: unknown): Draft | null {
   const d = x as Draft | DraftV1
   if (!d || typeof d.road !== 'string' || !Array.isArray(d.lines)) return null
-  if (d.v === 2) return d
+  // Drafts saved before extra work (v2.2.9) have no extras.
+  if (d.v === 2) return { ...d, lines: d.lines.map((l) => ({ ...l, extras: l.extras ?? [] })) }
   if (d.v !== 1) return null
   return {
     ...d,
@@ -80,6 +83,7 @@ export function upgradeDraft(x: unknown): Draft | null {
       days: l.days,
       planId: null,
       work: (l.grass_days ? { GC: l.grass_days } : {}) as Work,
+      extras: [],
       deduction: l.deduction,
     })),
   }

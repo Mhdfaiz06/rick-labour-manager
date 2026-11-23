@@ -13,6 +13,7 @@ import { formatRupees, parseRupees } from '../../lib/money'
 import { dayName, weekDates } from '../../lib/dates'
 import { S } from '../../lib/strings'
 import type { DraftLine } from './draft'
+import { ExtraWorkEditor } from './ExtraWorkEditor'
 
 interface Props {
   index: number
@@ -143,6 +144,13 @@ function LabourerCardInner({ index, line, week, plans, entryPlan, plan, onChange
           }}
         />
       </div>
+
+      <ExtraWorkEditor
+        id={id}
+        labourer={line.name}
+        extras={line.extras}
+        onChange={(fn) => onChange(index, (l) => ({ ...l, extras: fn(l.extras) }))}
+      />
 
       {(problems.length > 0 || !plan) && (
         <ul className="mt-3 flex flex-col gap-1" role="alert">

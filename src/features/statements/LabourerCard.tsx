@@ -39,6 +39,7 @@ export function LabourerCard({
   const dates = weekDates(week)
   const plan = asSnapshot(l.plan_snapshot)
   const items = asBreakdown(l.breakdown)
+  const extras = items.filter((b) => b.kind === 'extra')
   const panelId = `lab-${l.id}`
   const bdId = `bd-${l.id}`
   return (
@@ -55,6 +56,11 @@ export function LabourerCard({
             <span className="font-semibold">{l.labourer_name}</span>
             <span className={cn('tabular font-bold', rejection && 'text-danger line-through')}>{formatRupees(l.net)}</span>
           </div>
+          {l.extra > 0 && (
+            <span className="extra-pulse mt-1 inline-flex items-center rounded-full bg-extra px-2.5 py-0.5 text-xs font-bold text-extra-fg">
+              {S.extra.pill(formatRupees(l.extra))}
+            </span>
+          )}
           {rejection && (
             <p className="mt-0.5 text-sm font-semibold break-words text-danger">
               <UserX className="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />
@@ -97,6 +103,27 @@ export function LabourerCard({
 
       <Collapse open={open} id={panelId}>
         <div className="flex flex-col gap-3 px-4 pb-4">
+          {extras.length > 0 && (
+            <section aria-label={S.extra.section} className="rounded-lg border-2 border-extra bg-extra-soft p-3 text-sm">
+              <h3 className="font-semibold">{S.extra.section}</h3>
+              <ul className="mt-2 flex flex-col gap-2">
+                {extras.map((x, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="rounded bg-extra px-1.5 py-0.5 text-[0.7rem] font-bold text-extra-fg">{S.extra.badge}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold break-words">{x.name}</p>
+                      <p className="break-words text-muted">
+                        {x.description}
+                        {x.qty !== null && x.qty !== undefined && ` · ${S.extra.qtyShort(x.qty)}`}
+                      </p>
+                    </div>
+                    <span className="tabular font-bold">{formatRupees(x.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <div className="rounded-lg bg-surface-2 p-3 text-sm">
             <p className="flex flex-wrap items-center gap-2">
               <span className="text-muted">{S.entry.planUsed}:</span>
@@ -140,12 +167,19 @@ export function LabourerCard({
               <table className="tabular w-full text-sm">
                 <tbody>
                   {items.map((b, i) => (
-                    <tr key={i} className="border-t border-border">
+                    <tr key={i} className={cn('border-t border-border', b.kind === 'extra' && 'bg-extra-soft')}>
                       <th scope="row" className="px-3 py-1.5 text-left font-normal">
+                        {b.kind === 'extra' && (
+                          <span className="mr-1 rounded bg-extra px-1 text-[0.65rem] font-bold text-extra-fg">{S.extra.badge}</span>
+                        )}
                         {b.name} {b.code && <span className="text-muted">({b.code})</span>}
                       </th>
                       <td className="px-2 py-1.5 text-right text-muted whitespace-nowrap">
-                        {b.qty ?? '–'} × {formatRupees(b.rate ?? 0)}
+                        {b.kind === 'extra'
+                          ? b.qty !== null && b.qty !== undefined
+                            ? S.extra.qtyShort(b.qty)
+                            : ''
+                          : `${b.qty ?? '–'} × ${formatRupees(b.rate ?? 0)}`}
                       </td>
                       <td className="px-3 py-1.5 text-right whitespace-nowrap">{formatRupees(b.amount)}</td>
                     </tr>

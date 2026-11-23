@@ -41,7 +41,7 @@ const themes = {
 
 describe.each(Object.entries(themes))('%s theme', (_name, { tokens: t, badgeAlpha }) => {
   it('parsed all tokens', () => {
-    expect(Object.keys(t)).toHaveLength(12)
+    expect(Object.keys(t)).toHaveLength(15)
   })
 
   const pairs: [string, string][] = [
@@ -58,6 +58,9 @@ describe.each(Object.entries(themes))('%s theme', (_name, { tokens: t, badgeAlph
     ['warning', 'surface'],
     ['danger', 'surface'],
     ['danger', 'bg'],
+    ['extra-fg', 'extra'],
+    ['text', 'extra-soft'],
+    ['text-muted', 'extra-soft'],
   ]
   it.each(pairs)('%s on %s ≥ 4.5:1', (fg, bg) => {
     expect(ratio(rgb(t[fg]), rgb(t[bg]))).toBeGreaterThanOrEqual(4.5)

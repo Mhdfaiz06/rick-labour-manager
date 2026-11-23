@@ -302,3 +302,10 @@ rate snapshot unchanged after new rate.
   counts pending + approved. `labourer_last_seen` ignores rejected and superseded entries.
 - Slot rule: unique index `statements_one_per_week` now covers pending + approved; trigger `statements_key_free`
   keeps a labour-rejected entry's slot for its own revisions (`in_revision_chain`).
+
+## v2.2.9 – Extra work (migration 0015)
+- `statement_lines.extras` [{name 1–60, description 1–200, qty? 0–999, amount ₹1–₹1,00,000}] (max 10) and
+  `statement_lines.extra` (their sum); `statements.total_extra`.
+- `line_compute(snapshot, days, work, extras, deduction, name)`: gross = basic + work + extra; each extra item is a
+  separate `kind: 'extra'` line in `breakdown`. Sending and editing (`put_statement_lines`) pass `extras` through;
+  the edit history lists extra changes.

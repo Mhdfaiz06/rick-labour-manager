@@ -1,7 +1,7 @@
 // Live wage PREVIEW. Mirrors the database function line_compute() exactly;
 // the database recomputes everything on submit and is the source of truth.
 //
-// Pay = basic rate × days present + Σ (work rate × work days) − deduction.
+// Pay = basic rate × days present + Σ (work rate × work days) + extra work − deduction.
 // Each work type's days can't be more than the days present.
 import type { PlanSnapshot } from './plans'
 
@@ -13,26 +13,34 @@ export type Work = Record<string, number>
 
 export const MAX_LABOURERS = 10
 
+/** Extra work outside the wage plan: name, description and amount required; quantity optional. */
+export interface Extra {
+  name: string
+  description: string
+  qty: number | null
+  amount: number
+}
+
+export const MAX_EXTRAS = 10
+
 export interface LineInput {
   days: Days
   work: Work
+  extras?: Extra[]
   deduction: number
 }
 
-export interface BreakdownItem {
-  kind: 'basic' | 'work'
-  code: string
-  name: string
-  qty: number
-  rate: number
-  amount: number
-}
+export type BreakdownItem =
+  | { kind: 'basic' | 'work'; code: string; name: string; qty: number; rate: number; amount: number }
+  | { kind: 'extra'; name: string; description: string; qty: number | null; amount: number }
 
 export interface LineResult {
   days: number
   basic: number
-  /** Everything above the basic wage (all work types). */
+  /** Everything above the basic wage from the plan (all work types). */
   allowance: number
+  /** Extra work outside the plan. */
+  extra: number
   gross: number
   net: number
   breakdown: BreakdownItem[]
@@ -43,6 +51,7 @@ export interface Totals {
   days: number
   basic: number
   allowance: number
+  extra: number
   deduction: number
   net: number
 }
@@ -85,17 +94,23 @@ export function computeLine(line: LineInput, plan: PlanSnapshot): LineResult {
       }
     }
   }
-  const gross = basic + allowance
-  return { days, basic, allowance, gross, net: gross - line.deduction, breakdown }
+  let extra = 0
+  for (const e of line.extras ?? []) {
+    extra += e.amount
+    breakdown.push({ kind: 'extra', name: e.name.trim(), description: e.description.trim(), qty: e.qty, amount: e.amount })
+  }
+  const gross = basic + allowance + extra
+  return { days, basic, allowance, extra, gross, net: gross - line.deduction, breakdown }
 }
 
 export function computeTotals(lines: { line: LineInput; plan: PlanSnapshot }[]): Totals {
-  const t: Totals = { labourers: lines.length, days: 0, basic: 0, allowance: 0, deduction: 0, net: 0 }
+  const t: Totals = { labourers: lines.length, days: 0, basic: 0, allowance: 0, extra: 0, deduction: 0, net: 0 }
   for (const { line, plan } of lines) {
     const r = computeLine(line, plan)
     t.days += r.days
     t.basic += r.basic
     t.allowance += r.allowance
+    t.extra += r.extra
     t.deduction += line.deduction
     t.net += r.net
   }
@@ -115,6 +130,18 @@ export function lineProblems(name: string, line: LineInput, plan: PlanSnapshot):
     } else if (qty > r.days) {
       out.push(`${name}: ${c.name.toLowerCase()} days (${qty}) can't be more than attendance days (${r.days}).`)
     }
+  }
+  const extras = line.extras ?? []
+  if (extras.length > MAX_EXTRAS) out.push(`${name}: at most ${MAX_EXTRAS} extra work items.`)
+  for (const e of extras) {
+    const n = e.name.trim()
+    if (n.length < 1 || n.length > 60) out.push(`${name}: each extra work needs a name (up to 60 letters).`)
+    else if (e.description.trim().length < 1 || e.description.trim().length > 200)
+      out.push(`${name}: extra work "${n}" needs a short description (up to 200 letters).`)
+    else if (!Number.isInteger(e.amount) || e.amount < 1 || e.amount > 100000)
+      out.push(`${name}: extra work "${n}": enter an amount between ₹1 and ₹1,00,000.`)
+    else if (e.qty !== null && (e.qty < 0 || e.qty > 999))
+      out.push(`${name}: extra work "${n}": quantity must be between 0 and 999.`)
   }
   if (!Number.isInteger(line.deduction) || line.deduction < 0) {
     out.push(`${name}: deduction must be a whole number of rupees.`)

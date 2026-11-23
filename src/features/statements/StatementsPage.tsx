@@ -169,6 +169,9 @@ export default function StatementsPage() {
                         <span className="font-semibold">
                           {S.home.weekEnding(formatShort(s.week_ending))}{' '}
                           <span className="text-xs font-normal text-muted">#{s.entry_no}</span>
+                          {s.total_extra > 0 && (
+                            <span className="ml-1 rounded bg-extra px-1.5 text-[0.7rem] font-bold text-extra-fg">{S.extra.badge}</span>
+                          )}
                         </span>
                         <StatusBadge status={s.status} />
                       </div>

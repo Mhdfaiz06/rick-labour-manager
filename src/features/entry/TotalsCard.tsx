@@ -18,6 +18,7 @@ export function TotalsCard({ totals, title = S.entry.summary }: { totals: Totals
         {row(S.entry.totalDays, formatNumber(totals.days))}
         {row(S.entry.basic, formatRupees(totals.basic))}
         {row(S.entry.allowance, formatRupees(totals.allowance))}
+        {totals.extra > 0 && row(S.extra.total, formatRupees(totals.extra))}
         {row(S.entry.deductions, `− ${formatRupees(totals.deduction)}`)}
         {row(S.entry.netPayable, formatRupees(totals.net), true)}
       </dl>

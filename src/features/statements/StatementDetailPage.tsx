@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Archive, Check, FileSearch, History, Pencil, Printer, UserX, X } from 'lucide-react'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import type { StatementLine } from '../../lib/database.types'
+import { formatRupees } from '../../lib/money'
 import { RejectLabourerDialog } from './RejectLabourerDialog'
 import { Banner } from '../../components/ui/Banner'
 import { Page } from '../../components/layout/Page'
@@ -91,6 +92,7 @@ export default function StatementDetailPage() {
     days: s.total_days,
     basic: s.total_basic,
     allowance: s.total_allowance,
+    extra: s.total_extra,
     deduction: s.total_deduction,
     net: s.total_net,
   }
@@ -107,6 +109,11 @@ export default function StatementDetailPage() {
               </h2>
               <StatusBadge status={s.status} />
             </div>
+            {s.total_extra > 0 && (
+              <p className="mb-2 inline-flex items-center rounded-full bg-extra px-3 py-1 text-sm font-bold text-extra-fg">
+                {S.extra.flag(formatRupees(s.total_extra))}
+              </p>
+            )}
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted">{S.statements.road}</dt>
               <dd className="font-medium">{roadName(roads.all, s.road_code)}</dd>

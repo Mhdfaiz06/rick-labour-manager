@@ -11,7 +11,7 @@ import { formatRupees } from '../../lib/money'
 import { DAY_KEYS } from '../../lib/wages'
 import { S } from '../../lib/strings'
 import { listRoads, roadName } from '../common/api'
-import { asSnapshot, planSpec, workSummary } from '../../lib/plans'
+import { asBreakdown, asSnapshot, planSpec, workSummary } from '../../lib/plans'
 import { getStatement } from './api'
 
 /** Clean A4 statement for printing / Save as PDF. Always light, no navigation. */
@@ -96,12 +96,13 @@ export default function PrintPage() {
               <th className={th}>{S.statements.workShort}</th>
               <th className={th}>{S.statements.basicShort}</th>
               <th className={th}>{S.statements.allowanceShort}</th>
+              <th className={th}>{S.extra.total}</th>
               <th className={th}>{S.statements.deductionShort}</th>
               <th className={th}>{S.statements.netShort}</th>
             </tr>
           </thead>
           <tbody>
-            {lines.map((l) => (
+            {lines.map((l) => [
               <tr key={l.id} className="break-inside-avoid">
                 <td className={`${td} text-center`}>{l.position}</td>
                 <td className={td}>
@@ -116,16 +117,30 @@ export default function PrintPage() {
                 <td className={td}>{workSummary(l.breakdown)}</td>
                 <td className={`${td} text-right`}>{formatRupees(l.basic)}</td>
                 <td className={`${td} text-right`}>{formatRupees(l.allowance)}</td>
+                <td className={`${td} text-right`}>{l.extra ? formatRupees(l.extra) : '–'}</td>
                 <td className={`${td} text-right`}>{formatRupees(l.deduction)}</td>
                 <td className={`${td} text-right font-semibold`}>{formatRupees(l.net)}</td>
-              </tr>
-            ))}
+              </tr>,
+              // Extra work items as their own clearly labelled lines (already included in Extra and Net above).
+              ...asBreakdown(l.breakdown)
+                .filter((b) => b.kind === 'extra')
+                .map((b, i) => (
+                  <tr key={`${l.id}-x${i}`} className="break-inside-avoid">
+                    <td className={td} />
+                    <td className={`${td} text-[8.5pt]`} colSpan={14}>
+                      <b>{S.extra.badge}</b> – {l.labourer_name}: <b>{b.name}</b> – {b.description}
+                      {b.qty !== null && b.qty !== undefined ? ` (${S.extra.qtyShort(b.qty)})` : ''}: {formatRupees(b.amount)}
+                    </td>
+                  </tr>
+                )),
+            ])}
             <tr className="bg-[#eee] font-bold">
               <td className={td} colSpan={8}>{S.statements.total} ({s.labourer_count} {S.statements.labourers.toLowerCase()})</td>
               <td className={`${td} text-right`}>{s.total_days}</td>
               <td className={td} />
               <td className={`${td} text-right`}>{formatRupees(s.total_basic)}</td>
               <td className={`${td} text-right`}>{formatRupees(s.total_allowance)}</td>
+              <td className={`${td} text-right`}>{formatRupees(s.total_extra)}</td>
               <td className={`${td} text-right`}>{formatRupees(s.total_deduction)}</td>
               <td className={`${td} text-right`}>{formatRupees(s.total_net)}</td>
             </tr>

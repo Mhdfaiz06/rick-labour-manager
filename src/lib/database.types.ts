@@ -291,6 +291,8 @@ export type Database = {
       }
       statement_lines: {
         Row: {
+          extra: number
+          extras: Json
           reject_reason: string | null
           rejected: boolean
           breakdown: Json
@@ -318,6 +320,8 @@ export type Database = {
           wed: boolean
         }
         Insert: {
+          extra?: number
+          extras?: Json
           reject_reason?: string | null
           rejected?: boolean
           breakdown?: Json
@@ -345,6 +349,8 @@ export type Database = {
           wed?: boolean
         }
         Update: {
+          extra?: number
+          extras?: Json
           reject_reason?: string | null
           rejected?: boolean
           breakdown?: Json
@@ -390,6 +396,7 @@ export type Database = {
       }
       statements: {
         Row: {
+          total_extra: number
           edit_count: number
           updated_at: string | null
           version: number
@@ -420,6 +427,7 @@ export type Database = {
           week_ending: string
         }
         Insert: {
+          total_extra?: number
           edit_count?: number
           updated_at?: string | null
           version?: number
@@ -450,6 +458,7 @@ export type Database = {
           week_ending: string
         }
         Update: {
+          total_extra?: number
           edit_count?: number
           updated_at?: string | null
           version?: number

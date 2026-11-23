@@ -39,7 +39,7 @@ describe('wage maths (mirrors the database)', () => {
   it('several work types in one plan', () => {
     const r = computeLine({ days: { ...mon, tue: true, wed: true }, work: { GC: 2, WD: 1 }, deduction: 100 }, plan2)
     expect(r.net).toBe(3 * 900 + 2 * 350 + 400 - 100)
-    expect(r.breakdown.map((b) => b.code)).toEqual(['BW', 'GC', 'WD'])
+    expect(r.breakdown.map((b) => ('code' in b ? b.code : b.name))).toEqual(['BW', 'GC', 'WD'])
   })
 
   it('work codes not in the plan are ignored (and dropped when sending)', () => {
@@ -53,7 +53,7 @@ describe('wage maths (mirrors the database)', () => {
       { line: { days: allDays(), work: { GC: 2 }, deduction: 500 }, plan },
       { line: { days: { ...mon, tue: true }, work: { WD: 1 }, deduction: 0 }, plan: plan2 },
     ])
-    expect(t).toEqual({ labourers: 2, days: 8, basic: 5100 + 1800, allowance: 300 + 400, deduction: 500, net: 4900 + 2200 })
+    expect(t).toEqual({ labourers: 2, days: 8, basic: 5100 + 1800, allowance: 300 + 400, extra: 0, deduction: 500, net: 4900 + 2200 })
   })
 
   it('flags work days above attendance', () => {
@@ -72,6 +72,32 @@ describe('wage maths (mirrors the database)', () => {
 
   it('valid line has no problems', () => {
     expect(lineProblems('Ravi', { days: allDays(), work: { GC: 6 }, deduction: 6000 }, plan)).toEqual([])
+  })
+})
+
+describe('extra work outside the plan', () => {
+  const extras = [
+    { name: 'Culvert cleaning', description: 'Ch 3+200', qty: 1, amount: 500 },
+    { name: 'Night watch', description: 'Friday', qty: null, amount: 300 },
+  ]
+  it('is added to pay and listed as separate breakdown lines', () => {
+    const r = computeLine({ days: mon, work: {}, extras, deduction: 900 }, plan)
+    expect(r).toMatchObject({ basic: 850, allowance: 0, extra: 800, gross: 1650, net: 750 })
+    expect(r.breakdown.filter((b) => b.kind === 'extra').map((b) => b.name)).toEqual(['Culvert cleaning', 'Night watch'])
+  })
+  it('counts in the totals', () => {
+    const t = computeTotals([{ line: { days: mon, work: {}, extras, deduction: 0 }, plan }])
+    expect(t.extra).toBe(800)
+    expect(t.net).toBe(1650)
+  })
+  it('needs name, description and an amount', () => {
+    const p = (e: Partial<(typeof extras)[number]>) =>
+      lineProblems('Ravi', { days: mon, work: {}, extras: [{ ...extras[0], ...e }], deduction: 0 }, plan)
+    expect(p({})).toEqual([])
+    expect(p({ name: ' ' })[0]).toMatch(/needs a name/)
+    expect(p({ description: '' })[0]).toMatch(/needs a short description/)
+    expect(p({ amount: 0 })[0]).toMatch(/enter an amount/)
+    expect(p({ qty: -1 })[0]).toMatch(/quantity must be/)
   })
 })
 

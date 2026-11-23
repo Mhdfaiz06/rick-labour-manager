@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import { cleanWork, DAY_KEYS, emptyDays, type Days, type Work } from '../../lib/wages'
+import { cleanWork, DAY_KEYS, emptyDays, type Days, type Extra, type Work } from '../../lib/wages'
 import type { WagePlan } from '../../lib/plans'
 import type { Json } from '../../lib/database.types'
 import type { Draft, DraftLine } from './draft'
@@ -22,6 +22,7 @@ export function buildPayload(d: Draft, plans: WagePlan[]) {
         days: l.days,
         plan_id: l.planId !== null && l.planId !== entry?.id ? l.planId : null,
         work: plan ? cleanWork(l.work, plan) : l.work,
+        extras: l.extras.map((e) => ({ name: e.name.trim(), description: e.description.trim(), qty: e.qty, amount: e.amount })),
         deduction: l.deduction,
       }
     }),
@@ -45,6 +46,7 @@ type LineRow = {
   work: Json
   rejected: boolean
   reject_reason: string | null
+  extras: Json
 } & Days
 
 function toDraftLine(r: LineRow, keepAmounts: boolean): DraftLine {
@@ -56,12 +58,13 @@ function toDraftLine(r: LineRow, keepAmounts: boolean): DraftLine {
     planId: keepAmounts && r.plan_overridden ? r.plan_id : null,
     work: keepAmounts && r.work && typeof r.work === 'object' && !Array.isArray(r.work) ? (r.work as Work) : {},
     deduction: keepAmounts ? r.deduction : 0,
+    extras: keepAmounts && Array.isArray(r.extras) ? (r.extras as unknown as Extra[]) : [],
     rejectReason: keepAmounts && r.rejected ? r.reject_reason : null,
   }
 }
 
 const LINE_COLS =
-  'labourer_id, labourer_name, mon, tue, wed, thu, fri, sat, deduction, plan_id, plan_overridden, work, rejected, reject_reason, position'
+  'labourer_id, labourer_name, mon, tue, wed, thu, fri, sat, deduction, plan_id, plan_overridden, work, extras, rejected, reject_reason, position'
 
 /**
  * Labourers from my most recent statement on this road — same section if there is one,

@@ -2,6 +2,17 @@
 
 One entry per version. Newest first.
 
+## 2.2.9 – 2026-11-23
+- **Extra work outside the wage plan**: on each labourer card "+ Add extra work" – what was done, a short
+  description and the amount (₹) are required; quantity / days optional. Several per labourer (up to 10). Added to
+  the labourer's and the entry's total by the database and stored with the entry.
+- DGM view: the entry shows a yellow "Contains extra work · ₹amount" flag; a labourer card with extra work shows a
+  yellow **EXTRA ₹amount** badge with a gentle pulse (static when motion is reduced); the open card lists each item
+  in a yellow section marked EXTRA, and the wage breakdown shows them as separate lines.
+- Print and CSV list extra work as separate, clearly labelled lines (CSV: "Line type" = EXTRA work; money stays on
+  the Wages line so nothing is counted twice) plus "Extra work" totals.
+- Yellow colours added to the theme and checked for contrast in light and dark mode.
+
 ## 2.2.8 – 2026-11-23
 - The DGM can **reject individual labourers**: open a labourer card → Reject labourer → reason (required). The card
   turns red with the reason and can be un-rejected before approving. Rejecting the last remaining labourer asks

@@ -20,6 +20,9 @@
   --warning: #8f5d00; /* UI_DESIGN #9A6400 darkened for AA badges */
   --danger: #b42318;
   --focus: #2f7ed8;
+  --extra: #ffd23f; /* extra work (outside the wage plan): yellow badge */
+  --extra-fg: #2b2100;
+  --extra-soft: #fff5c7;
   --badge-alpha: 12%;
   --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
   color-scheme: light;
@@ -38,6 +41,9 @@
   --warning: #f2b84b;
   --danger: #ff7b72;
   --focus: #7db7ff;
+  --extra: #ffd23f;
+  --extra-fg: #1f1800;
+  --extra-soft: #332b05;
   --badge-alpha: 18%;
   --shadow: 0 1px 2px rgb(0 0 0 / 40%);
   color-scheme: dark;
@@ -56,6 +62,9 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-focus: var(--focus);
+  --color-extra: var(--extra);
+  --color-extra-fg: var(--extra-fg);
+  --color-extra-soft: var(--extra-soft);
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   --radius-card: 12px;
   --radius-ctl: 10px;
@@ -152,5 +161,25 @@ body {
   }
   .no-print {
     display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- extra work badge
+   A gentle glow that repeats, to catch the DGM's eye. Static when motion is reduced. */
+@keyframes extra-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--extra) 75%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--extra) 0%, transparent);
+  }
+}
+.extra-pulse {
+  animation: extra-pulse 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .extra-pulse {
+    animation: none;
   }
 }

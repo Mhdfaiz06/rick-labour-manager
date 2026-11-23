@@ -99,6 +99,14 @@ describe('old drafts', () => {
     const d = upgradeDraft(v1)
     expect(d?.v).toBe(2)
     expect(d?.planId).toBeNull()
-    expect(d?.lines[0]).toEqual({ labourer_id: 'a', name: 'Ravi', days: allDays(), planId: null, work: { GC: 2 }, deduction: 5 })
+    expect(d?.lines[0]).toEqual({
+      labourer_id: 'a',
+      name: 'Ravi',
+      days: allDays(),
+      planId: null,
+      work: { GC: 2 },
+      extras: [],
+      deduction: 5,
+    })
   })
 })
