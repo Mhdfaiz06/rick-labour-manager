@@ -73,6 +73,9 @@ export function MoreSheet({ open, onClose, isAdmin, isDeveloper, onSignOut }: Pr
         <LogOut className="size-5" aria-hidden="true" />
         {S.nav.signOut}
       </button>
+      <p className="mt-2 text-center text-xs text-muted">
+        {S.settings.version} {__APP_VERSION__}
+      </p>
     </Modal>
   )
 }
