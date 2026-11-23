@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(31);
+select plan(46);
 
 -- ------------------------------------------------------------------ fixtures
 insert into auth.users (id, email) values
@@ -156,6 +156,43 @@ select throws_ok(format($j$select public.submit_statement('{"road_code":"KK","we
   "plan_id":%s,"lines":[{"labourer_id":"12000000-0000-0000-0000-000000000003","days":{"mon":true},"work":{"WD":1}}]}')$j$,
   current_setting('t.p2')),
   'P0001', 'T22 Lab Three: "WD" is not part of the wage plan T22 Two.', 'v2.2.2: work types must be in the plan');
+
+-- ================================================================== v2.2.3 DGM edits wage plans
+select throws_ok(format($$select public.update_wage_plan(%s, '{"name":"Hacked"}')$$, current_setting('t.p1')),
+  'P0001', 'Only the DGM can change wage plans.', 'v2.2.3: supervisor cannot edit a plan');
+select throws_ok(format($$select public.delete_wage_plan(%s)$$, current_setting('t.p3')),
+  'P0001', 'Only the DGM can change wage plans.', 'v2.2.3: supervisor cannot delete a plan');
+select set_config('request.jwt.claims', '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select set_config('t.v0', (select version::text from public.wage_plans where id = current_setting('t.p1')::bigint), true);
+select lives_ok(format($j$select public.update_wage_plan(%s, '{"name":"T22 Edited","components":[
+  {"kind":"basic","code":"BW","name":"Basic wage","rate":1200},
+  {"kind":"work","code":"GC","name":"Grass cutting","rate":300}]}')$j$, current_setting('t.p1')),
+  'v2.2.3: DGM edits name and rates (weeding removed)');
+select is((select version from public.wage_plans where id = current_setting('t.p1')::bigint),
+  current_setting('t.v0')::int + 1, 'v2.2.3: plan version goes up when rates change');
+select is((select net from public.statement_lines where statement_id = current_setting('t.e5')::uuid and position = 1),
+  3*900 + 2*300 + 1*400 - 100, 'v2.2.3: a pending entry keeps the rates it was sent with');
+select ok((select plan_snapshot ->> 'name' = 'BW:900; GC:300; WD:400' from public.statements where id = current_setting('t.e5')::uuid),
+  'v2.2.3: and keeps its plan copy (old name)');
+select ok((select details -> 'old' ->> 'rates' like '%₹900%' and details -> 'new' ->> 'rates' like '%₹1200%'
+             and details -> 'new' ->> 'name' = 'T22 Edited'
+           from public.audit_log where action = 'plan.updated' and entity_id = current_setting('t.p1')),
+  'v2.2.3: the change is logged with old and new values');
+select lives_ok(format($$select public.update_wage_plan(%s, '{"active":false}')$$, current_setting('t.p2')),
+  'v2.2.3: DGM deactivates a plan');
+select is((select version from public.wage_plans where id = current_setting('t.p2')::bigint), 1,
+  'v2.2.3: switching a plan off does not count as a rate change');
+select throws_ok(format($$select public.delete_wage_plan(%s)$$, current_setting('t.p1')),
+  'P0001', 'This plan is used by 1 entry, so it can''t be deleted. Deactivate it instead.',
+  'v2.2.3: a plan used by an entry cannot be deleted');
+select lives_ok(format($$select public.delete_wage_plan(%s)$$, current_setting('t.p3')), 'v2.2.3: an unused plan can be deleted');
+select ok(exists (select 1 from public.audit_log where action = 'plan.deleted' and entity_id = current_setting('t.p3')),
+  'v2.2.3: deletion is logged');
+select throws_ok(format($$select public.update_wage_plan(%s, '{"is_default":false}')$$, public.default_plan_id()),
+  'P0001', 'This is the default plan. Make another plan the default first.', 'v2.2.3: there is always a default plan');
+select lives_ok(format($$select public.update_wage_plan(%s, '{"is_default":true}')$$, current_setting('t.p1')),
+  'v2.2.3: another plan can be made the default');
+select is(public.default_plan_id(), current_setting('t.p1')::bigint, 'v2.2.3: only one default plan');
 reset role;
 
 select * from finish();

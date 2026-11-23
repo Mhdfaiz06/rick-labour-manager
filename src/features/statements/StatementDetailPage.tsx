@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Check, FileSearch, Pencil, Printer, X } from 'lucide-react'
+import { Check, FileSearch, History, Pencil, Printer, X } from 'lucide-react'
+import { Banner } from '../../components/ui/Banner'
 import { Page } from '../../components/layout/Page'
 import { Button } from '../../components/ui/Button'
 import { buttonClasses } from '../../components/ui/styles'
@@ -17,7 +18,8 @@ import { S } from '../../lib/strings'
 import { useRoads } from '../common/useRoads'
 import { roadName } from '../common/api'
 import { TotalsCard } from '../entry/TotalsCard'
-import { asSnapshot, planSpec } from '../../lib/plans'
+import { asSnapshot, planChangedSince, planSpec } from '../../lib/plans'
+import { listWagePlans } from '../common/api'
 import { getStatement } from './api'
 import { Timeline } from './Timeline'
 import { LinesTable } from './LinesTable'
@@ -30,6 +32,8 @@ export default function StatementDetailPage() {
   const roads = useRoads()
   const toast = useToast()
   const q = useAsync(() => getStatement(id), [id])
+  // The DGM reviews against the plan copies; say so when a plan was edited after sending.
+  const livePlans = useAsync(() => (isAdmin ? listWagePlans() : Promise.resolve([])), [isAdmin])
   const [review, setReview] = useState<'approved' | 'rejected' | null>(null)
 
   const title = S.statements.detailTitle
@@ -59,6 +63,9 @@ export default function StatementDetailPage() {
   const canReview = isAdmin && s.status === 'pending'
   const canResend = s.status === 'rejected' && s.submitted_by === profile.id && !resentAs
   const plan = asSnapshot(s.plan_snapshot)
+  const planChanged =
+    s.status === 'pending' &&
+    planChangedSince([plan, ...lines.map((l) => asSnapshot(l.plan_snapshot))], livePlans.data ?? [])
   const totals = {
     labourers: s.labourer_count,
     days: s.total_days,
@@ -109,6 +116,11 @@ export default function StatementDetailPage() {
               </p>
             )}
           </Card>
+          {planChanged && (
+            <Banner icon={History} tone="warning">
+              {S.plans.changedSince}
+            </Banner>
+          )}
           <LinesTable lines={lines} week={s.week_ending} />
         </div>
         <div className="flex flex-col gap-4">

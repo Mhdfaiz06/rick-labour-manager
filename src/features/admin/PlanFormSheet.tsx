@@ -10,7 +10,7 @@ import { autoName, basicOf, workOf, type PlanComponent, type WagePlan } from '..
 import { parseRupees } from '../../lib/money'
 import { friendlyError } from '../../lib/errors'
 import { S } from '../../lib/strings'
-import { createPlan, type PlanInput } from './api'
+import { createPlan, updatePlan, type PlanInput } from './api'
 
 interface WorkRow {
   code: string
@@ -62,7 +62,8 @@ export function PlanFormSheet({ plan, onClose, onSaved }: Props) {
     setBusy(true)
     setError(null)
     try {
-      await createPlan(input)
+      if (plan) await updatePlan(plan.id, input)
+      else await createPlan(input)
       onSaved()
     } catch (err) {
       setError(friendlyError(err))
@@ -76,6 +77,9 @@ export function PlanFormSheet({ plan, onClose, onSaved }: Props) {
   return (
     <Modal open onClose={onClose} title={plan ? S.plans.edit : S.plans.add} variant="sheet" locked={busy}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        {plan && (
+          <p className="rounded-lg bg-warning/[var(--badge-alpha)] px-3 py-2 text-sm text-warning">{S.plans.editNote}</p>
+        )}
         <Input
           id="p-name"
           label={S.plans.name}
@@ -139,7 +143,14 @@ export function PlanFormSheet({ plan, onClose, onSaved }: Props) {
 
         <div className="flex flex-col gap-1">
           <Switch checked={active || isDefault} disabled={isDefault} onChange={setActive} label={S.plans.active} showLabel />
-          <Switch checked={isDefault} onChange={setIsDefault} label={S.plans.makeDefault} showLabel />
+          <Switch
+            checked={isDefault}
+            disabled={!!plan?.is_default}
+            onChange={setIsDefault}
+            label={S.plans.makeDefault}
+            showLabel
+          />
+          {plan?.is_default && <p className="text-xs text-muted">{S.plans.defaultLocked}</p>}
         </div>
 
         {error && (

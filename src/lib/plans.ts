@@ -29,6 +29,8 @@ export interface WagePlan extends PlanSnapshot {
   updated_at: string
   /** DGM only: some entry uses this plan (then it can't be deleted). */
   used: boolean | null
+  /** DGM only: how many entries use it. */
+  used_count?: number | null
 }
 
 export const MAX_COMPONENTS = 12
@@ -99,4 +101,13 @@ export function workSummary(j: unknown): string {
     .filter((b) => b.kind === 'work')
     .map((b) => `${b.code} ${b.qty}`)
     .join(' · ')
+}
+
+/** True when any plan copied into an entry has been edited since (its version went up). */
+export function planChangedSince(copies: (PlanSnapshot | null)[], current: WagePlan[]): boolean {
+  return copies.some((c) => {
+    if (!c || c.id === null) return false
+    const now = current.find((p) => p.id === c.id)
+    return !!now && now.version > c.version
+  })
 }

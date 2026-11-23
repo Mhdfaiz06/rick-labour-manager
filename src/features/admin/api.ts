@@ -59,6 +59,18 @@ export async function createPlan(p: PlanInput): Promise<number> {
   return data
 }
 
+/** Edit a plan. Only entries sent after this keep the new rates; sent entries keep their copy. */
+export async function updatePlan(id: number, p: Partial<PlanInput>): Promise<void> {
+  const { error } = await supabase.rpc('update_wage_plan', { p_id: id, p: p as unknown as Json })
+  if (error) throw error
+}
+
+/** Delete a plan no entry uses (the database refuses otherwise). */
+export async function deletePlan(id: number): Promise<void> {
+  const { error } = await supabase.rpc('delete_wage_plan', { p_id: id })
+  if (error) throw error
+}
+
 // ------------------------------------------------------------------ roads
 export interface RoadInput {
   code: string

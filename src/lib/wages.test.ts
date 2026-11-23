@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allDays, cleanWork, computeLine, computeTotals, emptyDays, lineProblems } from './wages'
-import { autoName, planSpec, suggestCode, type PlanSnapshot } from './plans'
+import { autoName, planChangedSince, planSpec, suggestCode, type PlanSnapshot } from './plans'
 import { formatRupees, parseRupees } from './money'
 
 const plan: PlanSnapshot = {
@@ -103,5 +103,14 @@ describe('money', () => {
     expect(parseRupees('')).toBe(0)
     expect(parseRupees('12.5')).toBeNull()
     expect(parseRupees('-5')).toBeNull()
+  })
+})
+
+describe('plan changed since submission', () => {
+  const live = (version: number) => ({ ...plan2, id: 2, version, custom_name: null, auto_name: '', active: true, is_default: false, updated_at: '', used: true })
+  it('notices a newer version of a copied plan', () => {
+    expect(planChangedSince([plan, plan2], [live(4)])).toBe(true)
+    expect(planChangedSince([plan, plan2], [live(3)])).toBe(false)
+    expect(planChangedSince([null, { ...plan2, id: null }], [live(9)])).toBe(false)
   })
 })

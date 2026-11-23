@@ -24,7 +24,7 @@ type Details = Record<string, Json | undefined>
 function tone(action: string) {
   if (action.endsWith('approved') || action.endsWith('reactivated')) return 'accent' as const
   if (action.endsWith('rejected') || action.endsWith('deactivated')) return 'danger' as const
-  if (action.startsWith('rate.') || action.startsWith('road.')) return 'warning' as const
+  if (action.startsWith('rate.') || action.startsWith('road.') || action.startsWith('plan.')) return 'warning' as const
   return 'primary' as const
 }
 
@@ -58,6 +58,20 @@ function describe(e: AuditEntry, names: Record<string, string>, roads: Road[]): 
     const km = num('length_km')
     return [str('code'), str('name'), km !== null ? `${km} km` : ''].filter(Boolean).join(' · ')
   }
+  if (e.action.startsWith('plan.')) {
+    const obj = (k: string) => (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) ? (d[k] as Details) : {})
+    if (e.action === 'plan.updated') {
+      const o = obj('old')
+      const n = obj('new')
+      const show = (v: Json | undefined) => (typeof v === 'boolean' ? (v ? 'yes' : 'no') : v === null || v === undefined ? '–' : String(v))
+      const changes = Object.keys(n).map((k) => `${k}: ${show(o[k])} → ${show(n[k])}`)
+      return [str('name'), ...changes].filter(Boolean).join(' · ')
+    }
+    if (e.action === 'plan.deleted') return str('name')
+    return [str('name'), Array.isArray(d.components) ? (d.components as { code?: string; rate?: number }[]).map((c) => `${c.code}:${c.rate}`).join('; ') : '']
+      .filter(Boolean)
+      .join(' · ')
+  }
   if (e.action === 'rate.created') {
     return `From ${str('effective_from') ? formatDate(str('effective_from')) : '?'}: ${formatRupees(num('basic') ?? 0)}/day, ${formatRupees(num('grass') ?? 0)} grass allowance`
   }
@@ -71,6 +85,7 @@ const FILTERS = [
   { value: 'statement.rejected', label: S.admin.actions['statement.rejected'] },
   { value: 'statement.submitted', label: S.admin.actions['statement.submitted'] },
   { value: 'user.', label: 'Users (all)' },
+  { value: 'plan.', label: 'Wage plans (all)' },
   { value: 'rate.created', label: S.admin.actions['rate.created'] },
   { value: 'road.', label: 'Roads (all)' },
 ]

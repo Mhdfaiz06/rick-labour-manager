@@ -522,6 +522,9 @@ export type Database = {
       }
     }
     Functions: {
+      default_plan_id: { Args: never; Returns: number }
+      delete_wage_plan: { Args: { p_id: number }; Returns: undefined }
+      update_wage_plan: { Args: { p_id: number; p: Json }; Returns: undefined }
       create_wage_plan: { Args: { p: Json }; Returns: number }
       list_wage_plans: { Args: never; Returns: Json }
       add_road: {

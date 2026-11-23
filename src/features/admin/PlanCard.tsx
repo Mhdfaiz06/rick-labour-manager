@@ -5,7 +5,7 @@ import { S } from '../../lib/strings'
 import type { WagePlan } from '../../lib/plans'
 
 /** One wage plan: name, flags, description and every work type with its rate. */
-export function PlanCard({ plan, actions }: { plan: WagePlan; actions?: ReactNode }) {
+export function PlanCard({ plan, note, actions }: { plan: WagePlan; note?: string; actions?: ReactNode }) {
   return (
     <li className="rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow)]">
       <div className="flex flex-wrap items-center gap-2">
@@ -25,6 +25,7 @@ export function PlanCard({ plan, actions }: { plan: WagePlan; actions?: ReactNod
           </li>
         ))}
       </ul>
+      {note && <p className="mt-2 text-xs text-muted">{note}</p>}
       {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
     </li>
   )

@@ -2,6 +2,15 @@
 
 One entry per version. Newest first.
 
+## 2.2.3 – 2026-11-23
+- The DGM can **edit** wage plans (name, description, rates, active, default). Changes apply to entries sent
+  afterwards only; sent entries keep their copy of the rates.
+- Reviewing a pending entry whose plan was edited since it was sent shows "Plan changed since submission. This
+  entry uses the rates at submission time."
+- **Delete** a plan only if no entry uses it; otherwise **Deactivate** is offered. The default plan can't be
+  switched off or deleted until another plan is the default.
+- Plan changes are in the Activity log with who, when, and old → new values.
+
 ## 2.2.2 – 2026-11-23
 - **Wage plans** replace dated wage rates (More → Wage plans). The DGM can add several plans: optional name
   (auto name like "BW:850; GC:150"), description, basic wage and grass-cutting rate per day, Active, Default.

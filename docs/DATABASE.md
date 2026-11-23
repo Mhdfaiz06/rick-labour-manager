@@ -255,3 +255,13 @@ rate snapshot unchanged after new rate.
 - Migration: the latest wage rate became the Default plan; existing entries got a plan copy built from their own
   rates (amounts unchanged). `wage_rates` stays as read-only history.
 - Developer data browser: wage plans, statements and statement lines are view-only there.
+
+## v2.2.3 – Editing wage plans (migration 0010)
+- `update_wage_plan(id, p)` (DGM): keys left out keep their value. `version` goes up only when what entries
+  copy changes (name, description, work types, rates). The default plan can't be un-defaulted (make another the
+  default first); the default must be active. Audit `plan.updated` with only the changed old / new values
+  (`plan_audit_view`: name, description, rates, active, is_default).
+- `delete_wage_plan(id)` (DGM): refused for the default plan and for any plan used by an entry or labourer line
+  ("Deactivate it instead"). Audit `plan.deleted`.
+- `list_wage_plans()` adds `used_count` (DGM only). Entries keep their plan copies, so edits never change them;
+  the app compares the copy's `version` with the live plan to show "Plan changed since submission".

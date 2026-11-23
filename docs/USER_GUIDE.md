@@ -138,6 +138,12 @@ changed from the app. Its activity is shown in the Activity log like everyone el
   description if useful. Switch **Active** off to hide a plan from supervisors; switch **Default** on for the plan
   that new entries start with. Every entry keeps a copy of the rates it was sent with, so changing plans never
   changes entries already sent.
+  - **Edit** a plan to change its name, description, rates or switches. The change applies to entries sent from
+    then on; entries already sent (pending, approved or rejected) keep their rates. When you review a pending
+    entry whose plan was edited after it was sent, a note says "Plan changed since submission".
+  - **Deactivate** hides a plan from supervisors. **Delete** works only for a plan no entry uses – otherwise you
+    are offered Deactivate instead. The default plan can't be switched off or deleted: make another plan the
+    default first. Every change is in the Activity log.
 - **Roads:** More → Roads → **Add road**. Give a short code of 2–4 letters (like `MR`; it can't be
   changed later), the road name, and the length if you know it. Then give supervisors access to it in
   **Users**. A road can be renamed any time; it can only be removed if nothing uses it yet.
