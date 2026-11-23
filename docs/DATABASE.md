@@ -252,8 +252,9 @@ rate snapshot unchanged after new rate.
 - RPCs: `list_wage_plans()`, `create_wage_plan(p)` (DGM; audit `plan.created`). `submit_statement` takes
   `plan_id` (default plan if missing; must be active) and per line `plan_id` (override) and `work`. Older
   clients' `grass_days` is read as GC days. `add_wage_rate` now refuses ("Wage rates are now set in wage plans").
-- Migration: the latest wage rate became the Default plan; existing entries got a plan copy built from their own
-  rates (amounts unchanged). `wage_rates` stays as read-only history.
+- Migration: every distinct old wage rate became a plan named from its rates (`plan_for_rates`); the one in force
+  on the day of the migration is the active Default, older ones are inactive plans. Existing entries got a plan copy
+  built from their own rates and a link to the matching plan (amounts unchanged). `wage_rates` stays as history.
 - Developer data browser: wage plans, statements and statement lines are view-only there.
 
 ## v2.2.3 – Editing wage plans (migration 0010)

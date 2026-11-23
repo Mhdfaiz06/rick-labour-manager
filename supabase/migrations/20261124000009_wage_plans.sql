@@ -8,8 +8,9 @@
 --   copies, never from the live plan, so later plan edits never change sent entries.
 -- * Pay per labourer = BW rate × days present + Σ (work rate × work days), each work's days
 --   ≤ days present; minus deduction. The database calculates everything (trigger).
--- * The dated wage_rates table is kept as read-only history. The current rate becomes the
---   Default plan; existing entries get a matching copy so they read the same as before.
+-- * The dated wage_rates table is kept as read-only history. Each distinct old rate becomes a plan
+--   named from its rates: the one in force today is the active Default, older ones are inactive
+--   plans. Existing entries get a matching copy (and link) so they read the same as before.
 
 -- ================================================================ tables
 create table public.wage_plans (
@@ -195,46 +196,62 @@ begin
 end
 $$;
 
--- ================================================================ move the current rate into a Default plan
+-- ================================================================ old wage rates become plans
+-- Plan with exactly these basic / grass rates (made by this migration), or null.
+create or replace function public.plan_for_rates(p_bw int, p_gc int)
+returns bigint
+language sql stable security definer set search_path = public
+as $$
+  select p.id from public.wage_plans p
+  where (select rate from public.wage_plan_components where plan_id = p.id and code = 'BW' and kind = 'basic') = p_bw
+    and (select rate from public.wage_plan_components where plan_id = p.id and code = 'GC') = p_gc
+    and (select count(*) from public.wage_plan_components where plan_id = p.id) = 2
+  order by p.id
+  limit 1
+$$;
+
 do $$
 declare
   v_rate public.wage_rates;
+  v_now  public.wage_rates := public.rate_for(public.today_ist());
   v_plan bigint;
 begin
-  select * into v_rate from public.wage_rates order by effective_from desc limit 1;
-  if v_rate.id is null then
-    return;
+  if v_now.id is null then
+    select * into v_now from public.wage_rates order by effective_from desc limit 1;
   end if;
-  insert into public.wage_plans (name, description, active, is_default, created_by)
-  values (null, 'Created from the wage rate that started on ' || to_char(v_rate.effective_from, 'DD Mon YYYY') || '.',
-          true, true, null)
-  returning id into v_plan;
-  insert into public.wage_plan_components (plan_id, kind, code, name, rate, position) values
-    (v_plan, 'basic', 'BW', 'Basic wage', v_rate.basic_rate, 0),
-    (v_plan, 'work', 'GC', 'Grass cutting', v_rate.grass_rate, 1);
+  for v_rate in select * from public.wage_rates order by effective_from loop
+    if public.plan_for_rates(v_rate.basic_rate, v_rate.grass_rate) is null then
+      insert into public.wage_plans (name, description, active, is_default, created_by)
+      values (null, 'Created from the wage rate that started on ' || to_char(v_rate.effective_from, 'DD Mon YYYY') || '.',
+              false, false, null)
+      returning id into v_plan;
+      insert into public.wage_plan_components (plan_id, kind, code, name, rate, position) values
+        (v_plan, 'basic', 'BW', 'Basic wage', v_rate.basic_rate, 0),
+        (v_plan, 'work', 'GC', 'Grass cutting', v_rate.grass_rate, 1);
+    end if;
+  end loop;
+  -- The rate in force today is the active Default.
+  if v_now.id is not null then
+    update public.wage_plans set active = true, is_default = true
+    where id = public.plan_for_rates(v_now.basic_rate, v_now.grass_rate);
+  end if;
 end $$;
 
--- Existing entries: a plan copy built from the rates they were sent with (money unchanged).
+-- Existing entries: a plan copy built from the rates they were sent with (money unchanged),
+-- linked to the plan made from those rates.
 alter table public.statements disable trigger user;
 alter table public.statement_lines disable trigger user;
 
 update public.statements s set
-  plan_id = case when s.basic_rate = d.bw and s.grass_rate = d.gc then d.id end,
+  plan_id = public.plan_for_rates(s.basic_rate, s.grass_rate),
   plan_snapshot = jsonb_build_object(
-    'id', case when s.basic_rate = d.bw and s.grass_rate = d.gc then d.id end,
+    'id', public.plan_for_rates(s.basic_rate, s.grass_rate),
     'version', 1,
     'name', 'BW:' || s.basic_rate || '; GC:' || s.grass_rate,
     'description', null,
     'components', jsonb_build_array(
       jsonb_build_object('kind', 'basic', 'code', 'BW', 'name', 'Basic wage', 'rate', s.basic_rate),
       jsonb_build_object('kind', 'work', 'code', 'GC', 'name', 'Grass cutting', 'rate', s.grass_rate)))
-from (
-  select p.id,
-         (select rate from public.wage_plan_components where plan_id = p.id and code = 'BW') as bw,
-         (select rate from public.wage_plan_components where plan_id = p.id and code = 'GC') as gc
-  from public.wage_plans p where p.is_default
-  union all select null, null, null where not exists (select 1 from public.wage_plans where is_default)
-) d
 where s.plan_snapshot is null;
 
 update public.statement_lines l set
@@ -692,7 +709,7 @@ revoke all on function
   public.plan_auto_name(bigint), public.plan_snapshot(bigint), public.default_plan_id(),
   public.line_compute(jsonb, int, jsonb, int, text), public.list_wage_plans(),
   public.plan_put_components(bigint, jsonb), public.create_wage_plan(jsonb),
-  public.put_statement_lines(uuid, text, jsonb, bigint), public.entry_plan(jsonb)
+  public.put_statement_lines(uuid, text, jsonb, bigint), public.entry_plan(jsonb), public.plan_for_rates(int, int)
 from public, anon, authenticated;
 grant execute on function public.list_wage_plans() to authenticated;
 grant execute on function public.create_wage_plan(jsonb) to authenticated;

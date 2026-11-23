@@ -69,7 +69,9 @@ One entry per version. Newest first.
 ## 2.2.2 – 2026-11-23
 - **Wage plans** replace dated wage rates (More → Wage plans). The DGM can add several plans: optional name
   (auto name like "BW:850; GC:150"), description, basic wage and grass-cutting rate per day, Active, Default.
-- The current wage rate became the Default plan; existing entries keep exactly the amounts they had.
+- Every old wage rate became a plan named from its rates: the rate in force on the day of the update is the
+  active Default, older rates are inactive plans (switch them on in Wage plans if needed). Existing entries keep
+  exactly the amounts they had and link to the plan of their rates.
 - Supervisors choose a plan for the whole entry (default preselected) and can change it for one labourer
   ("Own plan"). Only active plans can be chosen.
 - On send, the entry and every labourer line store a copy of the plan and its rates; totals, approvals, print
