@@ -18,6 +18,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      statement_edits: {
+        Row: {
+          at: string
+          changes: Json
+          edited_by: string | null
+          editor_name: string
+          id: number
+          statement_id: string
+        }
+        Insert: {
+          at?: string
+          changes: Json
+          edited_by?: string | null
+          editor_name: string
+          id?: number
+          statement_id: string
+        }
+        Update: {
+          at?: string
+          changes?: Json
+          edited_by?: string | null
+          editor_name?: string
+          id?: number
+          statement_id?: string
+        }
+        Relationships: []
+      }
       wage_plan_components: {
         Row: {
           code: string
@@ -357,6 +384,9 @@ export type Database = {
       }
       statements: {
         Row: {
+          edit_count: number
+          updated_at: string | null
+          version: number
           plan_id: number | null
           plan_snapshot: Json | null
           basic_rate: number
@@ -384,6 +414,9 @@ export type Database = {
           week_ending: string
         }
         Insert: {
+          edit_count?: number
+          updated_at?: string | null
+          version?: number
           plan_id?: number | null
           plan_snapshot?: Json | null
           basic_rate: number
@@ -411,6 +444,9 @@ export type Database = {
           week_ending: string
         }
         Update: {
+          edit_count?: number
+          updated_at?: string | null
+          version?: number
           plan_id?: number | null
           plan_snapshot?: Json | null
           basic_rate?: number
@@ -522,6 +558,8 @@ export type Database = {
       }
     }
     Functions: {
+      review_statement: { Args: { p_id: string; p_decision: Database["public"]["Enums"]["stmt_status"]; p_note?: string; p_version?: number }; Returns: undefined }
+      update_statement: { Args: { p_id: string; p_version: number; p: Json }; Returns: number }
       default_plan_id: { Args: never; Returns: number }
       delete_wage_plan: { Args: { p_id: number }; Returns: undefined }
       update_wage_plan: { Args: { p_id: number; p: Json }; Returns: undefined }
@@ -644,14 +682,6 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
-      }
-      review_statement: {
-        Args: {
-          p_decision: Database["public"]["Enums"]["stmt_status"]
-          p_id: string
-          p_note?: string
-        }
-        Returns: undefined
       }
       submit_statement: { Args: { p: Json }; Returns: string }
       today_ist: { Args: never; Returns: string }
@@ -818,6 +848,7 @@ export type Labourer = Row<'labourers'>
 export type Statement = Row<'statements'>
 export type StatementLine = Row<'statement_lines'>
 export type AuditEntry = Row<'audit_log'>
+export type StatementEdit = Row<'statement_edits'>
 export type Role = PublicEnums['user_role']
 export type RoadAccessValue = string
 export type Status = PublicEnums['stmt_status']

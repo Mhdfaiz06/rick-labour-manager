@@ -82,7 +82,16 @@ need to. When you have signal, open it again, tap **Continue draft**, and send.
 
 ---
 
-## 4. If the DGM rejects a statement
+## 4. Change an entry before the DGM reviews it
+
+While an entry is **Pending**, open it (Statements → tap it) and tap **Edit**. Change anything – labourers, days,
+work days, wage plans, deductions, section or week – then **Next** → **Save changes**. The DGM sees that it was
+edited and what changed.
+
+Once the DGM has approved or rejected it, it can't be edited any more. If the DGM reviews it while you are editing,
+your save fails with a message saying so (nothing is lost on your phone – tap the bin to discard the draft).
+
+## 5. If the DGM rejects a statement
 
 1. On **Home**, under **Needs your attention**, you will see the statement and the DGM's reason.
 2. Tap it → tap **Fix and resend**.
@@ -90,12 +99,16 @@ need to. When you have signal, open it again, tap **Continue draft**, and send.
 
 ---
 
-## 5. Approve or reject (DGM)
+## 6. Approve or reject (DGM)
 
 1. On **Home**, tap **Pending approval** (or open **Statements → Pending**).
 2. Tap a statement to see every labourer, the totals and the rates used.
 3. Tap **Approve** (you can add a note) or **Reject** (you must give a reason – tap a
    quick reason or type your own).
+
+If the supervisor edited the entry before you reviewed it, the statement shows **Edited by the supervisor N
+times** – tap a line to see what changed. If they change it while you have it open, Approve / Reject is refused
+with a message: reload and check it again.
 
 Approved statements can never be changed. **Print / Save PDF** gives an A4 sheet with signature lines.
 
@@ -104,7 +117,7 @@ Approved statements can never be changed. **Print / Save PDF** gives an A4 sheet
 
 ---
 
-## 6. Add a supervisor (DGM)
+## 7. Add a supervisor (DGM)
 
 1. **More → Users** (on a computer: **Users** on the left).
 2. Tap **Add user**. Enter the full name and mobile number, choose **Supervisor** and the road access.
@@ -116,7 +129,7 @@ Approved statements can never be changed. **Print / Save PDF** gives an A4 sheet
 
 ---
 
-## 7. Reset a PIN or turn off access (DGM)
+## 8. Reset a PIN or turn off access (DGM)
 
 **Reset a PIN:** More → Users → tap the **key** button on the person's card → **Reset PIN**.
 Share the new temporary PIN with them.
@@ -131,7 +144,7 @@ changed from the app. Its activity is shown in the Activity log like everyone el
 
 ---
 
-## 8. Other DGM tools
+## 9. Other DGM tools
 
 - **Wage plans:** More → Wage plans → **Add plan**. A plan always has a **basic wage** per day. Grass cutting is
   added for you (remove it with ✕ if not needed). Tap **+ Add work** for any other kind of work (for example
@@ -154,7 +167,7 @@ changed from the app. Its activity is shown in the Activity log like everyone el
 
 ---
 
-## 9. Settings
+## 10. Settings
 
 More → Settings: change your PIN, choose **Light / Dark / System** theme, choose **Large** text,
 **Check for update**, and **Sign out**.

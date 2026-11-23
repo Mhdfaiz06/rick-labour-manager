@@ -30,7 +30,7 @@ export function buildPayload(d: Draft, plans: WagePlan[]) {
 
 /** Send for approval. */
 export async function submitStatement(d: Draft, plans: WagePlan[]): Promise<string> {
-  const { data, error } = await supabase.rpc('submit_statement', { p: buildPayload(d, plans) })
+  const { data, error } = await supabase.rpc('submit_statement', { p: buildPayload(d, plans) as unknown as Json })
   if (error) throw error
   notifyStatementsChanged()
   return data
@@ -87,8 +87,28 @@ export async function lastWeekLines(userId: string, road: string, section: strin
   return lines.map((l) => toDraftLine(l, false))
 }
 
-/** Build a draft from my rejected statement ("Fix and resend"). */
-export async function draftFromRejected(statementId: string): Promise<Omit<Draft, 'v' | 'updatedAt' | 'step'>> {
+/** Save changes to my pending entry. Fails with a clear message if it was reviewed or changed meanwhile. */
+export async function saveEdit(d: Draft, plans: WagePlan[]): Promise<string> {
+  if (!d.editOf || d.editVersion == null) throw new Error('Nothing to save.')
+  const p = buildPayload(d, plans)
+  const { error } = await supabase.rpc('update_statement', {
+    p_id: d.editOf,
+    p_version: d.editVersion,
+    p: { ...p, resubmission_of: undefined } as unknown as Json,
+  })
+  if (error) throw error
+  notifyStatementsChanged()
+  return d.editOf
+}
+
+/**
+ * Build a draft from one of my statements: a rejected one ("Fix and resend": a new entry linked to it)
+ * or a pending one ("Edit": saves over it, with a version check).
+ */
+export async function draftFromStatement(
+  statementId: string,
+  mode: 'resend' | 'edit',
+): Promise<Omit<Draft, 'v' | 'updatedAt' | 'step'>> {
   const { data: s, error } = await supabase.from('statements').select('*').eq('id', statementId).single()
   if (error) throw error
   const { data: lines, error: e2 } = await supabase
@@ -103,6 +123,8 @@ export async function draftFromRejected(statementId: string): Promise<Omit<Draft
     section: s.section,
     planId: s.plan_id,
     lines: lines.map((l) => toDraftLine(l, true)),
-    resubmissionOf: s.id,
+    resubmissionOf: mode === 'resend' ? s.id : null,
+    editOf: mode === 'edit' ? s.id : null,
+    editVersion: mode === 'edit' ? s.version : null,
   }
 }

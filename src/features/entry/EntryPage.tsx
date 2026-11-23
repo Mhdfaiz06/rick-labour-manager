@@ -23,7 +23,7 @@ import { listWagePlans, roadName } from '../common/api'
 import { useRoads } from '../common/useRoads'
 import { listLabourers } from '../labourers/api'
 import { clearDraft, hasContent, loadDraft, newDraft, newLine, saveDraft, type Draft, type DraftLine } from './draft'
-import { draftFromRejected, lastWeekLines, submitStatement } from './api'
+import { draftFromStatement, lastWeekLines, saveEdit, submitStatement } from './api'
 import { labourerProblems, weekSiteProblems, allProblems } from './validation'
 import { entryPlan, linePlan } from './planChoice'
 import { StepWeekSite } from './StepWeekSite'
@@ -41,6 +41,10 @@ export default function EntryPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const resendId = params.get('resend')
+  const editId = params.get('edit')
+  // Opened from a statement: "Fix and resend" (rejected) or "Edit" (my pending entry).
+  const sourceId = resendId ?? editId
+  const sourceMode = resendId ? 'resend' : 'edit'
   const roads = useRoads()
   const plansQ = useAsync(listWagePlans, [])
   const latest = latestAllowedWeek()
@@ -67,23 +71,25 @@ export default function EntryPage() {
 
   // Save on every change (only once something has been typed).
   useEffect(() => {
-    if (!sentId && (hasContent(stored) || stored.resubmissionOf)) saveDraft(uid, stored)
+    if (!sentId && (hasContent(stored) || stored.resubmissionOf || stored.editOf)) saveDraft(uid, stored)
   }, [stored, uid, sentId])
 
-  // "Fix and resend": load the rejected statement into the draft.
-  const resendPending = !!resendId && stored.resubmissionOf !== resendId
+  // Load the statement into the draft (unless this draft already is that statement).
+  const sourceLoaded = sourceMode === 'resend' ? stored.resubmissionOf === sourceId : stored.editOf === sourceId
+  const resendPending = !!sourceId && !sourceLoaded
   const askReplace = resendPending && hasContent(stored) && !replaceOk
   useEffect(() => {
-    if (!resendId || !resendPending || askReplace) return
+    if (!sourceId || !resendPending || askReplace) return
     let cancelled = false
-    draftFromRejected(resendId).then(
+    draftFromStatement(sourceId, sourceMode).then(
       (d) => !cancelled && setDraft({ ...newDraft(), ...d, step: 2 }),
       (e) => !cancelled && setResendError(friendlyError(e)),
     )
     return () => {
       cancelled = true
     }
-  }, [resendId, resendPending, askReplace])
+  }, [sourceId, sourceMode, resendPending, askReplace])
+  const editing = !!draft.editOf
 
   const update = useCallback((patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch })), [])
   const goStep = (step: Draft['step']) => {
@@ -153,6 +159,13 @@ export default function EntryPage() {
     setSending(true)
     setSendError(null)
     try {
+      if (draft.editOf) {
+        const id = await saveEdit(draft, plans ?? [])
+        clearDraft(uid)
+        toast.success(S.entry.editSaved)
+        navigate(`/statements/${id}`, { replace: true })
+        return
+      }
       const id = await submitStatement(draft, plans ?? [])
       clearDraft(uid)
       setSentId(id)
@@ -169,7 +182,8 @@ export default function EntryPage() {
     setDraft(newDraft('', latest))
     setConfirmDiscard(false)
     toast.info(S.entry.draftDiscarded)
-    if (resendId) navigate('/entry', { replace: true })
+    if (editId) navigate(`/statements/${editId}`, { replace: true })
+    else if (resendId) navigate('/entry', { replace: true })
   }
 
   const linePlans = plans ? draft.lines.map((l) => linePlan(l, plan, plans)) : []
@@ -191,7 +205,7 @@ export default function EntryPage() {
 
   if (sentId) return <SentScreen statementId={sentId} />
 
-  const title = draft.resubmissionOf ? S.entry.resendTitle : S.entry.title
+  const title = editing ? S.entry.editTitle : draft.resubmissionOf ? S.entry.resendTitle : S.entry.title
   const stepName = S.entry.stepNames[draft.step - 1]
 
   if (resendError) {
@@ -206,13 +220,13 @@ export default function EntryPage() {
       <Page title={title} back="/statements">
         <ConfirmDialog
           open
-          title={S.entry.resendTitle}
+          title={title}
           confirmLabel={S.entry.discardDraft}
           confirmVariant="danger"
           onConfirm={() => setReplaceOk(true)}
           onCancel={() => navigate('/entry', { replace: true })}
         >
-          You have an unsent draft on this phone. Throw it away and start fixing the rejected statement?
+          {S.entry.replaceDraft}
         </ConfirmDialog>
       </Page>
     )
@@ -230,7 +244,7 @@ export default function EntryPage() {
       title={title}
       bottomBar
       actions={
-        (hasContent(stored) || stored.resubmissionOf) && (
+        (hasContent(stored) || stored.resubmissionOf || stored.editOf) && (
           <IconButton label={S.entry.discardDraft} tone="danger" onClick={() => setConfirmDiscard(true)}>
             <Trash2 className="size-5" aria-hidden="true" />
           </IconButton>
@@ -357,7 +371,7 @@ export default function EntryPage() {
               disabled={problems.length > 0}
               onClick={() => (online ? setConfirmSend(true) : toast.error(S.entry.offlineBlocked))}
             >
-              {S.entry.send}
+              {editing ? S.entry.saveChanges : S.entry.send}
             </Button>
           )}
         </StickyBar>
@@ -380,14 +394,14 @@ export default function EntryPage() {
       />
       <ConfirmDialog
         open={confirmSend}
-        title={S.entry.confirmTitle}
-        confirmLabel={S.entry.send}
+        title={editing ? S.entry.confirmEditTitle : S.entry.confirmTitle}
+        confirmLabel={editing ? S.entry.saveChanges : S.entry.send}
         confirmVariant="success"
         loading={sending}
         onConfirm={() => void send()}
         onCancel={() => setConfirmSend(false)}
       >
-        {S.entry.confirmBody(formatRupees(totals?.net ?? 0))}
+        {editing ? S.entry.confirmEditBody(formatRupees(totals?.net ?? 0)) : S.entry.confirmBody(formatRupees(totals?.net ?? 0))}
       </ConfirmDialog>
       <ConfirmDialog
         open={confirmDiscard}

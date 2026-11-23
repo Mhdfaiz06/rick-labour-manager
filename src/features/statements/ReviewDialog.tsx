@@ -10,13 +10,15 @@ import { reviewStatement } from './api'
 interface Props {
   decision: 'approved' | 'rejected'
   statementId: string
+  /** The version on screen: approving an entry that changed since is refused. */
+  version: number
   net: number
   onDone: () => void
   onCancel: () => void
 }
 
 /** Approve (optional note) or Reject (reason required, quick picks). Mount per use. */
-export function ReviewDialog({ decision, statementId, net, onDone, onCancel }: Props) {
+export function ReviewDialog({ decision, statementId, version, net, onDone, onCancel }: Props) {
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -30,7 +32,7 @@ export function ReviewDialog({ decision, statementId, net, onDone, onCancel }: P
     setBusy(true)
     setError(null)
     try {
-      await reviewStatement(statementId, decision, note)
+      await reviewStatement(statementId, decision, note, version)
       onDone()
     } catch (e) {
       setError(friendlyError(e))

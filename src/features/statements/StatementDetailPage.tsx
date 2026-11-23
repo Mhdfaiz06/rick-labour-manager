@@ -24,6 +24,7 @@ import { getStatement } from './api'
 import { Timeline } from './Timeline'
 import { LinesTable } from './LinesTable'
 import { ReviewDialog } from './ReviewDialog'
+import { EditHistory } from './EditHistory'
 
 export default function StatementDetailPage() {
   const { id = '' } = useParams()
@@ -59,9 +60,10 @@ export default function StatementDetailPage() {
     )
   }
 
-  const { statement: s, lines, resentAs } = q.data
+  const { statement: s, lines, resentAs, edits } = q.data
   const canReview = isAdmin && s.status === 'pending'
   const canResend = s.status === 'rejected' && s.submitted_by === profile.id && !resentAs
+  const canEdit = s.status === 'pending' && s.submitted_by === profile.id
   const plan = asSnapshot(s.plan_snapshot)
   const planChanged =
     s.status === 'pending' &&
@@ -76,7 +78,7 @@ export default function StatementDetailPage() {
   }
 
   return (
-    <Page title={title} back="/statements" bottomBar={canReview || canResend}>
+    <Page title={title} back="/statements" bottomBar={canReview || canResend || canEdit}>
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           <Card>
@@ -125,6 +127,7 @@ export default function StatementDetailPage() {
         </div>
         <div className="flex flex-col gap-4">
           <Timeline s={s} />
+          <EditHistory edits={edits} />
           <TotalsCard totals={totals} />
           <Link to={`/statements/${s.id}/print`} className={buttonClasses('secondary', 'md', true)}>
             <Printer className="size-5" aria-hidden="true" />
@@ -133,7 +136,7 @@ export default function StatementDetailPage() {
         </div>
       </div>
 
-      {(canReview || canResend) && (
+      {(canReview || canResend || canEdit) && (
         <div className="no-print sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-6 flex gap-2 border-t border-border bg-surface px-4 py-3 md:bottom-0 md:mx-0 md:rounded-t-[var(--radius-card)] md:border-x">
           {canReview && (
             <>
@@ -144,6 +147,12 @@ export default function StatementDetailPage() {
                 {S.statements.approve}
               </Button>
             </>
+          )}
+          {canEdit && (
+            <Link to={`/entry?edit=${s.id}`} className={buttonClasses(canReview ? 'secondary' : 'primary', 'lg', true)}>
+              <Pencil className="size-5" aria-hidden="true" />
+              {S.statements.editEntry}
+            </Link>
           )}
           {canResend && (
             <Link to={`/entry?resend=${s.id}`} className={buttonClasses('primary', 'lg', true)}>
@@ -158,6 +167,7 @@ export default function StatementDetailPage() {
         <ReviewDialog
           decision={review}
           statementId={s.id}
+          version={s.version}
           net={s.total_net}
           onCancel={() => setReview(null)}
           onDone={() => {

@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { Statement, StatementLine, Status } from '../../lib/database.types'
+import type { Statement, StatementLine, Status, StatementEdit } from '../../lib/database.types'
 import { notifyStatementsChanged } from '../../lib/events'
 
 export interface StatementFilters {
@@ -70,25 +70,35 @@ export interface StatementDetail {
   statement: Statement
   lines: StatementLine[]
   resentAs: Pick<Statement, 'id' | 'status'> | null
+  edits: StatementEdit[]
 }
 
 export async function getStatement(id: string): Promise<StatementDetail | null> {
   const { data: statement, error } = await supabase.from('statements').select('*').eq('id', id).maybeSingle()
   if (error) throw error
   if (!statement) return null
-  const [lines, resent] = await Promise.all([
+  const [lines, resent, edits] = await Promise.all([
     linesFor([id]),
     supabase.from('statements').select('id, status').eq('resubmission_of', id).order('created_at', { ascending: false }).limit(1),
+    supabase.from('statement_edits').select('*').eq('statement_id', id).order('at'),
   ])
   if (resent.error) throw resent.error
-  return { statement, lines, resentAs: resent.data[0] ?? null }
+  if (edits.error) throw edits.error
+  return { statement, lines, resentAs: resent.data[0] ?? null, edits: edits.data }
 }
 
-export async function reviewStatement(id: string, decision: 'approved' | 'rejected', note: string): Promise<void> {
+/** `version` = the version the DGM is looking at; the database refuses if the entry changed since. */
+export async function reviewStatement(
+  id: string,
+  decision: 'approved' | 'rejected',
+  note: string,
+  version?: number,
+): Promise<void> {
   const { error } = await supabase.rpc('review_statement', {
     p_id: id,
     p_decision: decision,
     p_note: note.trim() || undefined,
+    p_version: version,
   })
   if (error) throw error
   notifyStatementsChanged()

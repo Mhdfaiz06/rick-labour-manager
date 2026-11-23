@@ -271,3 +271,16 @@ rate snapshot unchanged after new rate.
   and up to 11 'work' rows, each with a display name (1–40 letters), a short code (`^[A-Z][A-Z0-9]{0,5}$`,
   unique in the plan) and a rate per day. The auto name lists codes and rates, basic first.
 - Supervisors enter days per work type (each ≤ days present); `line_compute` pays each from the plan copy.
+
+## v2.2.5 – Editing a pending entry (migration 0011)
+- `statements.version` (starts at 1, +1 per edit), `updated_at`, `edit_count`.
+- `statement_edits` (statement_id, at, edited_by, editor_name, changes: [{what, old, new}]): readable by anyone who
+  can see the entry; no direct writes. Built by `entry_diff(before, after)` (road, week, section, plan, labourers
+  added / removed, each labourer's days, work, deduction, plan, and net payable).
+- `update_statement(id, version, p)`: sender only, pending only, `version` must match (else "This entry was
+  changed since you opened it…"). Replaces the lines (same checks as sending), keeps an unchanged plan even if it
+  was deactivated since, refuses "Nothing has changed". Audit `statement.edited`.
+- `review_statement(id, decision, note, version?)`: when `version` is given and differs, refuses ("The supervisor
+  changed this entry while you were looking at it").
+- `tg_statement_immutable`: road / week / section / plan of a pending entry change only inside update_statement
+  (transaction flag `rick.edit_ok`).

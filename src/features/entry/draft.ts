@@ -23,6 +23,9 @@ export interface Draft {
   lines: DraftLine[]
   step: 1 | 2 | 3
   resubmissionOf: string | null
+  /** Editing my pending entry (v2.2.5): its id and the version I opened. */
+  editOf?: string | null
+  editVersion?: number | null
   updatedAt: number
 }
 
@@ -38,6 +41,8 @@ export function newDraft(road = '', week = ''): Draft {
     lines: [],
     step: 1,
     resubmissionOf: null,
+    editOf: null,
+    editVersion: null,
     updatedAt: Date.now(),
   }
 }

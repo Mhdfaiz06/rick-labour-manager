@@ -2,6 +2,14 @@
 
 One entry per version. Newest first.
 
+## 2.2.5 – 2026-11-23
+- The supervisor who sent an entry can **Edit** it while it is pending: labourers, days, work days, plans,
+  deductions, section and week. Approved / rejected entries are read-only.
+- Safe against clashes: each entry has a version; saving an out-of-date copy, or after the DGM has reviewed it,
+  fails with a clear message. The DGM's Approve / Reject is likewise refused if the entry changed while open.
+- Edit history on the entry ("Edited by the supervisor 2 times"): who, when and what changed (old → new). Also in
+  the Activity log.
+
 ## 2.2.4 – 2026-11-23
 - Wage plans can have any **work types**: Basic wage (always there, rate required), Grass cutting (added by
   default, removable) and **+ Add work** for others (e.g. Weeding), up to 12. Each has a display name, a short

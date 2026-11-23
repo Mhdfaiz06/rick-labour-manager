@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(53);
+select plan(64);
 
 -- ------------------------------------------------------------------ fixtures
 insert into auth.users (id, email) values
@@ -225,6 +225,45 @@ select throws_ok(format($j$select public.submit_statement('{"road_code":"KK","we
   "plan_id":%s,"lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true},"work":{"WE":2}}]}')$j$,
   current_setting('t.p4')),
   'P0001', 'T22 Lab Two: weeding days (2) can''t be more than attendance days (1).', 'v2.2.4: work days ≤ days present');
+
+-- ================================================================== v2.2.5 supervisor edits a pending entry
+-- e6 (pending, by T22 Sup, plan p4). Edit: other section, add a labourer, change days.
+select is(public.update_statement(current_setting('t.e6')::uuid, 1, format($j${"section":"T22-W2","plan_id":%s,
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000003","days":{"mon":true,"tue":true},"work":{"DC":1}},
+           {"labourer_id":"12000000-0000-0000-0000-000000000001","days":{"fri":true}}]}$j$, current_setting('t.p4'))::jsonb),
+  2, 'v2.2.5: the sender edits their pending entry (version 1 → 2)');
+select is((select total_net from public.statements where id = current_setting('t.e6')::uuid), 2*800 + 250 + 800,
+  'v2.2.5: totals are recalculated after the edit');
+select ok((select section = 'T22-W2' and edit_count = 1 and labourer_count = 2 from public.statements
+           where id = current_setting('t.e6')::uuid), 'v2.2.5: section and labourers changed');
+select ok((select changes @> '[{"what":"section","old":"T22-W","new":"T22-W2"}]'::jsonb
+                  and changes @> '[{"what":"T22 Lab Three – days","old":"Mon Tue Wed Thu","new":"Mon Tue"}]'::jsonb
+                  and exists (select 1 from jsonb_array_elements(changes) c where c ->> 'what' = 'T22 Lab One')
+           from public.statement_edits where statement_id = current_setting('t.e6')::uuid),
+  'v2.2.5: edit history lists what changed (old → new)');
+select throws_ok(format($j$select public.update_statement('%s', 1, '{"lines":[{"labourer_id":"12000000-0000-0000-0000-000000000003","days":{"mon":true}}]}')$j$,
+  current_setting('t.e6')),
+  'P0001', 'This entry was changed since you opened it, so your changes were not saved. Please open it again.',
+  'v2.2.5: a save from an old copy is refused (version check)');
+select set_config('request.jwt.claims', '{"sub":"c2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select throws_ok(format($j$select public.update_statement('%s', 2, '{"lines":[{"labourer_id":"12000000-0000-0000-0000-000000000003","days":{"mon":true}}]}')$j$,
+  current_setting('t.e6')),
+  'P0001', 'Only the person who sent this entry can change it.', 'v2.2.5: another supervisor cannot edit it');
+select set_config('request.jwt.claims', '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select is((select count(*) from public.statement_edits where statement_id = current_setting('t.e6')::uuid), 1::bigint,
+  'v2.2.5: the DGM can see the edit history');
+select throws_ok(format($$select public.review_statement('%s', 'approved', null, 1)$$, current_setting('t.e6')),
+  'P0001', 'The supervisor changed this entry while you were looking at it. Please check it again.',
+  'v2.2.5: the DGM cannot approve an out-of-date view');
+select lives_ok(format($$select public.review_statement('%s', 'approved', null, 2)$$, current_setting('t.e6')),
+  'v2.2.5: the DGM approves the current version');
+select set_config('request.jwt.claims', '{"sub":"b2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select throws_ok(format($j$select public.update_statement('%s', 2, '{"lines":[{"labourer_id":"12000000-0000-0000-0000-000000000003","days":{"mon":true}}]}')$j$,
+  current_setting('t.e6')),
+  'P0001', 'The DGM has already approved this entry, so your changes were not saved.',
+  'v2.2.5: an approved entry cannot be edited (save fails with a clear message)');
+select throws_ok(format($$update public.statements set section = 'X' where id = '%s'$$, current_setting('t.e5')),
+  '42501', null, 'v2.2.5: no direct edits of a pending entry');
 reset role;
 
 select * from finish();
