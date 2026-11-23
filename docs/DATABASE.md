@@ -236,3 +236,22 @@ rate snapshot unchanged after new rate.
 - Service-role only: `dev_entries(filter, limit, offset)`, `dev_entry_detail(id)`, `dev_entries_filtered_impact(filter)`,
   `dev_delete_entry(actor, id)`, `dev_delete_entries_filtered(actor, filter, expected_count, include_approved)`.
   Filter keys: status, submitted_by, from, to (week ending), search.
+
+## v2.2.2 – Wage plans (migration 0009)
+- `wage_plans` (id, name?, description?, active, is_default (one only, must be active), version, created/updated by/at)
+  and `wage_plan_components` (plan_id, kind 'basic' | 'work', code e.g. BW/GC, name, rate per day, position).
+  Exactly one 'basic' (rate > 0) per plan. RLS: readable by active users (inactive plans: DGM only); no direct writes.
+- `plan_snapshot(id)` → the JSON copy stored with entries: {id, version, name (custom or auto "BW:850; GC:150"),
+  description, components:[{kind, code, name, rate}]}.
+- `statements.plan_id`, `statements.plan_snapshot` (entry plan). `statement_lines.plan_id`, `plan_snapshot`,
+  `plan_overridden`, `work` (days per work code, e.g. {"GC":2}) and `breakdown` (per work type: qty × rate = amount).
+- `line_compute(snapshot, days, work, deduction, name)`: the wage maths. basic = BW rate × days; allowance = Σ work
+  rate × work days (each ≤ days); gross = basic + allowance; net = gross − deduction (≤ gross).
+  `tg_line_compute` uses the line's own plan copy. `grass_days` / `basic_rate` / `grass_rate` are kept filled for
+  old reports (GC days and the entry plan's BW / GC rates).
+- RPCs: `list_wage_plans()`, `create_wage_plan(p)` (DGM; audit `plan.created`). `submit_statement` takes
+  `plan_id` (default plan if missing; must be active) and per line `plan_id` (override) and `work`. Older
+  clients' `grass_days` is read as GC days. `add_wage_rate` now refuses ("Wage rates are now set in wage plans").
+- Migration: the latest wage rate became the Default plan; existing entries got a plan copy built from their own
+  rates (amounts unchanged). `wage_rates` stays as read-only history.
+- Developer data browser: wage plans, statements and statement lines are view-only there.

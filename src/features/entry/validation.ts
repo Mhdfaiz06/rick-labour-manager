@@ -1,34 +1,41 @@
 // Client-side checks for a draft, in plain English. The database enforces the same
 // rules again on submit; these exist so the supervisor sees problems before sending.
 import { isSaturday } from '../../lib/dates'
-import { lineProblems, MAX_LABOURERS, type Rates } from '../../lib/wages'
+import { lineProblems, MAX_LABOURERS } from '../../lib/wages'
+import type { WagePlan } from '../../lib/plans'
 import { S } from '../../lib/strings'
 import type { Draft } from './draft'
+import { entryPlan, linePlan } from './planChoice'
 
-export function weekSiteProblems(d: Draft, latestWeek: string): string[] {
+export function weekSiteProblems(d: Draft, latestWeek: string, plans: WagePlan[] | null = null): string[] {
   const out: string[] = []
   if (!d.road) out.push(S.entry.needRoad)
   if (!d.week || !isSaturday(d.week)) out.push(S.entry.needWeek)
   else if (d.week > latestWeek) out.push("You can't enter a week that hasn't started yet.")
   if (!d.section.trim()) out.push(S.entry.needSection)
   else if (d.section.trim().length > 120) out.push('Section / chainage is too long (120 characters max).')
+  if (plans && !entryPlan(d, plans)) out.push(d.planId === null ? S.entry.needPlan : S.entry.planGone)
   return out
 }
 
-export function labourerProblems(d: Draft, rates: Rates | null): string[] {
+/** `plans` null = still loading (plan checks are skipped until they arrive). */
+export function labourerProblems(d: Draft, plans: WagePlan[] | null): string[] {
   const out: string[] = []
   if (d.lines.length === 0) out.push('Add at least one labourer.')
   if (d.lines.length > MAX_LABOURERS) out.push(S.entry.maxReached)
   const seen = new Set<string>()
+  const entry = plans ? entryPlan(d, plans) : null
   for (const l of d.lines) {
     if (seen.has(l.labourer_id)) out.push(`${l.name} is added twice.`)
     seen.add(l.labourer_id)
-    if (rates) out.push(...lineProblems(l.name, l, rates))
+    if (!plans) continue
+    const plan = linePlan(l, entry, plans)
+    if (plan) out.push(...lineProblems(l.name, l, plan))
+    else if (entry || l.planId !== null) out.push(`${l.name}: ${S.entry.planGone}`)
   }
-  if (!rates) out.push('No wage rate is set for this week. Please contact the DGM.')
   return out
 }
 
-export function allProblems(d: Draft, rates: Rates | null, latestWeek: string): string[] {
-  return [...weekSiteProblems(d, latestWeek), ...labourerProblems(d, rates)]
+export function allProblems(d: Draft, plans: WagePlan[] | null, latestWeek: string): string[] {
+  return [...weekSiteProblems(d, latestWeek, plans), ...labourerProblems(d, plans)]
 }

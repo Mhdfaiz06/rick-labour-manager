@@ -13,11 +13,11 @@ import { useToast } from '../../components/ui/Toast'
 import { useAuth, useProfile } from '../../hooks/useAuth'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDate } from '../../lib/dates'
-import { formatRupees } from '../../lib/money'
 import { S } from '../../lib/strings'
 import { useRoads } from '../common/useRoads'
 import { roadName } from '../common/api'
 import { TotalsCard } from '../entry/TotalsCard'
+import { asSnapshot, planSpec } from '../../lib/plans'
 import { getStatement } from './api'
 import { Timeline } from './Timeline'
 import { LinesTable } from './LinesTable'
@@ -58,10 +58,10 @@ export default function StatementDetailPage() {
   const { statement: s, lines, resentAs } = q.data
   const canReview = isAdmin && s.status === 'pending'
   const canResend = s.status === 'rejected' && s.submitted_by === profile.id && !resentAs
+  const plan = asSnapshot(s.plan_snapshot)
   const totals = {
     labourers: s.labourer_count,
     days: s.total_days,
-    grass_days: s.total_grass_days,
     basic: s.total_basic,
     allowance: s.total_allowance,
     deduction: s.total_deduction,
@@ -70,8 +70,8 @@ export default function StatementDetailPage() {
 
   return (
     <Page title={title} back="/statements" bottomBar={canReview || canResend}>
-      <div className="grid gap-4 md:grid-cols-[1fr_20rem] md:items-start">
-        <div className="flex flex-col gap-4">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
           <Card>
             <div className="mb-2 flex items-start justify-between gap-2">
               <h2 className="text-lg font-bold">{S.home.weekEnding(formatDate(s.week_ending))}</h2>
@@ -84,6 +84,11 @@ export default function StatementDetailPage() {
               <dd className="font-medium break-words">{s.section}</dd>
               <dt className="text-muted">{S.statements.supervisor}</dt>
               <dd className="font-medium">{s.supervisor_name}</dd>
+              <dt className="text-muted">{S.entry.planUsed}</dt>
+              <dd>
+                <span className="font-medium">{plan?.name ?? '—'}</span>
+                {plan && <span className="block text-xs text-muted">{planSpec(plan)}. {S.entry.perDayNote}</span>}
+              </dd>
             </dl>
             {s.resubmission_of && (
               <p className="mt-3 text-sm">
@@ -109,10 +114,6 @@ export default function StatementDetailPage() {
         <div className="flex flex-col gap-4">
           <Timeline s={s} />
           <TotalsCard totals={totals} />
-          <p className="text-sm text-muted">
-            {S.statements.ratesUsed}: {formatRupees(s.basic_rate)} {S.statements.perDay}, {formatRupees(s.grass_rate)}{' '}
-            {S.statements.grassPerDay}
-          </p>
           <Link to={`/statements/${s.id}/print`} className={buttonClasses('secondary', 'md', true)}>
             <Printer className="size-5" aria-hidden="true" />
             {S.statements.print}

@@ -4,7 +4,10 @@ import { IconButton } from '../../components/ui/IconButton'
 import { ToggleChip } from '../../components/ui/ToggleChip'
 import { NumberStepper } from '../../components/ui/NumberStepper'
 import { Input } from '../../components/ui/Input'
-import { allDays, computeLine, countDays, DAY_KEYS, emptyDays, lineProblems, type DayKey, type Rates } from '../../lib/wages'
+import { Select } from '../../components/ui/Select'
+import { Badge } from '../../components/ui/Badge'
+import { allDays, computeLine, countDays, DAY_KEYS, emptyDays, lineProblems, type DayKey } from '../../lib/wages'
+import { planSpec, workOf, type WagePlan } from '../../lib/plans'
 import { formatRupees, parseRupees } from '../../lib/money'
 import { dayName, weekDates } from '../../lib/dates'
 import { S } from '../../lib/strings'
@@ -14,25 +17,37 @@ interface Props {
   index: number
   line: DraftLine
   week: string
-  rates: Rates | null
+  /** Active plans the supervisor can pick from. */
+  plans: WagePlan[]
+  /** The entry's plan (null while loading / not available). */
+  entryPlan: WagePlan | null
+  /** This labourer's plan: their own or the entry's (null = not available). */
+  plan: WagePlan | null
   /** Receives an updater so quick successive taps never overwrite each other. */
   onChange: (index: number, update: (line: DraftLine) => DraftLine) => void
   onRemove: (index: number, line: DraftLine) => void
 }
 
-function LabourerCardInner({ index, line, week, rates, onChange, onRemove }: Props) {
+function LabourerCardInner({ index, line, week, plans, entryPlan, plan, onChange, onRemove }: Props) {
   const days = countDays(line.days)
   const dates = week ? weekDates(week) : []
-  const result = rates ? computeLine(line, rates) : null
-  const problems = rates ? lineProblems(line.name, line, rates).filter((p) => !p.includes('tick at least')) : []
+  const result = plan ? computeLine(line, plan) : null
+  const problems = plan ? lineProblems(line.name, line, plan).filter((p) => !p.includes('tick at least')) : []
+  const overridden = line.planId !== null && line.planId !== entryPlan?.id
   const id = `l${index}`
 
-  const withDays = (l: DraftLine, next: DraftLine['days']): DraftLine => ({
-    ...l,
-    days: next,
-    grass_days: Math.min(l.grass_days, countDays(next)),
-  })
+  // Fewer days present: no work type may have more days than that.
+  const withDays = (l: DraftLine, next: DraftLine['days']): DraftLine => {
+    const n = countDays(next)
+    return { ...l, days: next, work: Object.fromEntries(Object.entries(l.work).map(([k, v]) => [k, Math.min(v, n)])) }
+  }
   const toggleDay = (k: DayKey) => onChange(index, (l) => withDays(l, { ...l.days, [k]: !l.days[k] }))
+
+  const planOptions = [
+    { value: '', label: S.entry.sameAsEntry(entryPlan?.name ?? '—') },
+    ...plans.filter((p) => p.id !== entryPlan?.id).map((p) => ({ value: String(p.id), label: p.name })),
+    ...(overridden && !plan ? [{ value: String(line.planId), label: S.entry.planGone }] : []),
+  ]
 
   return (
     <article
@@ -46,6 +61,7 @@ function LabourerCardInner({ index, line, week, rates, onChange, onRemove }: Pro
         <h3 id={`${id}-name`} className="min-w-0 flex-1 truncate font-semibold">
           {line.name}
         </h3>
+        {overridden && <Badge tone="primary">{S.entry.ownPlan}</Badge>}
         <IconButton label={`${S.common.remove} ${line.name}`} tone="danger" onClick={() => onRemove(index, line)}>
           <Trash2 className="size-5" aria-hidden="true" />
         </IconButton>
@@ -76,14 +92,32 @@ function LabourerCardInner({ index, line, week, rates, onChange, onRemove }: Pro
         <span className="text-sm text-muted">{S.entry.days(days)}</span>
       </div>
 
-      <div className="mt-2 grid grid-cols-2 gap-3">
-        <NumberStepper
-          id={`${id}-grass`}
-          label={S.entry.grassDays}
-          value={line.grass_days}
-          max={days}
-          onChange={(v) => onChange(index, (l) => ({ ...l, grass_days: Math.min(v, countDays(l.days)) }))}
-        />
+      <Select
+        id={`${id}-plan`}
+        label={S.entry.linePlan}
+        value={line.planId === null || line.planId === entryPlan?.id ? '' : String(line.planId)}
+        hint={plan ? planSpec(plan) : undefined}
+        onChange={(e) => {
+          const v = e.target.value
+          onChange(index, (l) => ({ ...l, planId: v ? Number(v) : null }))
+        }}
+        options={planOptions}
+      />
+
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        {plan &&
+          workOf(plan).map((c) => (
+            <NumberStepper
+              key={c.code}
+              id={`${id}-w-${c.code}`}
+              label={S.entry.workDays(c.name)}
+              value={line.work[c.code] ?? 0}
+              max={days}
+              onChange={(v) =>
+                onChange(index, (l) => ({ ...l, work: { ...l.work, [c.code]: Math.min(v, countDays(l.days)) } }))
+              }
+            />
+          ))}
         <Input
           id={`${id}-ded`}
           label={S.entry.deduction}
@@ -100,8 +134,9 @@ function LabourerCardInner({ index, line, week, rates, onChange, onRemove }: Pro
         />
       </div>
 
-      {problems.length > 0 && (
+      {(problems.length > 0 || !plan) && (
         <ul className="mt-3 flex flex-col gap-1" role="alert">
+          {!plan && <li className="text-sm font-medium text-danger">{S.entry.planGone}</li>}
           {problems.map((p) => (
             <li key={p} className="text-sm font-medium text-danger">
               {p.replace(`${line.name}: `, '')}

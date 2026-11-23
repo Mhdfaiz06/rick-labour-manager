@@ -17,7 +17,7 @@ const StatementDetailPage = lazy(() => import('./features/statements/StatementDe
 const PrintPage = lazy(() => import('./features/statements/PrintPage'))
 const LabourersPage = lazy(() => import('./features/labourers/LabourersPage'))
 const UsersPage = lazy(() => import('./features/admin/UsersPage'))
-const RatesPage = lazy(() => import('./features/admin/RatesPage'))
+const PlansPage = lazy(() => import('./features/admin/PlansPage'))
 const RoadsPage = lazy(() => import('./features/admin/RoadsPage'))
 const ActivityPage = lazy(() => import('./features/admin/ActivityPage'))
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'))
@@ -60,7 +60,8 @@ export default function App() {
                     <Route element={<RequireAdmin />}>
                       <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
                       <Route path="/admin/users" element={<UsersPage />} />
-                      <Route path="/admin/rates" element={<RatesPage />} />
+                      <Route path="/admin/plans" element={<PlansPage />} />
+                      <Route path="/admin/rates" element={<Navigate to="/admin/plans" replace />} />
                       <Route path="/admin/roads" element={<RoadsPage />} />
                       <Route path="/admin/activity" element={<ActivityPage />} />
                     </Route>

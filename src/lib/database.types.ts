@@ -18,6 +18,75 @@ export type Database = {
   }
   public: {
     Tables: {
+      wage_plan_components: {
+        Row: {
+          code: string
+          id: number
+          kind: string
+          name: string
+          plan_id: number
+          position: number
+          rate: number
+        }
+        Insert: {
+          code: string
+          id?: number
+          kind: string
+          name: string
+          plan_id: number
+          position?: number
+          rate: number
+        }
+        Update: {
+          code?: string
+          id?: number
+          kind?: string
+          name?: string
+          plan_id?: number
+          position?: number
+          rate?: number
+        }
+        Relationships: []
+      }
+      wage_plans: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: number
+          is_default: boolean
+          name: string | null
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: number
+          is_default?: boolean
+          name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: number
+          is_default?: boolean
+          name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
@@ -195,6 +264,11 @@ export type Database = {
       }
       statement_lines: {
         Row: {
+          breakdown: Json
+          plan_id: number | null
+          plan_overridden: boolean
+          plan_snapshot: Json | null
+          work: Json
           allowance: number
           basic: number
           days: number | null
@@ -215,6 +289,11 @@ export type Database = {
           wed: boolean
         }
         Insert: {
+          breakdown?: Json
+          plan_id?: number | null
+          plan_overridden?: boolean
+          plan_snapshot?: Json | null
+          work?: Json
           allowance?: number
           basic?: number
           days?: number | null
@@ -235,6 +314,11 @@ export type Database = {
           wed?: boolean
         }
         Update: {
+          breakdown?: Json
+          plan_id?: number | null
+          plan_overridden?: boolean
+          plan_snapshot?: Json | null
+          work?: Json
           allowance?: number
           basic?: number
           days?: number | null
@@ -273,6 +357,8 @@ export type Database = {
       }
       statements: {
         Row: {
+          plan_id: number | null
+          plan_snapshot: Json | null
           basic_rate: number
           created_at: string
           entry_no: number
@@ -298,6 +384,8 @@ export type Database = {
           week_ending: string
         }
         Insert: {
+          plan_id?: number | null
+          plan_snapshot?: Json | null
           basic_rate: number
           created_at?: string
           entry_no?: number
@@ -323,6 +411,8 @@ export type Database = {
           week_ending: string
         }
         Update: {
+          plan_id?: number | null
+          plan_snapshot?: Json | null
           basic_rate?: number
           created_at?: string
           entry_no?: number
@@ -432,6 +522,8 @@ export type Database = {
       }
     }
     Functions: {
+      create_wage_plan: { Args: { p: Json }; Returns: number }
+      list_wage_plans: { Args: never; Returns: Json }
       add_road: {
         Args: { p_code: string; p_length_km?: number; p_name: string }
         Returns: undefined
@@ -718,6 +810,7 @@ export type Row<T extends keyof PublicTables> = PublicTables[T]['Row']
 export type Profile = Row<'profiles'>
 export type Road = Row<'roads'>
 export type WageRate = Row<'wage_rates'>
+export type WagePlanRow = Row<'wage_plans'>
 export type Labourer = Row<'labourers'>
 export type Statement = Row<'statements'>
 export type StatementLine = Row<'statement_lines'>

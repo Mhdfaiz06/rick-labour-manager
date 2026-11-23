@@ -19,12 +19,13 @@ import { formatRupees } from '../../lib/money'
 import { friendlyError } from '../../lib/errors'
 import { S } from '../../lib/strings'
 import type { Labourer } from '../../lib/database.types'
-import { listWageRates, rateFor, roadName } from '../common/api'
+import { listWagePlans, roadName } from '../common/api'
 import { useRoads } from '../common/useRoads'
 import { listLabourers } from '../labourers/api'
 import { clearDraft, hasContent, loadDraft, newDraft, newLine, saveDraft, type Draft, type DraftLine } from './draft'
 import { draftFromRejected, lastWeekLines, submitStatement } from './api'
 import { labourerProblems, weekSiteProblems, allProblems } from './validation'
+import { entryPlan, linePlan } from './planChoice'
 import { StepWeekSite } from './StepWeekSite'
 import { StepReview } from './StepReview'
 import { LabourerCard } from './LabourerCard'
@@ -41,7 +42,7 @@ export default function EntryPage() {
   const [params] = useSearchParams()
   const resendId = params.get('resend')
   const roads = useRoads()
-  const rates = useAsync(listWageRates, [])
+  const plansQ = useAsync(listWagePlans, [])
   const latest = latestAllowedWeek()
 
   const [stored, setDraft] = useState<Draft>(() => loadDraft(uid) ?? newDraft('', latest))
@@ -59,7 +60,9 @@ export default function EntryPage() {
   // A single accessible road is preselected.
   const road = stored.road || (roads.mine.length === 1 ? roads.mine[0].code : '')
   const draft = useMemo<Draft>(() => ({ ...stored, road }), [stored, road])
-  const rate = draft.week && rates.data ? rateFor(rates.data, draft.week) : null
+  // Supervisors only ever get active plans; the DGM gets all, so filter here too.
+  const plans = useMemo(() => plansQ.data?.filter((p) => p.active) ?? null, [plansQ.data])
+  const plan = plans ? entryPlan(draft, plans) : null
   const labourers = useAsync(() => (road ? listLabourers(road) : Promise.resolve([])), [road])
 
   // Save on every change (only once something has been typed).
@@ -150,7 +153,7 @@ export default function EntryPage() {
     setSending(true)
     setSendError(null)
     try {
-      const id = await submitStatement(draft)
+      const id = await submitStatement(draft, plans ?? [])
       clearDraft(uid)
       setSentId(id)
     } catch (e) {
@@ -169,12 +172,17 @@ export default function EntryPage() {
     if (resendId) navigate('/entry', { replace: true })
   }
 
-  const totals = rate ? computeTotals(draft.lines, rate) : null
-  const step1Problems = weekSiteProblems(draft, latest)
-  const step2Problems = labourerProblems(draft, rate)
+  const linePlans = plans ? draft.lines.map((l) => linePlan(l, plan, plans)) : []
+  const totals =
+    plans && linePlans.every(Boolean)
+      ? computeTotals(draft.lines.map((l, i) => ({ line: l, plan: linePlans[i] as NonNullable<(typeof linePlans)[number]> })))
+      : null
+  const step1Problems = weekSiteProblems(draft, latest, plans)
+  const step2Problems = labourerProblems(draft, plans)
   const inactive = new Set((labourers.data ?? []).filter((l) => !l.active).map((l) => l.id))
   const problems = [
-    ...allProblems(draft, rate, latest),
+    ...allProblems(draft, plans, latest),
+    ...(plansQ.status === 'error' && !plans ? [plansQ.error] : []),
     ...draft.lines
       .filter((l) => inactive.has(l.labourer_id))
       .map((l) => `${l.name} is marked inactive. Turn them back on in Labourers first.`),
@@ -253,6 +261,8 @@ export default function EntryPage() {
             draft={draft}
             roads={roads.mine}
             supervisorName={profile.full_name}
+            plans={plans}
+            plan={plan}
             showErrors={showErrors}
             onChange={update}
           />
@@ -279,6 +289,12 @@ export default function EntryPage() {
             {draft.lines.length >= MAX_LABOURERS && <p className="text-sm text-muted">{S.entry.maxReached}</p>}
             {draft.lines.length === 0 ? (
               <EmptyState icon={Users} message={S.entry.noLabourers} hint={S.entry.noLabourersHint} />
+            ) : !plans ? (
+              plansQ.status === 'error' ? (
+                <ErrorCard message={plansQ.error} onRetry={plansQ.reload} />
+              ) : (
+                <SkeletonList rows={2} />
+              )
             ) : (
               draft.lines.map((l, i) => (
                 <LabourerCard
@@ -286,7 +302,9 @@ export default function EntryPage() {
                   index={i}
                   line={l}
                   week={draft.week}
-                  rates={rate}
+                  plans={plans}
+                  entryPlan={plan}
+                  plan={linePlans[i] ?? null}
                   onChange={changeLine}
                   onRemove={removeLine}
                 />
@@ -302,7 +320,8 @@ export default function EntryPage() {
           <StepReview
             draft={draft}
             roadLabel={roadName(roads.all, draft.road)}
-            rates={rate}
+            plans={plans ?? []}
+            plan={plan}
             problems={problems}
             sendError={sendError}
           />

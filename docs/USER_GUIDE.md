@@ -51,6 +51,8 @@ Tap the big **+ New entry** button.
 - **Road:** choose KK Road or VC Road (already chosen if you only have one).
 - **Week ending (Saturday):** the current week is chosen for you.
 - **Section / chainage:** type it, for example `Ch 12+400 – 14+000`.
+- **Wage plan:** the default plan is already chosen. Pick another if the DGM told you to. The rates of the
+  chosen plan are shown under it. It applies to everyone in this entry.
 - Tap **Next**.
 
 ### Step 2 – Labourers
@@ -59,7 +61,10 @@ Tap the big **+ New entry** button.
 - **Copy from last week** adds the same people as your last statement for this road.
 - For each labourer:
   - tap the **days** they worked (Mon–Sat), or **All 6 days**;
-  - set **grass-cutting days** with − / + (cannot be more than days worked);
+  - **Wage plan:** "Same as entry" unless this one labourer is paid on a different plan – then choose it
+    (the card shows **Own plan**);
+  - set the days for each kind of work in the plan (for example **Grass cutting days**) with − / +
+    (cannot be more than days worked);
   - type any **deduction (advance)** in rupees.
 - Their **Net** pay shows at the bottom of each card. The running total is at the bottom of the screen.
 - Removed someone by mistake? Tap **Undo**.
@@ -128,7 +133,11 @@ changed from the app. Its activity is shown in the Activity log like everyone el
 
 ## 8. Other DGM tools
 
-- **Wage rates:** More → Wage rates → **Add rate** with the start date. Old statements keep the rate they were made with.
+- **Wage plans:** More → Wage plans → **Add plan**. A plan has a basic wage per day and, if needed, grass cutting
+  per day. The name is optional (leave it empty and it is named from the rates, like "BW:850; GC:150"); add a
+  description if useful. Switch **Active** off to hide a plan from supervisors; switch **Default** on for the plan
+  that new entries start with. Every entry keeps a copy of the rates it was sent with, so changing plans never
+  changes entries already sent.
 - **Roads:** More → Roads → **Add road**. Give a short code of 2–4 letters (like `MR`; it can't be
   changed later), the road name, and the length if you know it. Then give supervisors access to it in
   **Users**. A road can be renamed any time; it can only be removed if nothing uses it yet.

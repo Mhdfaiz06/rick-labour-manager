@@ -1,42 +1,93 @@
 import { describe, expect, it } from 'vitest'
-import { allDays, computeLine, computeTotals, emptyDays, lineProblems } from './wages'
+import { allDays, cleanWork, computeLine, computeTotals, emptyDays, lineProblems } from './wages'
+import { autoName, planSpec, suggestCode, type PlanSnapshot } from './plans'
 import { formatRupees, parseRupees } from './money'
 
-const rates = { basic_rate: 850, grass_rate: 150 }
+const plan: PlanSnapshot = {
+  id: 1,
+  version: 1,
+  name: 'BW:850; GC:150',
+  description: null,
+  components: [
+    { kind: 'basic', code: 'BW', name: 'Basic wage', rate: 850 },
+    { kind: 'work', code: 'GC', name: 'Grass cutting', rate: 150 },
+  ],
+}
+const plan2: PlanSnapshot = {
+  id: 2,
+  version: 3,
+  name: 'Monsoon',
+  description: 'Drains',
+  components: [
+    { kind: 'basic', code: 'BW', name: 'Basic wage', rate: 900 },
+    { kind: 'work', code: 'GC', name: 'Grass cutting', rate: 350 },
+    { kind: 'work', code: 'WD', name: 'Weeding', rate: 400 },
+  ],
+}
+const mon = { ...emptyDays(), mon: true }
 
 describe('wage maths (mirrors the database)', () => {
   it('acceptance example: 6 days + 2 grass − ₹500 = ₹4,900', () => {
-    const r = computeLine({ days: allDays(), grass_days: 2, deduction: 500 }, rates)
-    expect(r).toEqual({ days: 6, basic: 5100, allowance: 300, gross: 5400, net: 4900 })
+    const r = computeLine({ days: allDays(), work: { GC: 2 }, deduction: 500 }, plan)
+    expect(r).toMatchObject({ days: 6, basic: 5100, allowance: 300, gross: 5400, net: 4900 })
+    expect(r.breakdown).toEqual([
+      { kind: 'basic', code: 'BW', name: 'Basic wage', qty: 6, rate: 850, amount: 5100 },
+      { kind: 'work', code: 'GC', name: 'Grass cutting', qty: 2, rate: 150, amount: 300 },
+    ])
   })
 
-  it('totals add up', () => {
-    const t = computeTotals(
-      [
-        { days: allDays(), grass_days: 2, deduction: 500 },
-        { days: { ...emptyDays(), mon: true, tue: true }, grass_days: 0, deduction: 0 },
-      ],
-      rates,
-    )
-    expect(t).toEqual({ labourers: 2, days: 8, grass_days: 2, basic: 6800, allowance: 300, deduction: 500, net: 6600 })
+  it('several work types in one plan', () => {
+    const r = computeLine({ days: { ...mon, tue: true, wed: true }, work: { GC: 2, WD: 1 }, deduction: 100 }, plan2)
+    expect(r.net).toBe(3 * 900 + 2 * 350 + 400 - 100)
+    expect(r.breakdown.map((b) => b.code)).toEqual(['BW', 'GC', 'WD'])
   })
 
-  it('flags grass days above attendance', () => {
-    const p = lineProblems('Ravi', { days: { ...emptyDays(), mon: true }, grass_days: 2, deduction: 0 }, rates)
-    expect(p).toEqual(["Ravi: grass-cutting days (2) can't be more than attendance days (1)."])
+  it('work codes not in the plan are ignored (and dropped when sending)', () => {
+    expect(computeLine({ days: allDays(), work: { WD: 3 }, deduction: 0 }, plan).allowance).toBe(0)
+    expect(cleanWork({ WD: 3, GC: 0 }, plan)).toEqual({})
+    expect(cleanWork({ WD: 3, GC: 2 }, plan2)).toEqual({ WD: 3, GC: 2 })
+  })
+
+  it('totals add up across labourers on different plans (per-labourer override)', () => {
+    const t = computeTotals([
+      { line: { days: allDays(), work: { GC: 2 }, deduction: 500 }, plan },
+      { line: { days: { ...mon, tue: true }, work: { WD: 1 }, deduction: 0 }, plan: plan2 },
+    ])
+    expect(t).toEqual({ labourers: 2, days: 8, basic: 5100 + 1800, allowance: 300 + 400, deduction: 500, net: 4900 + 2200 })
+  })
+
+  it('flags work days above attendance', () => {
+    const p = lineProblems('Ravi', { days: mon, work: { GC: 2 }, deduction: 0 }, plan)
+    expect(p).toEqual(["Ravi: grass cutting days (2) can't be more than attendance days (1)."])
   })
 
   it('flags deduction above gross', () => {
-    const p = lineProblems('Ravi', { days: { ...emptyDays(), mon: true }, grass_days: 0, deduction: 851 }, rates)
+    const p = lineProblems('Ravi', { days: mon, work: {}, deduction: 851 }, plan)
     expect(p).toEqual(["Ravi: deduction (₹851) can't be more than their earnings (₹850)."])
   })
 
   it('flags zero days', () => {
-    expect(lineProblems('Ravi', { days: emptyDays(), grass_days: 0, deduction: 0 }, rates)).toHaveLength(1)
+    expect(lineProblems('Ravi', { days: emptyDays(), work: {}, deduction: 0 }, plan)).toHaveLength(1)
   })
 
   it('valid line has no problems', () => {
-    expect(lineProblems('Ravi', { days: allDays(), grass_days: 6, deduction: 6000 }, rates)).toEqual([])
+    expect(lineProblems('Ravi', { days: allDays(), work: { GC: 6 }, deduction: 6000 }, plan)).toEqual([])
+  })
+})
+
+describe('wage plans', () => {
+  it('auto name puts the basic wage first', () => {
+    expect(autoName([plan2.components[2], plan2.components[0], plan2.components[1]])).toBe('BW:900; WD:400; GC:350')
+    expect(autoName(plan.components)).toBe('BW:850; GC:150')
+  })
+  it('spec lists every work type with its rate', () => {
+    expect(planSpec(plan)).toBe('Basic wage ₹850 · Grass cutting ₹150')
+  })
+  it('suggests short codes from names', () => {
+    expect(suggestCode('Weeding')).toBe('WE')
+    expect(suggestCode('Drain cleaning')).toBe('DC')
+    expect(suggestCode('Drain cleaning', ['DC'])).toBe('DC2')
+    expect(suggestCode('  ')).toBe('W')
   })
 })
 

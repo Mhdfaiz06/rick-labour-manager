@@ -78,7 +78,7 @@ select throws_ok($$insert into public.labourers (road_code, full_name) values ('
 -- Business-rule validation (client bypassed)
 select throws_ok($$select public.submit_statement('{"road_code":"KK","week_ending":"2026-11-14","section":"C",
   "lines":[{"labourer_id":"11111111-0000-0000-0000-000000000002","days":{"mon":true},"grass_days":2}]}'::jsonb)$$,
-  'P0001', 'Suresh M: grass-cutting days (2) can''t be more than attendance days (1).', 'grass days > attendance days rejected');
+  'P0001', 'Suresh M: grass cutting days (2) can''t be more than attendance days (1).', 'grass days > attendance days rejected');
 select throws_ok($$select public.submit_statement('{"road_code":"KK","week_ending":"2026-11-14","section":"C",
   "lines":[{"labourer_id":"11111111-0000-0000-0000-000000000002","days":{"mon":true},"deduction":851}]}'::jsonb)$$,
   'P0001', 'Suresh M: deduction (₹851) can''t be more than their earnings (₹850).', 'deduction > gross rejected');
@@ -113,8 +113,8 @@ select throws_ok($$update public.labourers set road_code = 'VC'$$, '42501', null
 -- Review blocked for non-admin
 select throws_ok(format($$select public.review_statement('%s', 'approved', null)$$, current_setting('t.s1')),
   'P0001', 'Only the DGM can approve or reject statements.', 'supervisor cannot review');
-select throws_ok($$select public.add_wage_rate('2026-12-01', 900, 150)$$,
-  'P0001', 'Only the DGM can change wage rates.', 'supervisor cannot add wage rate');
+select throws_ok($$select public.create_wage_plan('{"components":[{"kind":"basic","code":"BW","name":"Basic wage","rate":900}]}')$$,
+  'P0001', 'Only the DGM can change wage plans.', 'supervisor cannot add a wage plan');
 select is((select count(*) from public.audit_log), 0::bigint, 'supervisor cannot read audit log');
 select is((select jsonb_array_length(public.dashboard_summary() -> 'roads')), 1, 'KK supervisor dashboard shows only KK');
 reset role;
@@ -149,7 +149,9 @@ select throws_ok(format($$select public.review_statement('%s', 'approved', null)
 select is((select count(*) from public.audit_log where action = 'statement.rejected'), 1::bigint, 'rejection is in the audit log');
 
 -- Rate change does not alter existing statements
-select lives_ok($$select public.add_wage_rate('2026-11-01', 900, 200)$$, 'admin adds a new wage rate');
+select lives_ok($$select public.create_wage_plan('{"is_default":true,"components":[
+  {"kind":"basic","code":"BW","name":"Basic wage","rate":900},{"kind":"work","code":"GC","name":"Grass cutting","rate":200}]}')$$,
+  'admin adds a new default wage plan');
 select is((select basic_rate from public.statements where id = current_setting('t.s1')::uuid), 850,
   'existing statement keeps its snapshot rate');
 reset role;
@@ -164,7 +166,7 @@ select ok(set_config('t.s2', public.submit_statement(format($j${
             "grass_days":2,"deduction":500}]}$j$, current_setting('t.s1'))::jsonb)::text, true) is not null,
   'same road/week/section allowed again after rejection (fix and resend)');
 select is((select total_net from public.statements where id = current_setting('t.s2')::uuid), 6*900 + 2*200 - 500,
-  'new statement snapshots the new rate');
+  'new statement uses the new default plan');
 reset role;
 
 -- ------------------------------------------------------------------ approve + immutability
@@ -172,9 +174,9 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select lives_ok(format($$select public.review_statement('%s', 'approved', 'OK')$$, current_setting('t.s2')), 'admin approves');
 select is((select jsonb_array_length(public.dashboard_summary() -> 'roads')), 2, 'admin dashboard shows both roads');
-select is((select count(*) from public.audit_log where action in ('statement.submitted','statement.approved','rate.created')
+select is((select count(*) from public.audit_log where action in ('statement.submitted','statement.approved','plan.created')
   and actor::text ~ '^[a-e]0000000-0000-0000-0000-000000000001$'), 4::bigint,
-  'submit, approve and rate change are in the audit log');
+  'submit, approve and plan change are in the audit log');
 reset role;
 
 -- Even the database owner / service role can't change an approved statement.

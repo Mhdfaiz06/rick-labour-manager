@@ -12,7 +12,7 @@ One protected super-user above the DGM, for maintenance. Mobile **0000009895**, 
 | Protection | Nobody else can create, change, deactivate, reset or delete the developer, and nobody can be promoted to developer. This is enforced by a database trigger (`profiles_protect_developer`), by the `admin-users` function, and by having no direct write access for app users. The DGM sees the account as "Developer (system) – protected" with no buttons. |
 | Developer tools | All go through the `developer` Edge Function. It verifies the session, checks role = developer, and only then uses the service key to call `dev_*` database functions. Each change and its audit entry are written together. |
 | Audit | Every developer change is in `audit_log` with who, when, table, record, and old and new values. Nobody (not even the developer or the database owner) can edit or delete audit entries. |
-| Not possible on purpose | Typing money totals (calculated by the database), changing approved or rejected statements (they are final), editing `audit_log`, editing users in the data browser (use Users so logins stay in step), bulk delete, or emptying a table. |
+| Not possible on purpose | Typing money totals (calculated by the database), changing approved or rejected statements (they are final), editing `audit_log`, editing users, wage plans, statements or statement lines in the data browser (they are view-only there: use Users, Wage plans and the Entries tab, which keep copies, history and the log right), or emptying a table. |
 
 ## Set up (one time)
 

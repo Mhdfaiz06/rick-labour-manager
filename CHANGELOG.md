@@ -2,6 +2,17 @@
 
 One entry per version. Newest first.
 
+## 2.2.2 – 2026-11-23
+- **Wage plans** replace dated wage rates (More → Wage plans). The DGM can add several plans: optional name
+  (auto name like "BW:850; GC:150"), description, basic wage and grass-cutting rate per day, Active, Default.
+- The current wage rate became the Default plan; existing entries keep exactly the amounts they had.
+- Supervisors choose a plan for the whole entry (default preselected) and can change it for one labourer
+  ("Own plan"). Only active plans can be chosen.
+- On send, the entry and every labourer line store a copy of the plan and its rates; totals, approvals, print
+  and CSV always use that copy. Statements, print and CSV show the plan name and rates; labourers on their own
+  plan are marked.
+- CSV columns: plan name and rates, work days and "Other work" replace the fixed grass columns.
+
 ## 2.2.1 – 2026-11-23
 - Developer → **Entries**: every entry of any status, with filters (status, sent by, week dates, search).
 - Delete one entry (type DELETE) or **Delete all (filtered)** (type DELETE <count> ENTRIES). Revisions made from a

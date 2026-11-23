@@ -16,7 +16,6 @@ export function TotalsCard({ totals, title = S.entry.summary }: { totals: Totals
       <dl className="divide-y divide-border">
         {row(S.entry.labourersCount, formatNumber(totals.labourers))}
         {row(S.entry.totalDays, formatNumber(totals.days))}
-        {row(S.entry.totalGrass, formatNumber(totals.grass_days))}
         {row(S.entry.basic, formatRupees(totals.basic))}
         {row(S.entry.allowance, formatRupees(totals.allowance))}
         {row(S.entry.deductions, `− ${formatRupees(totals.deduction)}`)}

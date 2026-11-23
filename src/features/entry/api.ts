@@ -1,23 +1,36 @@
 import { supabase } from '../../lib/supabase'
-import { DAY_KEYS, emptyDays, type Days } from '../../lib/wages'
+import { cleanWork, DAY_KEYS, emptyDays, type Days, type Work } from '../../lib/wages'
+import type { WagePlan } from '../../lib/plans'
+import type { Json } from '../../lib/database.types'
 import type { Draft, DraftLine } from './draft'
+import { entryPlan, linePlan } from './planChoice'
 import { notifyStatementsChanged } from '../../lib/events'
 
-/** Send for approval. The database recomputes every amount; only inputs are sent. */
-export async function submitStatement(d: Draft): Promise<string> {
-  const payload = {
+/** What is sent: inputs only (the database recomputes every amount from the plan copies). */
+export function buildPayload(d: Draft, plans: WagePlan[]) {
+  const entry = entryPlan(d, plans)
+  return {
     road_code: d.road,
     week_ending: d.week,
     section: d.section.trim(),
+    plan_id: entry?.id ?? null,
     resubmission_of: d.resubmissionOf,
-    lines: d.lines.map((l) => ({
-      labourer_id: l.labourer_id,
-      days: l.days,
-      grass_days: l.grass_days,
-      deduction: l.deduction,
-    })),
+    lines: d.lines.map((l) => {
+      const plan = linePlan(l, entry, plans)
+      return {
+        labourer_id: l.labourer_id,
+        days: l.days,
+        plan_id: l.planId !== null && l.planId !== entry?.id ? l.planId : null,
+        work: plan ? cleanWork(l.work, plan) : l.work,
+        deduction: l.deduction,
+      }
+    }),
   }
-  const { data, error } = await supabase.rpc('submit_statement', { p: payload })
+}
+
+/** Send for approval. */
+export async function submitStatement(d: Draft, plans: WagePlan[]): Promise<string> {
+  const { data, error } = await supabase.rpc('submit_statement', { p: buildPayload(d, plans) })
   if (error) throw error
   notifyStatementsChanged()
   return data
@@ -26,8 +39,10 @@ export async function submitStatement(d: Draft): Promise<string> {
 type LineRow = {
   labourer_id: string
   labourer_name: string
-  grass_days: number
   deduction: number
+  plan_id: number | null
+  plan_overridden: boolean
+  work: Json
 } & Days
 
 function toDraftLine(r: LineRow, keepAmounts: boolean): DraftLine {
@@ -36,16 +51,18 @@ function toDraftLine(r: LineRow, keepAmounts: boolean): DraftLine {
     labourer_id: r.labourer_id,
     name: r.labourer_name,
     days: keepAmounts ? days : emptyDays(),
-    grass_days: keepAmounts ? r.grass_days : 0,
+    planId: keepAmounts && r.plan_overridden ? r.plan_id : null,
+    work: keepAmounts && r.work && typeof r.work === 'object' && !Array.isArray(r.work) ? (r.work as Work) : {},
     deduction: keepAmounts ? r.deduction : 0,
   }
 }
 
-const LINE_COLS = 'labourer_id, labourer_name, mon, tue, wed, thu, fri, sat, grass_days, deduction, position'
+const LINE_COLS =
+  'labourer_id, labourer_name, mon, tue, wed, thu, fri, sat, deduction, plan_id, plan_overridden, work, position'
 
 /**
  * Labourers from my most recent statement on this road — same section if there is one,
- * otherwise any section. Copies WHO worked only; days, grass days and deductions start empty
+ * otherwise any section. Copies WHO worked only; days, work days and deductions start empty
  * (copied attendance would be too easy to send unchanged by mistake).
  */
 export async function lastWeekLines(userId: string, road: string, section: string): Promise<DraftLine[]> {
@@ -84,6 +101,7 @@ export async function draftFromRejected(statementId: string): Promise<Omit<Draft
     road: s.road_code,
     week: s.week_ending,
     section: s.section,
+    planId: s.plan_id,
     lines: lines.map((l) => toDraftLine(l, true)),
     resubmissionOf: s.id,
   }

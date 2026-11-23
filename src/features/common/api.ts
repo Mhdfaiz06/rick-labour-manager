@@ -1,8 +1,8 @@
 // Reference data shared by several screens.
 import { supabase } from '../../lib/supabase'
 import { cached } from '../../lib/cache'
-import type { Profile, Road, WageRate } from '../../lib/database.types'
-import type { Rates } from '../../lib/wages'
+import type { Profile, Road } from '../../lib/database.types'
+import type { WagePlan } from '../../lib/plans'
 import { S } from '../../lib/strings'
 
 export async function listRoads(): Promise<Road[]> {
@@ -19,20 +19,13 @@ export function accessibleRoads(profile: Profile, roads: Road[]): Road[] {
   return roads.filter((r) => r.code === profile.road_access)
 }
 
-export async function listWageRates(): Promise<WageRate[]> {
-  return cached('rates', async () => {
-    const { data, error } = await supabase.from('wage_rates').select('*').order('effective_from', { ascending: false })
+/** Wage plans: the DGM gets all, everyone else only active ones (checked in the database). */
+export async function listWagePlans(): Promise<WagePlan[]> {
+  return cached('plans', async () => {
+    const { data, error } = await supabase.rpc('list_wage_plans')
     if (error) throw error
-    return data
+    return (data ?? []) as unknown as WagePlan[]
   })
-}
-
-/** Rate in force on a date (same rule as the DB function rate_for). */
-export function rateFor(rates: WageRate[], date: string): Rates | null {
-  const r = rates
-    .filter((x) => x.effective_from <= date)
-    .sort((a, b) => (a.effective_from < b.effective_from ? 1 : -1))[0]
-  return r ? { basic_rate: r.basic_rate, grass_rate: r.grass_rate } : null
 }
 
 export function roadName(roads: Road[], code: string): string {

@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(17);
+select plan(31);
 
 -- ------------------------------------------------------------------ fixtures
 insert into auth.users (id, email) values
@@ -100,6 +100,63 @@ select is((public.dev_delete_entries_filtered(current_setting('t.dev')::uuid, '{
   'v2.2.1: bulk delete removes the filtered entries');
 select ok(exists (select 1 from public.audit_log where action = 'dev.entries_deleted' and (details ->> 'count')::int = 1),
   'v2.2.1: bulk delete is logged');
+
+-- ================================================================== v2.2.2 wage plans
+select ok(public.default_plan_id() is not null, 'v2.2.2: there is a default plan');
+select ok(not exists (select 1 from public.statements where plan_snapshot is null)
+          and not exists (select 1 from public.statement_lines where plan_snapshot is null),
+  'v2.2.2: every existing entry and line has a plan copy');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select set_config('t.p1', public.create_wage_plan($j${"description":"T22 plan one","components":[
+  {"kind":"basic","code":"BW","name":"Basic wage","rate":900},
+  {"kind":"work","code":"GC","name":"Grass cutting","rate":300},
+  {"kind":"work","code":"WD","name":"Weeding","rate":400}]}$j$)::text, true);
+select set_config('t.p2', public.create_wage_plan($j${"name":"T22 Two","components":[
+  {"kind":"basic","code":"BW","name":"Basic wage","rate":1000}]}$j$)::text, true);
+select set_config('t.p3', public.create_wage_plan($j${"name":"T22 Off","active":false,"components":[
+  {"kind":"basic","code":"BW","name":"Basic wage","rate":500}]}$j$)::text, true);
+select is((select x ->> 'name' from jsonb_array_elements(public.list_wage_plans()) x where (x ->> 'id')::bigint = current_setting('t.p1')::bigint), 'BW:900; GC:300; WD:400',
+  'v2.2.2: a plan without a name is named from its rates');
+select throws_ok($$select public.create_wage_plan('{"components":[{"kind":"work","code":"GC","name":"Grass","rate":1}]}')$$,
+  'P0001', 'A wage plan needs exactly one basic wage.', 'v2.2.2: a plan needs a basic wage');
+select throws_ok($$select public.create_wage_plan('{"is_default":true,"active":false,"components":[{"kind":"basic","code":"BW","name":"B","rate":1}]}')$$,
+  'P0001', 'The default plan must be active.', 'v2.2.2: the default plan must be active');
+
+-- Supervisor: only active plans; entry plan + per-labourer override; copies stored.
+select set_config('request.jwt.claims', '{"sub":"b2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select ok(not exists (select 1 from jsonb_array_elements(public.list_wage_plans()) x where x ->> 'name' = 'T22 Off')
+          and exists (select 1 from jsonb_array_elements(public.list_wage_plans()) x where x ->> 'name' = 'T22 Two'),
+  'v2.2.2: supervisors see only active plans');
+select is((select count(*) from public.wage_plans where name = 'T22 Off'), 0::bigint,
+  'v2.2.2: inactive plans are hidden from supervisors in the table too');
+select set_config('t.e5', public.submit_statement(format($j${"road_code":"KK","week_ending":"2026-10-24","section":"T22-P",
+  "plan_id":%s,
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000001","days":{"mon":true,"tue":true,"wed":true},
+            "work":{"GC":2,"WD":1},"deduction":100},
+           {"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true,"tue":true},"plan_id":%s}]}$j$,
+  current_setting('t.p1'), current_setting('t.p2'))::jsonb)::text, true);
+select is((select net from public.statement_lines where statement_id = current_setting('t.e5')::uuid and position = 1),
+  3*900 + 2*300 + 1*400 - 100, 'v2.2.2: wages from the entry plan (BW + GC + WD − deduction)');
+select is((select net from public.statement_lines where statement_id = current_setting('t.e5')::uuid and position = 2),
+  2*1000, 'v2.2.2: overridden labourer is paid from their own plan');
+select ok((select plan_overridden and plan_snapshot ->> 'name' = 'T22 Two'
+           from public.statement_lines where statement_id = current_setting('t.e5')::uuid and position = 2),
+  'v2.2.2: override is marked and its plan copy stored');
+select is((select total_net from public.statements where id = current_setting('t.e5')::uuid), 3*900 + 2*300 + 400 - 100 + 2000,
+  'v2.2.2: entry total adds both');
+select is((select jsonb_array_length(breakdown) from public.statement_lines
+           where statement_id = current_setting('t.e5')::uuid and position = 1), 3,
+  'v2.2.2: wage breakdown stored per work type');
+select throws_ok(format($j$select public.submit_statement('{"road_code":"KK","week_ending":"2026-10-24","section":"T22-Q",
+  "plan_id":%s,"lines":[{"labourer_id":"12000000-0000-0000-0000-000000000003","days":{"mon":true}}]}')$j$, current_setting('t.p3')),
+  'P0001', 'That wage plan is not available any more. Choose another.', 'v2.2.2: an inactive plan cannot be used');
+select throws_ok(format($j$select public.submit_statement('{"road_code":"KK","week_ending":"2026-10-24","section":"T22-R",
+  "plan_id":%s,"lines":[{"labourer_id":"12000000-0000-0000-0000-000000000003","days":{"mon":true},"work":{"WD":1}}]}')$j$,
+  current_setting('t.p2')),
+  'P0001', 'T22 Lab Three: "WD" is not part of the wage plan T22 Two.', 'v2.2.2: work types must be in the plan');
+reset role;
 
 select * from finish();
 rollback;

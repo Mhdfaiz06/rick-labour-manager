@@ -11,6 +11,7 @@ import { formatRupees } from '../../lib/money'
 import { DAY_KEYS } from '../../lib/wages'
 import { S } from '../../lib/strings'
 import { listRoads, roadName } from '../common/api'
+import { asSnapshot, planSpec, workSummary } from '../../lib/plans'
 import { getStatement } from './api'
 
 /** Clean A4 statement for printing / Save as PDF. Always light, no navigation. */
@@ -39,6 +40,7 @@ export default function PrintPage() {
 
   const { lines } = q.data.detail
   const dates = weekDates(s.week_ending)
+  const plan = asSnapshot(s.plan_snapshot)
   const th = 'border border-[#999] px-1.5 py-1 font-semibold'
   const td = 'border border-[#999] px-1.5 py-1'
 
@@ -72,7 +74,7 @@ export default function PrintPage() {
             </tr>
             <tr>
               <td className="py-0.5"><b>{S.statements.status}:</b> {S.status[s.status]}{s.reviewed_at ? ` (${formatDateTime(s.reviewed_at)}${s.reviewer_name ? `, ${s.reviewer_name}` : ''})` : ''}</td>
-              <td className="py-0.5"><b>{S.statements.ratesUsed}:</b> {formatRupees(s.basic_rate)}/day, {formatRupees(s.grass_rate)}/grass day</td>
+              <td className="py-0.5"><b>{S.entry.planUsed}:</b> {plan?.name ?? '—'}{plan ? ` (${planSpec(plan)}, per day)` : ''}</td>
             </tr>
             {s.review_note && (
               <tr>
@@ -91,7 +93,7 @@ export default function PrintPage() {
                 <th key={d} className={th}>{dayName(d)}<br />{Number(d.slice(8))}</th>
               ))}
               <th className={th}>{S.statements.daysShort}</th>
-              <th className={th}>{S.statements.grassShort}</th>
+              <th className={th}>{S.statements.workShort}</th>
               <th className={th}>{S.statements.basicShort}</th>
               <th className={th}>{S.statements.allowanceShort}</th>
               <th className={th}>{S.statements.deductionShort}</th>
@@ -102,12 +104,15 @@ export default function PrintPage() {
             {lines.map((l) => (
               <tr key={l.id} className="break-inside-avoid">
                 <td className={`${td} text-center`}>{l.position}</td>
-                <td className={td}>{l.labourer_name}</td>
+                <td className={td}>
+                  {l.labourer_name}
+                  {l.plan_overridden && <span className="block text-[8pt]">({S.entry.ownPlan}: {asSnapshot(l.plan_snapshot)?.name})</span>}
+                </td>
                 {DAY_KEYS.map((k) => (
                   <td key={k} className={`${td} text-center`}>{l[k] ? 'P' : 'A'}</td>
                 ))}
                 <td className={`${td} text-right`}>{l.days}</td>
-                <td className={`${td} text-right`}>{l.grass_days}</td>
+                <td className={td}>{workSummary(l.breakdown)}</td>
                 <td className={`${td} text-right`}>{formatRupees(l.basic)}</td>
                 <td className={`${td} text-right`}>{formatRupees(l.allowance)}</td>
                 <td className={`${td} text-right`}>{formatRupees(l.deduction)}</td>
@@ -117,7 +122,7 @@ export default function PrintPage() {
             <tr className="bg-[#eee] font-bold">
               <td className={td} colSpan={8}>{S.statements.total} ({s.labourer_count} {S.statements.labourers.toLowerCase()})</td>
               <td className={`${td} text-right`}>{s.total_days}</td>
-              <td className={`${td} text-right`}>{s.total_grass_days}</td>
+              <td className={td} />
               <td className={`${td} text-right`}>{formatRupees(s.total_basic)}</td>
               <td className={`${td} text-right`}>{formatRupees(s.total_allowance)}</td>
               <td className={`${td} text-right`}>{formatRupees(s.total_deduction)}</td>

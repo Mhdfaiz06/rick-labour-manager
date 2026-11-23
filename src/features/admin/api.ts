@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase'
 import { functionError, UserMessage } from '../../lib/errors'
-import type { AuditEntry, Profile, Role, RoadAccessValue, WageRate } from '../../lib/database.types'
+import type { PlanComponent } from '../../lib/plans'
+import type { AuditEntry, Json, Profile, Role, RoadAccessValue, WageRate } from '../../lib/database.types'
 
 export interface ManagedUser extends Profile {
   last_sign_in_at: string | null
@@ -43,13 +44,19 @@ export async function listRates(): Promise<WageRate[]> {
   return data
 }
 
-export async function addRate(effectiveFrom: string, basic: number, grass: number): Promise<void> {
-  const { error } = await supabase.rpc('add_wage_rate', {
-    p_effective_from: effectiveFrom,
-    p_basic: basic,
-    p_grass: grass,
-  })
+// ------------------------------------------------------------------ wage plans
+export interface PlanInput {
+  name: string
+  description: string
+  active: boolean
+  is_default: boolean
+  components: PlanComponent[]
+}
+
+export async function createPlan(p: PlanInput): Promise<number> {
+  const { data, error } = await supabase.rpc('create_wage_plan', { p: p as unknown as Json })
   if (error) throw error
+  return data
 }
 
 // ------------------------------------------------------------------ roads

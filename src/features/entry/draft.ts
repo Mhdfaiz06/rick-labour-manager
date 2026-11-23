@@ -1,21 +1,25 @@
 // The weekly-entry draft lives on the phone (localStorage), one per user.
 // It is saved on every change and removed after a successful send.
 import { readJson, writeJson } from '../../lib/storage'
-import { emptyDays, type Days } from '../../lib/wages'
+import { emptyDays, type Days, type Work } from '../../lib/wages'
 
 export interface DraftLine {
   labourer_id: string
   name: string
   days: Days
-  grass_days: number
+  /** null = same plan as the entry. */
+  planId: number | null
+  work: Work
   deduction: number
 }
 
 export interface Draft {
-  v: 1
+  v: 2
   road: string
   week: string
   section: string
+  /** null = the default plan. */
+  planId: number | null
   lines: DraftLine[]
   step: 1 | 2 | 3
   resubmissionOf: string | null
@@ -25,21 +29,57 @@ export interface Draft {
 const key = (userId: string) => `rick.draft.${userId}`
 
 export function newDraft(road = '', week = ''): Draft {
-  return { v: 1, road, week, section: '', lines: [], step: 1, resubmissionOf: null, updatedAt: Date.now() }
+  return {
+    v: 2,
+    road,
+    week,
+    section: '',
+    planId: null,
+    lines: [],
+    step: 1,
+    resubmissionOf: null,
+    updatedAt: Date.now(),
+  }
 }
 
 export function newLine(labourerId: string, name: string): DraftLine {
-  return { labourer_id: labourerId, name, days: emptyDays(), grass_days: 0, deduction: 0 }
+  return { labourer_id: labourerId, name, days: emptyDays(), planId: null, work: {}, deduction: 0 }
 }
 
-function isDraft(x: unknown): x is Draft {
-  const d = x as Draft
-  return !!d && d.v === 1 && typeof d.road === 'string' && Array.isArray(d.lines)
+interface DraftV1 {
+  v: 1
+  road: string
+  week: string
+  section: string
+  lines: { labourer_id: string; name: string; days: Days; grass_days: number; deduction: number }[]
+  step: 1 | 2 | 3
+  resubmissionOf: string | null
+  updatedAt: number
+}
+
+/** Drafts saved by the app before wage plans (v2.2.2): grass days become GC work days. */
+export function upgradeDraft(x: unknown): Draft | null {
+  const d = x as Draft | DraftV1
+  if (!d || typeof d.road !== 'string' || !Array.isArray(d.lines)) return null
+  if (d.v === 2) return d
+  if (d.v !== 1) return null
+  return {
+    ...d,
+    v: 2,
+    planId: null,
+    lines: d.lines.map((l) => ({
+      labourer_id: l.labourer_id,
+      name: l.name,
+      days: l.days,
+      planId: null,
+      work: (l.grass_days ? { GC: l.grass_days } : {}) as Work,
+      deduction: l.deduction,
+    })),
+  }
 }
 
 export function loadDraft(userId: string): Draft | null {
-  const d = readJson<unknown>(key(userId))
-  return isDraft(d) ? d : null
+  return upgradeDraft(readJson<unknown>(key(userId)))
 }
 
 export function saveDraft(userId: string, d: Draft): boolean {

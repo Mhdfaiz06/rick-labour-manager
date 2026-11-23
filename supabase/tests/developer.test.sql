@@ -93,8 +93,8 @@ select lives_ok($$select public.dev_update(public.developer_id(), 'roads', 'ZQ',
 select is((select details from public.audit_log where action = 'dev.update' and entity_id = 'ZQ' order by id desc limit 1),
   '{"table":"roads","old":{"name":"Test Road"},"new":{"name":"Test Road 2"}}'::jsonb, 'edit is audited with only the changed old and new values');
 select is((public.dev_rows('roads', 'Test Road 2') ->> 'total')::int, 1, 'search finds the record');
-select throws_ok($$select public.dev_update(public.developer_id(), 'statements', '00000000-0000-0000-0000-000000000000', '{"total_net":1}')$$,
-  'P0001', '"total_net" can''t be set by hand.', 'calculated money columns cannot be edited');
+select throws_ok($$select public.dev_update(public.developer_id(), 'labourers', '00000000-0000-0000-0000-000000000000', '{"updated_at":"2020-01-01"}')$$,
+  'P0001', '"updated_at" can''t be set by hand.', 'calculated columns cannot be edited');
 select throws_ok($$select public.dev_update(public.developer_id(), 'profiles', 'x', '{"full_name":"x"}')$$,
   'P0001', 'Users are changed on the Users page (it keeps logins in step).', 'profiles are view-only in the data browser');
 select throws_ok($$select public.dev_rows('developer_credentials')$$, 'P0001', 'Unknown table.', 'credentials cannot be browsed');

@@ -19,7 +19,7 @@ export const MAIN_NAV: NavItem[] = [
 
 export const ADMIN_NAV: NavItem[] = [
   { to: '/admin/users', label: S.nav.users, icon: Users },
-  { to: '/admin/rates', label: S.nav.rates, icon: Wallet },
+  { to: '/admin/plans', label: S.nav.plans, icon: Wallet },
   { to: '/admin/roads', label: S.nav.roads, icon: Route },
   { to: '/admin/activity', label: S.nav.activity, icon: History },
 ]
