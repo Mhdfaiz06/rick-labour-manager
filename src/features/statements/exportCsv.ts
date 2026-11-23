@@ -4,6 +4,7 @@ import { DAY_KEYS } from '../../lib/wages'
 import { S } from '../../lib/strings'
 import type { Road } from '../../lib/database.types'
 import { roadName } from '../common/api'
+import { countsForPayroll } from '../../lib/payroll'
 import { asSnapshot, workSummary, type PlanSnapshot } from '../../lib/plans'
 
 /** "BW 850; GC 150" for a CSV cell. */
@@ -13,11 +14,13 @@ import { linesFor, listAllStatements, type StatementFilters } from './api'
 /** One row per statement. Returns how many rows were written. */
 export async function exportStatements(f: StatementFilters, roads: Road[]): Promise<number> {
   const rows = await listAllStatements(f)
+  const noById = new Map(rows.map((s) => [s.id, s.entry_no]))
   const csv = toCsv(
     [
       'Entry no', 'Week ending', 'Road', 'Section', 'Supervisor', 'Status', 'Labourers', 'Attendance days',
       'Basic wages (Rs)', 'Other work (Rs)', 'Deductions (Rs)', 'Net payable (Rs)', 'Wage plan',
-      'Plan rates (Rs/day)', 'Submitted at', 'Reviewed by', 'Reviewed at', 'Note / reason',
+      'Plan rates (Rs/day)', 'Submitted at', 'Reviewed by', 'Reviewed at', 'Note / reason', 'Counts for payroll',
+      'Resent from entry no',
     ],
     rows.map((s) => {
       const plan = asSnapshot(s.plan_snapshot)
@@ -25,7 +28,8 @@ export async function exportStatements(f: StatementFilters, roads: Road[]): Prom
         s.entry_no, s.week_ending, roadName(roads, s.road_code), s.section, s.supervisor_name, S.status[s.status],
         s.labourer_count, s.total_days, s.total_basic, s.total_allowance, s.total_deduction, s.total_net,
         plan?.name ?? '', plan ? planCodes(plan) : '', formatDateTime(s.created_at), s.reviewer_name ?? '',
-        s.reviewed_at ? formatDateTime(s.reviewed_at) : '', s.review_note ?? '',
+        s.reviewed_at ? formatDateTime(s.reviewed_at) : '', s.review_note ?? '', countsForPayroll(s.status) ? 'Yes' : 'No',
+        s.resubmission_of ? (noById.get(s.resubmission_of) ?? '') : '',
       ]
     }),
   )
@@ -33,13 +37,17 @@ export async function exportStatements(f: StatementFilters, roads: Road[]): Prom
   return rows.length
 }
 
+/** Not live: rejected, labour-rejected (pays nothing until its revision is approved) and superseded. */
+const LEFT_OUT = new Set(['rejected', 'labour_rejected', 'superseded'])
+
 /**
- * One row per labourer per statement (for payroll). Rejected statements are left out
- * (their corrected version is the one to pay) unless the Rejected filter is chosen.
+ * One row per labourer per statement (for payroll). Entries that are not paid (rejected,
+ * labour-rejected, superseded) are left out – their revision is the one to pay – unless that
+ * status is chosen as the filter. So an original and its revision are never both listed.
  * Returns how many rows were written.
  */
 export async function exportLabourerLines(f: StatementFilters, roads: Road[]): Promise<number> {
-  const statements = (await listAllStatements(f)).filter((s) => f.status === 'rejected' || s.status !== 'rejected')
+  const statements = (await listAllStatements(f)).filter((s) => f.status === s.status || !LEFT_OUT.has(s.status))
   const byId = new Map(statements.map((s) => [s.id, s]))
   const lines = await linesFor(statements.map((s) => s.id))
   lines.sort((a, b) => {
@@ -53,7 +61,7 @@ export async function exportLabourerLines(f: StatementFilters, roads: Road[]): P
     [
       'Entry no', 'Week ending', 'Road', 'Section', 'Supervisor', 'Status', 'Labourer', 'Mon', 'Tue', 'Wed', 'Thu',
       'Fri', 'Sat', 'Days', 'Work days', 'Basic (Rs)', 'Other work (Rs)', 'Gross (Rs)', 'Deduction (Rs)', 'Net (Rs)',
-      'Wage plan', 'Own plan', 'Plan rates (Rs/day)',
+      'Wage plan', 'Own plan', 'Plan rates (Rs/day)', 'Labourer rejected', 'Reject reason',
     ],
     lines.map((l) => {
       const s = byId.get(l.statement_id)!
@@ -62,7 +70,7 @@ export async function exportLabourerLines(f: StatementFilters, roads: Road[]): P
         s.entry_no, s.week_ending, roadName(roads, s.road_code), s.section, s.supervisor_name, S.status[s.status],
         l.labourer_name, ...DAY_KEYS.map((k) => (l[k] ? 1 : 0)), l.days, workSummary(l.breakdown), l.basic,
         l.allowance, l.gross, l.deduction, l.net, plan?.name ?? '', l.plan_overridden ? 'Yes' : 'No',
-        plan ? planCodes(plan) : '',
+        plan ? planCodes(plan) : '', l.rejected ? 'Yes' : 'No', l.reject_reason ?? '',
       ]
     }),
   )

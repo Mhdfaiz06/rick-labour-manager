@@ -2,6 +2,20 @@
 
 One entry per version. Newest first.
 
+## 2.2.8 – 2026-11-23
+- The DGM can **reject individual labourers**: open a labourer card → Reject labourer → reason (required). The card
+  turns red with the reason and can be un-rejected before approving. Rejecting the last remaining labourer asks
+  "All labourers are rejected. Reject the whole entry instead?".
+- **Approve (N rejected)** shows the entry total, the rejected labourers with reasons and the adjusted total.
+- New status **Labour rejected** (shown in lists, filters and Home for both DGM and supervisor). Nothing is paid
+  for it until its revision is approved (decision: avoid paying anyone twice).
+- The supervisor uses **Edit & resend**: everyone filled in, rejected labourers outlined in red with the DGM's
+  reason. The new entry shows "Revision of #N"; the original "Revised as #N".
+- When the revision is approved the original becomes **Superseded**: kept with links both ways, left out of all
+  totals, reports and payroll. If the revision is rejected the original stays Labour rejected.
+- Exports: "Counts for payroll" column; per-labourer CSV leaves out rejected, labour-rejected and superseded
+  entries (unless that status is the filter) and shows rejected labourers with reasons.
+
 ## 2.2.7 – 2026-11-23
 - Statement page: labourers are **expandable cards**. Collapsed: name, days present, work days, deduction, total.
   Tap to expand (smooth height animation, one card open at a time): the wage plan used (marked if it differs from

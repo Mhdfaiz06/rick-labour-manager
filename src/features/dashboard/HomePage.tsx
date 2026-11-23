@@ -205,7 +205,9 @@ export function HomePage() {
                     sub={
                       isAdmin
                         ? `${s.supervisor_name} · ${S.home.waitingSince(formatDateTime(s.created_at))}`
-                        : S.home.rejectedBecause(s.review_note ?? '')
+                        : s.status === 'labour_rejected'
+                          ? S.home.labourRejected
+                          : S.home.rejectedBecause(s.review_note ?? '')
                     }
                   />
                 ))}

@@ -11,6 +11,8 @@ export interface DraftLine {
   planId: number | null
   work: Work
   deduction: number
+  /** The DGM's reason, when this labourer was rejected in the entry being revised (shown, not sent). */
+  rejectReason?: string | null
 }
 
 export interface Draft {

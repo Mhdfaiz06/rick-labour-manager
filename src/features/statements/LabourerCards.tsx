@@ -8,7 +8,17 @@ import { LabourerCard } from './LabourerCard'
  * The labourers of a statement as expandable cards. Only one card is open at a time:
  * opening another closes the previous one (and its wage breakdown).
  */
-export function LabourerCards({ lines, week }: { lines: StatementLine[]; week: string }) {
+interface Props {
+  lines: StatementLine[]
+  week: string
+  /** DGM's labourer rejections not saved yet (line id → reason). */
+  pending?: Record<string, string>
+  /** Set while the DGM can review: offer Reject labourer / Undo. */
+  onReject?: (line: StatementLine) => void
+  onUndo?: (line: StatementLine) => void
+}
+
+export function LabourerCards({ lines, week, pending = {}, onReject, onUndo }: Props) {
   const [openId, setOpenId] = useState<string | null>(null)
   // The wage breakdown inside a card starts closed and closes again with its card.
   const [breakdownOpen, setBreakdownOpen] = useState(false)
@@ -29,6 +39,9 @@ export function LabourerCards({ lines, week }: { lines: StatementLine[]; week: s
             onToggle={() => toggle(l.id)}
             breakdownOpen={openId === l.id && breakdownOpen}
             onToggleBreakdown={() => setBreakdownOpen((b) => !b)}
+            rejection={pending[l.id] ?? (l.rejected ? l.reject_reason : null)}
+            onReject={onReject && (() => onReject(l))}
+            onUndo={onUndo && (() => onUndo(l))}
           />
         ))}
       </ul>

@@ -91,13 +91,17 @@ edited and what changed.
 Once the DGM has approved or rejected it, it can't be edited any more. If the DGM reviews it while you are editing,
 your save fails with a message saying so (nothing is lost on your phone – tap the bin to discard the draft).
 
-## 5. If the DGM rejects a statement
+## 5. If the DGM rejects a statement (or some labourers)
 
 1. On **Home**, under **Needs your attention**, you will see the statement and the DGM's reason.
 2. Tap it → tap **Edit & resend**. Everything from the rejected entry is filled in.
 3. Correct it and tap **Send for approval**. This sends a **new** entry; the rejected one stays as it was, with
    the DGM's reason. The new entry shows **Resubmitted from #12** (tap it to see the old one); the old one shows
    **Resubmitted as #15**. Each rejected entry can be resent once – if the new one is rejected too, fix that one.
+
+**Labour rejected** means the DGM rejected some labourers (the reason is on each red card). Tap **Edit & resend**:
+everyone is filled in, the rejected labourers are outlined in red with the DGM's reason. Fix or remove them and
+send. The new entry shows **Revision of #12**. When the DGM approves it, the old one becomes **Superseded**.
 
 Every entry has a number (#12) shown on the list and on the statement.
 
@@ -112,6 +116,12 @@ Every entry has a number (#12) shown on the list and on the statement.
    deduction and total). Opening another labourer closes the previous one.
 3. Tap **Approve** (you can add a note) or **Reject** (you must give a reason – tap a
    quick reason or type your own).
+
+**Reject one labourer** (the rest are fine): open their card → **Reject labourer** → give a reason → **OK**. The
+card turns red; **Undo rejection** puts it back. Then tap **Approve (1 rejected)**: you see the entry total, the
+rejected labourers with reasons and the adjusted total. The entry becomes **Labour rejected** – nothing is paid for
+it until the supervisor sends a revision and you approve it. Then the old entry becomes **Superseded** (kept for
+the record, never counted). You can't reject every labourer – then you are asked to reject the whole entry.
 
 If the supervisor edited the entry before you reviewed it, the statement shows **Edited by the supervisor N
 times** – tap a line to see what changed. If they change it while you have it open, Approve / Reject is refused

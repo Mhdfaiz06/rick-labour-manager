@@ -1,5 +1,6 @@
 import { memo } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Trash2, UserX } from 'lucide-react'
+import { cn } from '../../lib/cn'
 import { IconButton } from '../../components/ui/IconButton'
 import { ToggleChip } from '../../components/ui/ToggleChip'
 import { NumberStepper } from '../../components/ui/NumberStepper'
@@ -52,7 +53,10 @@ function LabourerCardInner({ index, line, week, plans, entryPlan, plan, onChange
   return (
     <article
       aria-labelledby={`${id}-name`}
-      className="rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow)]"
+      className={cn(
+        'rounded-[var(--radius-card)] border bg-surface p-4 shadow-[var(--shadow)]',
+        line.rejectReason ? 'border-2 border-danger' : 'border-border',
+      )}
     >
       <header className="-mt-2 -mr-2 mb-2 flex items-center gap-2">
         <span className="tabular inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-sm font-bold text-muted">
@@ -67,6 +71,12 @@ function LabourerCardInner({ index, line, week, plans, entryPlan, plan, onChange
         </IconButton>
       </header>
 
+      {line.rejectReason && (
+        <p className="mb-3 rounded-lg bg-danger/[var(--badge-alpha)] px-3 py-2 text-sm font-semibold text-danger">
+          <UserX className="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />
+          {S.entry.dgmRejected(line.rejectReason)}
+        </p>
+      )}
       <div role="group" aria-label={`${line.name}: days present`} className="grid grid-cols-6 gap-1.5">
         {DAY_KEYS.map((k, i) => (
           <ToggleChip

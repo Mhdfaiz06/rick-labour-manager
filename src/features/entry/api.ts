@@ -43,6 +43,8 @@ type LineRow = {
   plan_id: number | null
   plan_overridden: boolean
   work: Json
+  rejected: boolean
+  reject_reason: string | null
 } & Days
 
 function toDraftLine(r: LineRow, keepAmounts: boolean): DraftLine {
@@ -54,11 +56,12 @@ function toDraftLine(r: LineRow, keepAmounts: boolean): DraftLine {
     planId: keepAmounts && r.plan_overridden ? r.plan_id : null,
     work: keepAmounts && r.work && typeof r.work === 'object' && !Array.isArray(r.work) ? (r.work as Work) : {},
     deduction: keepAmounts ? r.deduction : 0,
+    rejectReason: keepAmounts && r.rejected ? r.reject_reason : null,
   }
 }
 
 const LINE_COLS =
-  'labourer_id, labourer_name, mon, tue, wed, thu, fri, sat, deduction, plan_id, plan_overridden, work, position'
+  'labourer_id, labourer_name, mon, tue, wed, thu, fri, sat, deduction, plan_id, plan_overridden, work, rejected, reject_reason, position'
 
 /**
  * Labourers from my most recent statement on this road — same section if there is one,

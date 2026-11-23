@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Check, FileSearch, History, Pencil, Printer, X } from 'lucide-react'
+import { Archive, Check, FileSearch, History, Pencil, Printer, UserX, X } from 'lucide-react'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
+import type { StatementLine } from '../../lib/database.types'
+import { RejectLabourerDialog } from './RejectLabourerDialog'
 import { Banner } from '../../components/ui/Banner'
 import { Page } from '../../components/layout/Page'
 import { Button } from '../../components/ui/Button'
@@ -37,6 +40,10 @@ export default function StatementDetailPage() {
   // The DGM reviews against the plan copies; say so when a plan was edited after sending.
   const livePlans = useAsync(() => (isAdmin ? listWagePlans() : Promise.resolve([])), [isAdmin])
   const [review, setReview] = useState<'approved' | 'rejected' | null>(null)
+  // Labourers the DGM rejects before approving (line id → reason). Saved only on Approve.
+  const [pending, setPending] = useState<Record<string, string>>({})
+  const [rejecting, setRejecting] = useState<StatementLine | null>(null)
+  const [allRejected, setAllRejected] = useState(false)
 
   const title = S.statements.detailTitle
   if (q.status === 'error' && !q.data) {
@@ -63,7 +70,17 @@ export default function StatementDetailPage() {
 
   const { statement: s, lines, resentAs, edits, original } = q.data
   const canReview = isAdmin && s.status === 'pending'
-  const canResend = s.status === 'rejected' && s.submitted_by === profile.id && !resentAs
+  const canResend =
+    (s.status === 'rejected' || s.status === 'labour_rejected') && s.submitted_by === profile.id && !resentAs
+  const rejectedNow = lines.filter((l) => pending[l.id])
+  const askReject = (l: StatementLine) => {
+    // Rejecting the last labourer left = rejecting the entry.
+    if (lines.length - rejectedNow.length <= 1) setAllRejected(true)
+    else setRejecting(l)
+  }
+  const savedRejected = lines.filter((l) => l.rejected).length
+  // A revision of a labour-rejected entry is called a revision; of a rejected one, a resubmission.
+  const isRevision = (st: string) => st === 'labour_rejected' || st === 'superseded'
   const canEdit = s.status === 'pending' && s.submitted_by === profile.id
   const plan = asSnapshot(s.plan_snapshot)
   const planChanged =
@@ -106,10 +123,18 @@ export default function StatementDetailPage() {
             {(original || resentAs) && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {original && (
-                  <EntryLink to={original.id} label={S.statements.resubmittedFrom(original.entry_no)} status={original.status} />
+                  <EntryLink
+                    to={original.id}
+                    label={(isRevision(original.status) ? S.statements.revisionOf : S.statements.resubmittedFrom)(original.entry_no)}
+                    status={original.status}
+                  />
                 )}
                 {resentAs && (
-                  <EntryLink to={resentAs.id} label={S.statements.resubmittedAs(resentAs.entry_no)} status={resentAs.status} />
+                  <EntryLink
+                    to={resentAs.id}
+                    label={(isRevision(s.status) ? S.statements.revisedAs : S.statements.resubmittedAs)(resentAs.entry_no)}
+                    status={resentAs.status}
+                  />
                 )}
               </div>
             )}
@@ -119,12 +144,33 @@ export default function StatementDetailPage() {
               </p>
             )}
           </Card>
+          {s.status === 'labour_rejected' && (
+            <Banner icon={UserX} tone="danger">
+              {S.statements.labourRejectedNote(savedRejected)}
+            </Banner>
+          )}
+          {s.status === 'superseded' && <Banner icon={Archive}>{S.statements.supersededNote}</Banner>}
           {planChanged && (
             <Banner icon={History} tone="warning">
               {S.plans.changedSince}
             </Banner>
           )}
-          <LabourerCards lines={lines} week={s.week_ending} />
+          <LabourerCards
+            lines={lines}
+            week={s.week_ending}
+            pending={pending}
+            onReject={canReview ? askReject : undefined}
+            onUndo={
+              canReview
+                ? (l) =>
+                    setPending((p) => {
+                      const next = { ...p }
+                      delete next[l.id]
+                      return next
+                    })
+                : undefined
+            }
+          />
         </div>
         <div className="flex flex-col gap-4">
           <Timeline s={s} />
@@ -145,7 +191,7 @@ export default function StatementDetailPage() {
                 {S.statements.reject}
               </Button>
               <Button variant="success" size="lg" block icon={<Check className="size-5" aria-hidden="true" />} onClick={() => setReview('approved')}>
-                {S.statements.approve}
+                {rejectedNow.length ? S.statements.approveWithout(rejectedNow.length) : S.statements.approve}
               </Button>
             </>
           )}
@@ -170,14 +216,45 @@ export default function StatementDetailPage() {
           statementId={s.id}
           version={s.version}
           net={s.total_net}
+          rejected={rejectedNow.map((l) => ({ lineId: l.id, reason: pending[l.id], name: l.labourer_name, net: l.net }))}
           onCancel={() => setReview(null)}
           onDone={() => {
-            toast.success(review === 'approved' ? S.statements.approvedToast : S.statements.rejectedToast)
+            toast.success(
+              review === 'rejected'
+                ? S.statements.rejectedToast
+                : rejectedNow.length
+                  ? S.statements.labourRejectedToast
+                  : S.statements.approvedToast,
+            )
             setReview(null)
+            setPending({})
             q.reload()
           }}
         />
       )}
+      {rejecting && (
+        <RejectLabourerDialog
+          name={rejecting.labourer_name}
+          onCancel={() => setRejecting(null)}
+          onConfirm={(reason) => {
+            setPending((p) => ({ ...p, [rejecting.id]: reason }))
+            setRejecting(null)
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={allRejected}
+        title={S.statements.allRejectedTitle}
+        confirmLabel={S.statements.rejectEntry}
+        confirmVariant="danger"
+        onConfirm={() => {
+          setAllRejected(false)
+          setReview('rejected')
+        }}
+        onCancel={() => setAllRejected(false)}
+      >
+        {S.statements.allRejectedBody}
+      </ConfirmDialog>
     </Page>
   )
 }

@@ -31,6 +31,8 @@ const STATUS_CHIPS = [
   { value: 'pending', label: S.status.pending },
   { value: 'approved', label: S.status.approved },
   { value: 'rejected', label: S.status.rejected },
+  { value: 'labour_rejected', label: S.status.labour_rejected },
+  { value: 'superseded', label: S.status.superseded },
 ] as const
 
 export default function StatementsPage() {

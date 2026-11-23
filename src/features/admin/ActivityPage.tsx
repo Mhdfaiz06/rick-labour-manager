@@ -84,6 +84,7 @@ const FILTERS = [
   { value: 'statement.approved', label: S.admin.actions['statement.approved'] },
   { value: 'statement.rejected', label: S.admin.actions['statement.rejected'] },
   { value: 'statement.submitted', label: S.admin.actions['statement.submitted'] },
+  { value: 'statement.labour_rejected', label: S.admin.actions['statement.labour_rejected'] },
   { value: 'user.', label: 'Users (all)' },
   { value: 'plan.', label: 'Wage plans (all)' },
   { value: 'rate.created', label: S.admin.actions['rate.created'] },

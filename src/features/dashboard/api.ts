@@ -46,13 +46,13 @@ export async function pendingQueue(limit = 5): Promise<Statement[]> {
   return data
 }
 
-/** Supervisor: my rejected statements that haven't been fixed and resent yet. */
+/** Supervisor: my rejected / labour-rejected statements that haven't been fixed and resent yet. */
 export async function myRejectedToFix(userId: string): Promise<Statement[]> {
   const { data, error } = await supabase
     .from('statements')
     .select('*')
     .eq('submitted_by', userId)
-    .eq('status', 'rejected')
+    .in('status', ['rejected', 'labour_rejected'])
     .order('reviewed_at', { ascending: false })
     .limit(20)
   if (error) throw error

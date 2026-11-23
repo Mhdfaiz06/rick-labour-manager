@@ -107,6 +107,7 @@ export default function PrintPage() {
                 <td className={td}>
                   {l.labourer_name}
                   {l.plan_overridden && <span className="block text-[8pt]">({S.entry.ownPlan}: {asSnapshot(l.plan_snapshot)?.name})</span>}
+                  {l.rejected && <span className="block text-[8pt] font-bold">({S.statements.rejectedBy(l.reject_reason ?? '')})</span>}
                 </td>
                 {DAY_KEYS.map((k) => (
                   <td key={k} className={`${td} text-center`}>{l[k] ? 'P' : 'A'}</td>

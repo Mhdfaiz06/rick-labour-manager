@@ -289,3 +289,16 @@ rate snapshot unchanged after new rate.
 - Resending creates a new entry with `resubmission_of` = the rejected original; the original never changes.
 - `check_resubmission(original, me)`: only my own rejected entry, and only once (unique index
   `statements_one_resubmission` on `resubmission_of`). "This statement was already resent as #N."
+
+## v2.2.8 – Rejecting labourers (migrations 0013–0014)
+- `stmt_status` gains `labour_rejected` and `superseded`. `statement_lines.rejected` + `reject_reason` (required when rejected).
+- `review_statement(id, decision, note, version, p_rejected)`: approving with `p_rejected` = [{line_id, reason}]
+  marks those lines and sets `labour_rejected` (not all labourers: "Reject the whole entry instead"). Audit
+  `statement.labour_rejected` with each rejected labourer, reason and `net_without_rejected`.
+- Revisions: `check_resubmission` allows rejected and labour-rejected originals (once). Approving an entry walks up
+  `resubmission_of` and sets every `labour_rejected` ancestor to `superseded` (flag `rick.supersede`; only the
+  status may change). A rejected revision leaves the original labour-rejected.
+- Money: only `approved` entries are paid (`dashboard_summary`, exports' "Counts for payroll"). The week total
+  counts pending + approved. `labourer_last_seen` ignores rejected and superseded entries.
+- Slot rule: unique index `statements_one_per_week` now covers pending + approved; trigger `statements_key_free`
+  keeps a labour-rejected entry's slot for its own revisions (`in_revision_chain`).

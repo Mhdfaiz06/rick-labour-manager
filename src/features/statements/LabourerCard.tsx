@@ -1,4 +1,5 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Undo2, UserX } from 'lucide-react'
+import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
 import { formatRupees } from '../../lib/money'
 import { dayName, weekDates } from '../../lib/dates'
@@ -16,17 +17,32 @@ interface Props {
   onToggle: () => void
   breakdownOpen: boolean
   onToggleBreakdown: () => void
+  /** Reason when this labourer is rejected (saved, or chosen by the DGM before approving). */
+  rejection: string | null
+  /** The DGM is reviewing: show Reject labourer / Undo. */
+  onReject?: () => void
+  onUndo?: () => void
 }
 
 /** One labourer: summary always visible; tap to see plan, breakdown and actions. */
-export function LabourerCard({ line: l, week, open, onToggle, breakdownOpen, onToggleBreakdown }: Props) {
+export function LabourerCard({
+  line: l,
+  week,
+  open,
+  onToggle,
+  breakdownOpen,
+  onToggleBreakdown,
+  rejection,
+  onReject,
+  onUndo,
+}: Props) {
   const dates = weekDates(week)
   const plan = asSnapshot(l.plan_snapshot)
   const items = asBreakdown(l.breakdown)
   const panelId = `lab-${l.id}`
   const bdId = `bd-${l.id}`
   return (
-    <li>
+    <li className={cn(rejection && 'bg-danger/[var(--badge-alpha)]')}>
       <button
         type="button"
         aria-expanded={open}
@@ -37,8 +53,14 @@ export function LabourerCard({ line: l, week, open, onToggle, breakdownOpen, onT
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-semibold">{l.labourer_name}</span>
-            <span className="tabular font-bold">{formatRupees(l.net)}</span>
+            <span className={cn('tabular font-bold', rejection && 'text-danger line-through')}>{formatRupees(l.net)}</span>
           </div>
+          {rejection && (
+            <p className="mt-0.5 text-sm font-semibold break-words text-danger">
+              <UserX className="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />
+              {S.statements.rejectedBy(rejection)}
+            </p>
+          )}
           {l.plan_overridden && (
             <Badge tone="primary" className="mt-0.5 max-w-full truncate">
               {S.entry.ownPlan}: {plan?.name}
@@ -83,6 +105,22 @@ export function LabourerCard({ line: l, week, open, onToggle, breakdownOpen, onT
             </p>
             {plan && <p className="mt-1 text-xs text-muted">{planSpec(plan)} · {S.entry.perDayNote}</p>}
           </div>
+
+          {(onReject || onUndo) &&
+            (rejection ? (
+              <Button variant="secondary" icon={<Undo2 className="size-4" aria-hidden="true" />} onClick={onUndo}>
+                {S.statements.undoReject}
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                className="border-danger text-danger"
+                icon={<UserX className="size-4" aria-hidden="true" />}
+                onClick={onReject}
+              >
+                {S.statements.rejectLabourer}
+              </Button>
+            ))}
 
           <div className="rounded-lg border border-border">
             <button

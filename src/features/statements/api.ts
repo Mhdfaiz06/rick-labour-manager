@@ -94,18 +94,28 @@ export async function getStatement(id: string): Promise<StatementDetail | null> 
   return { statement, lines, resentAs: resent.data[0] ?? null, edits: edits.data, original: original.data }
 }
 
-/** `version` = the version the DGM is looking at; the database refuses if the entry changed since. */
+export interface LabourerRejection {
+  lineId: string
+  reason: string
+}
+
+/**
+ * `version` = the version the DGM is looking at; the database refuses if the entry changed since.
+ * Approving with `rejected` labourers makes the entry "Labour rejected".
+ */
 export async function reviewStatement(
   id: string,
   decision: 'approved' | 'rejected',
   note: string,
   version?: number,
+  rejected: LabourerRejection[] = [],
 ): Promise<void> {
   const { error } = await supabase.rpc('review_statement', {
     p_id: id,
     p_decision: decision,
     p_note: note.trim() || undefined,
     p_version: version,
+    p_rejected: rejected.length ? rejected.map((r) => ({ line_id: r.lineId, reason: r.reason })) : undefined,
   })
   if (error) throw error
   notifyStatementsChanged()

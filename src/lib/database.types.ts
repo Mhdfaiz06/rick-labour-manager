@@ -291,6 +291,8 @@ export type Database = {
       }
       statement_lines: {
         Row: {
+          reject_reason: string | null
+          rejected: boolean
           breakdown: Json
           plan_id: number | null
           plan_overridden: boolean
@@ -316,6 +318,8 @@ export type Database = {
           wed: boolean
         }
         Insert: {
+          reject_reason?: string | null
+          rejected?: boolean
           breakdown?: Json
           plan_id?: number | null
           plan_overridden?: boolean
@@ -341,6 +345,8 @@ export type Database = {
           wed?: boolean
         }
         Update: {
+          reject_reason?: string | null
+          rejected?: boolean
           breakdown?: Json
           plan_id?: number | null
           plan_overridden?: boolean
@@ -558,7 +564,7 @@ export type Database = {
       }
     }
     Functions: {
-      review_statement: { Args: { p_id: string; p_decision: Database["public"]["Enums"]["stmt_status"]; p_note?: string; p_version?: number }; Returns: undefined }
+      review_statement: { Args: { p_id: string; p_decision: Database["public"]["Enums"]["stmt_status"]; p_note?: string; p_version?: number; p_rejected?: Json }; Returns: undefined }
       update_statement: { Args: { p_id: string; p_version: number; p: Json }; Returns: number }
       default_plan_id: { Args: never; Returns: number }
       delete_wage_plan: { Args: { p_id: number }; Returns: undefined }
@@ -701,7 +707,7 @@ export type Database = {
       }
     }
     Enums: {
-      stmt_status: "pending" | "approved" | "rejected"
+      stmt_status: "pending" | "approved" | "rejected" | "labour_rejected" | "superseded"
       user_role: "admin" | "supervisor" | "developer"
     }
     CompositeTypes: {
@@ -830,7 +836,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      stmt_status: ["pending", "approved", "rejected"],
+      stmt_status: ["pending", "approved", "rejected", "labour_rejected", "superseded"],
       user_role: ["admin", "supervisor", "developer"],
     },
   },

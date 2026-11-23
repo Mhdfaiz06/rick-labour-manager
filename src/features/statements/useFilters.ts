@@ -15,7 +15,7 @@ export interface FilterState {
   q: string
 }
 
-const STATUSES = ['pending', 'approved', 'rejected']
+const STATUSES = ['pending', 'approved', 'rejected', 'labour_rejected', 'superseded']
 
 /** Filters live in the URL (?status=pending&road=KK…) so links and Back work. */
 export function useFilters(): [FilterState, (patch: Partial<FilterState>) => void, StatementFilters] {

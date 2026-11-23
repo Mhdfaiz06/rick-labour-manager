@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(68);
+select plan(82);
 
 -- ------------------------------------------------------------------ fixtures
 insert into auth.users (id, email) values
@@ -274,7 +274,7 @@ select set_config('request.jwt.claims', '{"sub":"c2000000-0000-0000-0000-0000000
 select throws_ok(format($j$select public.submit_statement('{"road_code":"KK","week_ending":"2026-10-17","section":"T22-R",
   "resubmission_of":"%s","lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true}}]}')$j$,
   current_setting('t.e7')),
-  'P0001', 'Only your own rejected statements can be fixed and resent.', 'v2.2.6: only the sender can resend');
+  'P0001', 'Only your own rejected (or labour-rejected) statements can be fixed and resent.', 'v2.2.6: only the sender can resend');
 select set_config('request.jwt.claims', '{"sub":"b2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select set_config('t.e8', public.submit_statement(format($j${"road_code":"KK","week_ending":"2026-10-17","section":"T22-R",
   "resubmission_of":"%s","lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true}}]}$j$,
@@ -291,7 +291,70 @@ select throws_ok(format($j$select public.submit_statement('{"road_code":"KK","we
   'P0001', format('This statement was already resent as #%s. Open that one instead.',
                   (select entry_no from public.statements where id = current_setting('t.e8')::uuid)),
   'v2.2.6: a rejected entry can be resent only once');
+
+-- ================================================================== v2.2.8 reject individual labourers
+select set_config('t.l0', public.submit_statement($j${"road_code":"KK","week_ending":"2026-10-10","section":"T22-L",
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000001","days":{"mon":true,"tue":true}},
+           {"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true}}]}$j$::jsonb)::text, true);
+select set_config('t.l0b', (select id::text from public.statement_lines
+  where statement_id = current_setting('t.l0')::uuid and position = 2), true);
+select set_config('t.l0a', (select id::text from public.statement_lines
+  where statement_id = current_setting('t.l0')::uuid and position = 1), true);
+select set_config('request.jwt.claims', '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select throws_ok(format($j$select public.review_statement('%s', 'approved', null, null, '[{"line_id":"%s","reason":" "}]')$j$,
+  current_setting('t.l0'), current_setting('t.l0b')),
+  'P0001', 'Please give a reason for rejecting T22 Lab Two.', 'v2.2.8: a rejected labourer needs a reason');
+select throws_ok(format($j$select public.review_statement('%s', 'approved', null, null,
+  '[{"line_id":"%s","reason":"x"},{"line_id":"%s","reason":"y"}]')$j$,
+  current_setting('t.l0'), current_setting('t.l0a'), current_setting('t.l0b')),
+  'P0001', 'All labourers are rejected. Reject the whole entry instead.', 'v2.2.8: not all labourers can be rejected');
+select lives_ok(format($j$select public.review_statement('%s', 'approved', null, null, '[{"line_id":"%s","reason":"Was on leave"}]')$j$,
+  current_setting('t.l0'), current_setting('t.l0b')), 'v2.2.8: DGM approves with one labourer rejected');
+select is((select status::text from public.statements where id = current_setting('t.l0')::uuid), 'labour_rejected',
+  'v2.2.8: the entry becomes "Labour rejected"');
+select ok((select rejected and reject_reason = 'Was on leave' from public.statement_lines where id = current_setting('t.l0b')::uuid),
+  'v2.2.8: the labourer is marked rejected with the reason');
+select ok((select details -> 'rejected_labourers' -> 0 ->> 'reason' = 'Was on leave'
+                  and (details ->> 'net_without_rejected')::int = (select sum(net) from public.statement_lines
+                                                                    where statement_id = current_setting('t.l0')::uuid and not rejected)
+           from public.audit_log where action = 'statement.labour_rejected' and entity_id = current_setting('t.l0')),
+  'v2.2.8: logged with reasons and the adjusted total');
+
+-- Supervisor: an unrelated entry for the same road/week/section is blocked; the revision is allowed.
+select set_config('request.jwt.claims', '{"sub":"b2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select throws_ok($j$select public.submit_statement('{"road_code":"KK","week_ending":"2026-10-10","section":"t22-l ",
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000003","days":{"mon":true}}]}')$j$,
+  'P0001', format('Entry #%s for this road, week and section has rejected labourers. Open it and use Edit & resend.',
+                  (select entry_no from public.statements where id = current_setting('t.l0')::uuid)),
+  'v2.2.8: a labour-rejected entry still holds its road/week/section');
+select set_config('t.r1', public.submit_statement(format($j${"road_code":"KK","week_ending":"2026-10-10","section":"T22-L",
+  "resubmission_of":"%s","lines":[{"labourer_id":"12000000-0000-0000-0000-000000000001","days":{"mon":true,"tue":true}}]}$j$,
+  current_setting('t.l0'))::jsonb)::text, true);
+select is((select status::text from public.statements where id = current_setting('t.r1')::uuid), 'pending',
+  'v2.2.8: the revision is sent for approval');
+-- DGM rejects the revision: the original stays labour-rejected.
+select set_config('request.jwt.claims', '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select public.review_statement(current_setting('t.r1')::uuid, 'rejected', 'Still wrong');
+select is((select status::text from public.statements where id = current_setting('t.l0')::uuid), 'labour_rejected',
+  'v2.2.8: if the revision is rejected the original stays "Labour rejected"');
+-- Supervisor fixes the rejected revision; DGM approves → the original is superseded.
+select set_config('request.jwt.claims', '{"sub":"b2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select set_config('t.r2', public.submit_statement(format($j${"road_code":"KK","week_ending":"2026-10-10","section":"T22-L",
+  "resubmission_of":"%s","lines":[{"labourer_id":"12000000-0000-0000-0000-000000000001","days":{"mon":true}}]}$j$,
+  current_setting('t.r1'))::jsonb)::text, true);
+select set_config('request.jwt.claims', '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select public.review_statement(current_setting('t.r2')::uuid, 'approved');
+select is((select status::text from public.statements where id = current_setting('t.l0')::uuid), 'superseded',
+  'v2.2.8: when the revision is approved the original becomes "Superseded"');
+select is((select status::text from public.statements where id = current_setting('t.r1')::uuid), 'rejected',
+  'v2.2.8: the rejected revision in between stays rejected');
+select is((select count(*) from public.statements where section = 'T22-L' and status = 'approved'), 1::bigint,
+  'v2.2.8: only one of original / revisions counts (approved)');
 reset role;
+select throws_ok(format($$update public.statements set status = 'superseded' where id = '%s'$$, current_setting('t.e6')),
+  'P0001', 'This statement is final and can''t be changed.', 'v2.2.8: nobody can set "Superseded" by hand');
+select throws_ok(format($$update public.statements set section = 'X' where id = '%s'$$, current_setting('t.l0')),
+  'P0001', 'This statement is final and can''t be changed.', 'v2.2.8: a superseded entry is final');
 
 select * from finish();
 rollback;
