@@ -2,6 +2,13 @@
 
 One entry per version. Newest first.
 
+## 2.2.6 – 2026-11-23
+- Rejected entries show **Edit & resend** (was "Fix and resend") for the supervisor who sent them. It opens the
+  entry form filled in; Send creates a **new** entry. The rejected original is not changed.
+- Linked both ways with tappable badges: "Resubmitted from #12" (with the DGM's reason) and "Resubmitted as #15".
+- A rejected entry can be resent only once (enforced in the database).
+- Entry numbers (#12) on the statement list and statement page.
+
 ## 2.2.5 – 2026-11-23
 - The supervisor who sent an entry can **Edit** it while it is pending: labourers, days, work days, plans,
   deductions, section and week. Approved / rejected entries are read-only.

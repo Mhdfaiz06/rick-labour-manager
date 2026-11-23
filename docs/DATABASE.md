@@ -284,3 +284,8 @@ rate snapshot unchanged after new rate.
   changed this entry while you were looking at it").
 - `tg_statement_immutable`: road / week / section / plan of a pending entry change only inside update_statement
   (transaction flag `rick.edit_ok`).
+
+## v2.2.6 – Edit & resend (migration 0012)
+- Resending creates a new entry with `resubmission_of` = the rejected original; the original never changes.
+- `check_resubmission(original, me)`: only my own rejected entry, and only once (unique index
+  `statements_one_resubmission` on `resubmission_of`). "This statement was already resent as #N."

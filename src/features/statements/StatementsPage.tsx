@@ -164,7 +164,10 @@ export default function StatementsPage() {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold">{S.home.weekEnding(formatShort(s.week_ending))}</span>
+                        <span className="font-semibold">
+                          {S.home.weekEnding(formatShort(s.week_ending))}{' '}
+                          <span className="text-xs font-normal text-muted">#{s.entry_no}</span>
+                        </span>
                         <StatusBadge status={s.status} />
                       </div>
                       <p className="truncate text-sm text-muted">
@@ -185,7 +188,8 @@ export default function StatementsPage() {
               <table className="tabular w-full text-sm">
                 <thead className="bg-surface-2 text-left text-muted">
                   <tr>
-                    <th scope="col" className="px-4 py-2 font-medium">{S.statements.weekEnding}</th>
+                    <th scope="col" className="px-4 py-2 font-medium">#</th>
+                    <th scope="col" className="px-3 py-2 font-medium">{S.statements.weekEnding}</th>
                     <th scope="col" className="px-3 py-2 font-medium">{S.statements.road}</th>
                     <th scope="col" className="px-3 py-2 font-medium">{S.statements.section}</th>
                     <th scope="col" className="px-3 py-2 font-medium">{S.statements.supervisor}</th>
@@ -200,7 +204,8 @@ export default function StatementsPage() {
                       className="cursor-pointer border-t border-border hover:bg-surface-2"
                       onClick={() => navigate(`/statements/${s.id}`)}
                     >
-                      <td className="px-4 py-2.5 whitespace-nowrap">
+                      <td className="px-4 py-2.5 text-muted">{s.entry_no}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
                         <Link to={`/statements/${s.id}`} className="font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>
                           {formatDate(s.week_ending)}
                         </Link>

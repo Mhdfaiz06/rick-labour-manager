@@ -25,6 +25,7 @@ import { Timeline } from './Timeline'
 import { LinesTable } from './LinesTable'
 import { ReviewDialog } from './ReviewDialog'
 import { EditHistory } from './EditHistory'
+import { EntryLink } from './EntryLink'
 
 export default function StatementDetailPage() {
   const { id = '' } = useParams()
@@ -60,7 +61,7 @@ export default function StatementDetailPage() {
     )
   }
 
-  const { statement: s, lines, resentAs, edits } = q.data
+  const { statement: s, lines, resentAs, edits, original } = q.data
   const canReview = isAdmin && s.status === 'pending'
   const canResend = s.status === 'rejected' && s.submitted_by === profile.id && !resentAs
   const canEdit = s.status === 'pending' && s.submitted_by === profile.id
@@ -83,7 +84,10 @@ export default function StatementDetailPage() {
         <div className="flex min-w-0 flex-col gap-4">
           <Card>
             <div className="mb-2 flex items-start justify-between gap-2">
-              <h2 className="text-lg font-bold">{S.home.weekEnding(formatDate(s.week_ending))}</h2>
+              <h2 className="text-lg font-bold">
+                {S.home.weekEnding(formatDate(s.week_ending))}{' '}
+                <span className="text-sm font-normal text-muted">#{s.entry_no}</span>
+              </h2>
               <StatusBadge status={s.status} />
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -99,22 +103,19 @@ export default function StatementDetailPage() {
                 {plan && <span className="block text-xs text-muted">{planSpec(plan)}. {S.entry.perDayNote}</span>}
               </dd>
             </dl>
-            {s.resubmission_of && (
-              <p className="mt-3 text-sm">
-                {S.statements.resubmissionOf}{' '}
-                <Link className="font-semibold text-primary underline" to={`/statements/${s.resubmission_of}`}>
-                  {S.statements.earlierStatement}
-                </Link>
-                .
-              </p>
+            {(original || resentAs) && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {original && (
+                  <EntryLink to={original.id} label={S.statements.resubmittedFrom(original.entry_no)} status={original.status} />
+                )}
+                {resentAs && (
+                  <EntryLink to={resentAs.id} label={S.statements.resubmittedAs(resentAs.entry_no)} status={resentAs.status} />
+                )}
+              </div>
             )}
-            {resentAs && (
-              <p className="mt-3 text-sm">
-                {S.statements.resentAs}{' '}
-                <Link className="font-semibold text-primary underline" to={`/statements/${resentAs.id}`}>
-                  {S.statements.newStatement}
-                </Link>{' '}
-                ({S.status[resentAs.status]}).
+            {original?.review_note && (
+              <p className="mt-2 text-sm text-muted">
+                {S.statements.originalReason}: “{original.review_note}”
               </p>
             )}
           </Card>

@@ -69,7 +69,10 @@ export async function linesFor(statementIds: string[]): Promise<StatementLine[]>
 export interface StatementDetail {
   statement: Statement
   lines: StatementLine[]
-  resentAs: Pick<Statement, 'id' | 'status'> | null
+  /** The entry this one was resent from (rejected) – null if none. */
+  original: Pick<Statement, 'id' | 'entry_no' | 'status' | 'review_note'> | null
+  /** The entry made from this one by "Edit & resend" – null if none. */
+  resentAs: Pick<Statement, 'id' | 'entry_no' | 'status'> | null
   edits: StatementEdit[]
 }
 
@@ -77,14 +80,18 @@ export async function getStatement(id: string): Promise<StatementDetail | null> 
   const { data: statement, error } = await supabase.from('statements').select('*').eq('id', id).maybeSingle()
   if (error) throw error
   if (!statement) return null
-  const [lines, resent, edits] = await Promise.all([
+  const [lines, resent, edits, original] = await Promise.all([
     linesFor([id]),
-    supabase.from('statements').select('id, status').eq('resubmission_of', id).order('created_at', { ascending: false }).limit(1),
+    supabase.from('statements').select('id, entry_no, status').eq('resubmission_of', id).order('created_at', { ascending: false }).limit(1),
     supabase.from('statement_edits').select('*').eq('statement_id', id).order('at'),
+    statement.resubmission_of
+      ? supabase.from('statements').select('id, entry_no, status, review_note').eq('id', statement.resubmission_of).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ])
   if (resent.error) throw resent.error
   if (edits.error) throw edits.error
-  return { statement, lines, resentAs: resent.data[0] ?? null, edits: edits.data }
+  if (original.error) throw original.error
+  return { statement, lines, resentAs: resent.data[0] ?? null, edits: edits.data, original: original.data }
 }
 
 /** `version` = the version the DGM is looking at; the database refuses if the entry changed since. */

@@ -94,8 +94,12 @@ your save fails with a message saying so (nothing is lost on your phone – tap 
 ## 5. If the DGM rejects a statement
 
 1. On **Home**, under **Needs your attention**, you will see the statement and the DGM's reason.
-2. Tap it → tap **Fix and resend**.
-3. Correct it and send again.
+2. Tap it → tap **Edit & resend**. Everything from the rejected entry is filled in.
+3. Correct it and tap **Send for approval**. This sends a **new** entry; the rejected one stays as it was, with
+   the DGM's reason. The new entry shows **Resubmitted from #12** (tap it to see the old one); the old one shows
+   **Resubmitted as #15**. Each rejected entry can be resent once – if the new one is rejected too, fix that one.
+
+Every entry has a number (#12) shown on the list and on the statement.
 
 ---
 

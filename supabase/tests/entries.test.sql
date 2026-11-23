@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(64);
+select plan(68);
 
 -- ------------------------------------------------------------------ fixtures
 insert into auth.users (id, email) values
@@ -264,6 +264,33 @@ select throws_ok(format($j$select public.update_statement('%s', 2, '{"lines":[{"
   'v2.2.5: an approved entry cannot be edited (save fails with a clear message)');
 select throws_ok(format($$update public.statements set section = 'X' where id = '%s'$$, current_setting('t.e5')),
   '42501', null, 'v2.2.5: no direct edits of a pending entry');
+
+-- ================================================================== v2.2.6 edit & resend a rejected entry
+select set_config('t.e7', public.submit_statement($j${"road_code":"KK","week_ending":"2026-10-17","section":"T22-R",
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true,"tue":true}}]}$j$::jsonb)::text, true);
+select set_config('request.jwt.claims', '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select public.review_statement(current_setting('t.e7')::uuid, 'rejected', 'Tuesday is wrong');
+select set_config('request.jwt.claims', '{"sub":"c2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select throws_ok(format($j$select public.submit_statement('{"road_code":"KK","week_ending":"2026-10-17","section":"T22-R",
+  "resubmission_of":"%s","lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true}}]}')$j$,
+  current_setting('t.e7')),
+  'P0001', 'Only your own rejected statements can be fixed and resent.', 'v2.2.6: only the sender can resend');
+select set_config('request.jwt.claims', '{"sub":"b2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select set_config('t.e8', public.submit_statement(format($j${"road_code":"KK","week_ending":"2026-10-17","section":"T22-R",
+  "resubmission_of":"%s","lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true}}]}$j$,
+  current_setting('t.e7'))::jsonb)::text, true);
+select ok((select resubmission_of = current_setting('t.e7')::uuid and status = 'pending' and entry_no > 0
+           from public.statements where id = current_setting('t.e8')::uuid),
+  'v2.2.6: a new entry is created, linked to the original');
+select ok((select status = 'rejected' and review_note = 'Tuesday is wrong' and total_days = 2
+           from public.statements where id = current_setting('t.e7')::uuid),
+  'v2.2.6: the rejected original is unchanged (reason kept)');
+select throws_ok(format($j$select public.submit_statement('{"road_code":"KK","week_ending":"2026-10-17","section":"T22-R2",
+  "resubmission_of":"%s","lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true}}]}')$j$,
+  current_setting('t.e7')),
+  'P0001', format('This statement was already resent as #%s. Open that one instead.',
+                  (select entry_no from public.statements where id = current_setting('t.e8')::uuid)),
+  'v2.2.6: a rejected entry can be resent only once');
 reset role;
 
 select * from finish();
