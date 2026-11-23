@@ -59,6 +59,38 @@ export type Database = {
           },
         ]
       }
+      developer_credentials: {
+        Row: {
+          failed_count: number
+          locked_until: string | null
+          pin_hash: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          failed_count?: number
+          locked_until?: string | null
+          pin_hash: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          failed_count?: number
+          locked_until?: string | null
+          pin_hash?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "developer_credentials_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       labourers: {
         Row: {
           active: boolean
@@ -429,6 +461,72 @@ export type Database = {
       }
       dashboard_summary: { Args: never; Returns: Json }
       delete_road: { Args: { p_code: string }; Returns: undefined }
+      dev_audit: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_details: Json
+          p_entity: string
+          p_entity_id: string
+        }
+        Returns: undefined
+      }
+      dev_check_columns: {
+        Args: { p_table: string; p_values: Json }
+        Returns: string[]
+      }
+      dev_check_table: { Args: { p_table: string }; Returns: undefined }
+      dev_create_developer: {
+        Args: { p_full_name: string; p_id: string }
+        Returns: undefined
+      }
+      dev_delete: {
+        Args: { p_actor: string; p_pk: string; p_table: string }
+        Returns: undefined
+      }
+      dev_dependents: { Args: { p_pk: string; p_table: string }; Returns: Json }
+      dev_fk_options: { Args: { p_table: string }; Returns: Json }
+      dev_insert: {
+        Args: { p_actor: string; p_table: string; p_values: Json }
+        Returns: Json
+      }
+      dev_login_record: {
+        Args: { p_ok: boolean; p_what?: string }
+        Returns: Json
+      }
+      dev_login_state: { Args: never; Returns: Json }
+      dev_order: { Args: { p_table: string }; Returns: string }
+      dev_pk: { Args: { p_table: string }; Returns: string }
+      dev_readonly_column: {
+        Args: { p_column: string; p_table: string }
+        Returns: boolean
+      }
+      dev_readonly_table: { Args: { p_table: string }; Returns: string }
+      dev_rows: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_table: string
+        }
+        Returns: Json
+      }
+      dev_schema: { Args: never; Returns: Json }
+      dev_set_developer_name: {
+        Args: { p_full_name: string }
+        Returns: undefined
+      }
+      dev_set_pin_hash: {
+        Args: { p_hash: string; p_via?: string }
+        Returns: undefined
+      }
+      dev_stats: { Args: never; Returns: Json }
+      dev_tables: { Args: never; Returns: string[] }
+      dev_update: {
+        Args: { p_actor: string; p_pk: string; p_table: string; p_values: Json }
+        Returns: Json
+      }
+      developer_id: { Args: never; Returns: string }
       is_active_user: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       log_sign_in: { Args: never; Returns: undefined }

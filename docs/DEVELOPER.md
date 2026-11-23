@@ -91,3 +91,10 @@ Local (real migrations and real Edge Function code, Supabase stand-in): 103 data
 47 direct-API checks (DGM direct REST, RPC and function calls against the developer all refused;
 lockout; audit) and all screens clicked through in light and dark mode with an accessibility scan.
 Results on the live project are recorded in BUILD_PLAN.md after deployment.
+
+Live (2026-11-23): backup taken first (`backups/2026-11-23_0556-before-developer/`, gitignored);
+migrations 0006 + 0007 applied; `admin-users`, `developer`, `dev-login` deployed; live database
+checks 63/63 + 40/40 pass (both suites roll back, data counts unchanged); anonymous calls refused
+(`developer` and `admin-users` → 401, `developer_credentials` and `dev_*` RPCs → permission denied,
+`dev-login` → "Wrong mobile number or PIN."); app published. Developer account: created by the owner
+with `scripts/create-developer.mjs`.
