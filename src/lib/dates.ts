@@ -127,3 +127,35 @@ const hourFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-
 export function hourIST(now: Date = new Date()): number {
   return Number(hourFormatter.format(now))
 }
+
+// ---------------------------------------------------------------- live clock helpers (v2.2.11)
+
+/** Greeting for an IST hour: morning 05:00–11:59, afternoon 12:00–16:59, evening 17:00–04:59. */
+export function greetingFor(hour: number): 'morning' | 'afternoon' | 'evening' {
+  if (hour >= 5 && hour < 12) return 'morning'
+  if (hour >= 12 && hour < 17) return 'afternoon'
+  return 'evening'
+}
+
+const IST_OFFSET_MS = 5.5 * 3_600_000
+/** Milliseconds from `now` until the next IST midnight or greeting change (05:00, 12:00, 17:00). */
+export function msToNextBoundary(now: Date = new Date()): number {
+  const ist = now.getTime() + IST_OFFSET_MS
+  const dayStart = Math.floor(ist / 86_400_000) * 86_400_000
+  const next = [5, 12, 17, 24].map((h) => dayStart + h * 3_600_000).find((t) => t > ist) as number
+  return next - ist
+}
+
+/** Every date from `start` to `end` (inclusive). */
+export function datesBetween(start: ISODate, end: ISODate): ISODate[] {
+  const out: ISODate[] = []
+  for (let d = start; d <= end && out.length < 31; d = addDays(d, 1)) out.push(d)
+  return out
+}
+
+/** A week (period) from the server: start..end, `days` long (1–7). */
+export interface Period {
+  start: ISODate
+  end: ISODate
+  days: number
+}

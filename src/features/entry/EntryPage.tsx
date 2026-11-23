@@ -13,13 +13,14 @@ import { useToast } from '../../components/ui/Toast'
 import { useProfile } from '../../hooks/useAuth'
 import { useAsync } from '../../hooks/useAsync'
 import { useOnline } from '../../hooks/useOnline'
-import { latestAllowedWeek } from '../../lib/dates'
+import { addDays, latestAllowedWeek, type Period } from '../../lib/dates'
+import { useClock, useOnResume } from '../../hooks/useClock'
 import { computeTotals, MAX_LABOURERS } from '../../lib/wages'
 import { formatRupees } from '../../lib/money'
 import { friendlyError } from '../../lib/errors'
 import { S } from '../../lib/strings'
 import type { Labourer } from '../../lib/database.types'
-import { listWagePlans, roadName } from '../common/api'
+import { entryPeriods, listWagePlans, roadName } from '../common/api'
 import { useRoads } from '../common/useRoads'
 import { listLabourers } from '../labourers/api'
 import { clearDraft, hasContent, loadDraft, newDraft, newLine, saveDraft, type Draft, type DraftLine } from './draft'
@@ -48,7 +49,12 @@ export default function EntryPage() {
   const sourceMode = resendId ? 'resend' : 'edit'
   const roads = useRoads()
   const plansQ = useAsync(listWagePlans, [])
-  const latest = latestAllowedWeek()
+  // Weeks come from the server (IST, week-ending setting); refreshed when the date changes or the app reopens.
+  const clock = useClock()
+  const periodsQ = useAsync(() => entryPeriods(8), [clock.today])
+  useOnResume(periodsQ.reload)
+  const periods = periodsQ.data ?? null
+  const latest = periods?.periods[0]?.end ?? latestAllowedWeek()
 
   const [stored, setDraft] = useState<Draft>(() => loadDraft(uid) ?? newDraft('', latest))
   const [showErrors, setShowErrors] = useState(false)
@@ -64,7 +70,11 @@ export default function EntryPage() {
 
   // A single accessible road is preselected.
   const road = stored.road || (roads.mine.length === 1 ? roads.mine[0].code : '')
-  const draft = useMemo<Draft>(() => ({ ...stored, road }), [stored, road])
+  // A fresh draft (nothing typed yet) always shows the current week, even if the app was left open.
+  const freshWeek =
+    periods && !stored.resubmissionOf && !stored.editOf && !hasContent(stored) ? periods.periods[0]?.end : undefined
+  const week = freshWeek ?? stored.week
+  const draft = useMemo<Draft>(() => ({ ...stored, road, week }), [stored, road, week])
   // Supervisors only ever get active plans; the DGM gets all, so filter here too.
   const plans = useMemo(() => plansQ.data?.filter((p) => p.active) ?? null, [plansQ.data])
   const plan = plans ? entryPlan(draft, plans) : null
@@ -91,6 +101,12 @@ export default function EntryPage() {
     }
   }, [sourceId, sourceMode, resendPending, askReplace])
   const editing = !!draft.editOf
+
+  const period: Period = periods?.periods.find((p) => p.end === draft.week) ?? {
+    start: addDays(draft.week || latest, -6),
+    end: draft.week || latest,
+    days: 7,
+  }
 
   const update = useCallback((patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch })), [])
   const goStep = (step: Draft['step']) => {
@@ -192,11 +208,11 @@ export default function EntryPage() {
     plans && linePlans.every(Boolean)
       ? computeTotals(draft.lines.map((l, i) => ({ line: l, plan: linePlans[i] as NonNullable<(typeof linePlans)[number]> })))
       : null
-  const step1Problems = weekSiteProblems(draft, latest, plans)
+  const step1Problems = weekSiteProblems(draft, latest, plans, periods?.periods ?? null)
   const step2Problems = labourerProblems(draft, plans)
   const inactive = new Set((labourers.data ?? []).filter((l) => !l.active).map((l) => l.id))
   const problems = [
-    ...allProblems(draft, plans, latest),
+    ...allProblems(draft, plans, latest, periods?.periods ?? null),
     ...(plansQ.status === 'error' && !plans ? [plansQ.error] : []),
     ...draft.lines
       .filter((l) => inactive.has(l.labourer_id))
@@ -278,6 +294,8 @@ export default function EntryPage() {
             supervisorName={profile.full_name}
             plans={plans}
             plan={plan}
+            periods={periods}
+            period={period}
             showErrors={showErrors}
             onChange={update}
           />
@@ -316,7 +334,7 @@ export default function EntryPage() {
                   key={l.labourer_id}
                   index={i}
                   line={l}
-                  week={draft.week}
+                  period={period}
                   plans={plans}
                   entryPlan={plan}
                   plan={linePlans[i] ?? null}

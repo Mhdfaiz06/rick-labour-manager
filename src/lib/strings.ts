@@ -174,7 +174,7 @@ export const S = {
     maxReached: 'A statement can have at most 10 labourers. Start another statement for the rest.',
     noLabourers: 'No labourers added yet.',
     noLabourersHint: 'Tap "Add labourer" to pick from the list.',
-    allDays: 'All 6 days',
+    allDays: (n: number) => `All ${n} days`,
     clearDays: 'Clear days',
     grassDays: 'Grass-cutting days',
     deduction: 'Deduction (advance)',
@@ -212,6 +212,9 @@ export const S = {
     discardConfirm: 'Throw away this draft? This cannot be undone.',
     draftDiscarded: 'Draft discarded.',
     weekOptionLabel: (d: string, current: boolean) => (current ? `${d} (this week)` : d),
+    shortWeek: (n: number) =>
+      `This week has ${n} day${n === 1 ? '' : 's'} because the week-ending day was changed.`,
+    weekEndChange: (date: string, day: string) => `From ${date}, weeks end on ${day} (set by the DGM).`,
   },
 
   statements: {
@@ -415,6 +418,7 @@ export const S = {
       'user.updated': 'User edited',
       'rate.created': 'Wage rate added',
       'plan.created': 'Wage plan added',
+      'settings.week_end_day': 'Week-ending day changed',
       'plan.updated': 'Wage plan edited',
       'plan.deleted': 'Wage plan deleted',
       'road.created': 'Road added',
@@ -515,6 +519,21 @@ export const S = {
     doneTitle: "You're ready",
     doneBodyPhone: 'You can watch this tour again any time from More → Tutorial.',
     doneBodyDesktop: 'You can watch this tour again any time from Tutorial in the menu on the left.',
+  },
+
+  week: {
+    title: 'Working week',
+    label: 'Week ends on',
+    hint: "Weekly entries cover the 7 days up to this day. Sunday can't be the last day.",
+    readOnly: (day: string) => `Week ends on: ${day}, set by the DGM.`,
+    pending: (date: string, day: string) => `From ${date}, weeks end on ${day}.`,
+    confirmTitle: (day: string) => `Weeks end on ${day}?`,
+    confirmBody:
+      'This applies from next week. The current week and all entries already made keep their dates, and approved payroll is not changed. The first week after the change may be shorter than 7 days so there is no gap or overlap.',
+    confirm: 'Change week-ending day',
+    changed: (day: string, from: string, days: number) =>
+      `Weeks end on ${day} from ${from}.${days !== 7 ? ` The first week has ${days} day${days === 1 ? '' : 's'}.` : ''}`,
+    unchanged: (day: string) => `Weeks keep ending on ${day}.`,
   },
 
   extra: {

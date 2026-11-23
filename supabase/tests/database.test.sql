@@ -100,7 +100,7 @@ select throws_ok($$select public.submit_statement('{"road_code":"KK","week_endin
   'P0001', 'Add at least one labourer.', 'empty statement rejected');
 select throws_ok($$select public.submit_statement('{"road_code":"KK","week_ending":"2026-11-13","section":"C",
   "lines":[{"labourer_id":"11111111-0000-0000-0000-000000000002","days":{"mon":true}}]}'::jsonb)$$,
-  'P0001', 'The week must end on a Saturday.', 'non-Saturday rejected');
+  'P0001', 'That date is not a week-ending day. Please choose a week from the list.', 'non-week-ending day rejected');
 select throws_ok(format($$select public.submit_statement('{"road_code":"KK","week_ending":"%s","section":"C",
   "lines":[{"labourer_id":"11111111-0000-0000-0000-000000000002","days":{"mon":true}}]}'::jsonb)$$,
   public.upcoming_saturday() + 7),

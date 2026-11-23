@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { cached } from '../../lib/cache'
 import type { Profile, Road } from '../../lib/database.types'
 import type { WagePlan } from '../../lib/plans'
+import type { Period } from '../../lib/dates'
 import { S } from '../../lib/strings'
 
 export async function listRoads(): Promise<Road[]> {
@@ -36,3 +37,30 @@ export function roadName(roads: Road[], code: string): string {
 export function roadAccessLabel(access: string, roads: Road[]): string {
   return access === 'ALL' ? S.roadAccessAll : S.roadAccessOnly(roadName(roads, access))
 }
+
+/** Weeks the entry form offers (newest first, from the server, IST) and the week-ending setting. */
+export interface EntryPeriods {
+  today: string
+  periods: Period[]
+  /** Chosen week-ending day, 1 = Monday … 6 = Saturday (may take effect later). */
+  week_end_day: number
+  /** The rule in force today. */
+  in_force_day: number
+  pending: { effective_from: string; week_end_day: number } | null
+}
+
+export async function entryPeriods(count = 8): Promise<EntryPeriods> {
+  return cached('periods', async () => {
+    const { data, error } = await supabase.rpc('entry_periods', { p_count: count })
+    if (error) throw error
+    return data as unknown as EntryPeriods
+  })
+}
+
+export async function setWeekEndDay(day: number): Promise<{ effective_from: string | null; transition_days?: number; transition_end?: string }> {
+  const { data, error } = await supabase.rpc('set_week_end_day', { p_day: day })
+  if (error) throw error
+  return data as unknown as { effective_from: string | null; transition_days?: number; transition_end?: string }
+}
+
+export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']

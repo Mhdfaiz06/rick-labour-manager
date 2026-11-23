@@ -10,7 +10,8 @@ import { LabourerCard } from './LabourerCard'
  */
 interface Props {
   lines: StatementLine[]
-  week: string
+  periodStart: string
+  periodEnd: string
   /** DGM's labourer rejections not saved yet (line id → reason). */
   pending?: Record<string, string>
   /** Set while the DGM can review: offer Reject labourer / Undo. */
@@ -18,7 +19,7 @@ interface Props {
   onUndo?: (line: StatementLine) => void
 }
 
-export function LabourerCards({ lines, week, pending = {}, onReject, onUndo }: Props) {
+export function LabourerCards({ lines, periodStart, periodEnd, pending = {}, onReject, onUndo }: Props) {
   const [openId, setOpenId] = useState<string | null>(null)
   // The wage breakdown inside a card starts closed and closes again with its card.
   const [breakdownOpen, setBreakdownOpen] = useState(false)
@@ -34,7 +35,8 @@ export function LabourerCards({ lines, week, pending = {}, onReject, onUndo }: P
           <LabourerCard
             key={l.id}
             line={l}
-            week={week}
+            periodStart={periodStart}
+            periodEnd={periodEnd}
             open={openId === l.id}
             onToggle={() => toggle(l.id)}
             breakdownOpen={openId === l.id && breakdownOpen}

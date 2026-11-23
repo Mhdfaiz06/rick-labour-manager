@@ -5,7 +5,8 @@
 // Each work type's days can't be more than the days present.
 import type { PlanSnapshot } from './plans'
 
-export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
+/** Weekday keys in ISO order (Monday first). A week shows them in the order of its own dates. */
+export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export type DayKey = (typeof DAY_KEYS)[number]
 export type Days = Record<DayKey, boolean>
 /** Days per work code, e.g. { GC: 2, WD: 1 }. */
@@ -57,11 +58,21 @@ export interface Totals {
 }
 
 export function emptyDays(): Days {
-  return { mon: false, tue: false, wed: false, thu: false, fri: false, sat: false }
+  return { mon: false, tue: false, wed: false, thu: false, fri: false, sat: false, sun: false }
 }
 
-export function allDays(): Days {
-  return { mon: true, tue: true, wed: true, thu: true, fri: true, sat: true }
+/** All days ticked (or only `keys`, e.g. the days of a short changeover week). */
+export function allDays(keys: readonly DayKey[] = DAY_KEYS): Days {
+  const d = emptyDays()
+  for (const k of keys) d[k] = true
+  return d
+}
+
+/** The weekday key of a 'YYYY-MM-DD' date (calendar maths, timezone-free). */
+export function dayKeyOf(date: string): DayKey {
+  const [y, m, d] = date.split('-').map(Number)
+  const js = new Date(Date.UTC(y, m - 1, d)).getUTCDay() // Sunday = 0
+  return DAY_KEYS[(js + 6) % 7]
 }
 
 export function countDays(d: Days): number {

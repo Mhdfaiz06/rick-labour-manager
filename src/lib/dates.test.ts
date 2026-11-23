@@ -13,6 +13,9 @@ import {
   upcomingSaturday,
   weekDates,
   hourIST,
+  greetingFor,
+  msToNextBoundary,
+  datesBetween,
 } from './dates'
 
 describe('todayIST', () => {
@@ -86,5 +89,27 @@ describe('calendar helpers', () => {
   it('formatting', () => {
     expect(formatDate('2026-12-14')).toBe('14 Dec 2026')
     expect(formatShort('2026-12-05')).toBe('5 Dec')
+  })
+})
+
+describe('live clock helpers (v2.2.11)', () => {
+  it('greeting boundaries in IST', () => {
+    expect([4, 5, 11, 12, 16, 17, 23, 0].map(greetingFor)).toEqual([
+      'evening', 'morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening', 'evening',
+    ])
+  })
+  it('next boundary: 23:59 IST → 1 minute to midnight; 04:00 IST → 1 hour to 05:00', () => {
+    // 23:59 IST = 18:29 UTC
+    expect(msToNextBoundary(new Date(Date.UTC(2026, 10, 23, 18, 29)))).toBe(60_000)
+    // 04:00 IST = 22:30 UTC the day before
+    expect(msToNextBoundary(new Date(Date.UTC(2026, 10, 22, 22, 30)))).toBe(3_600_000)
+  })
+  it('today is the IST date, whatever the phone timezone (just after IST midnight)', () => {
+    // 00:10 IST on 24 Nov = 18:40 UTC on 23 Nov
+    expect(todayIST(new Date(Date.UTC(2026, 10, 23, 18, 40)))).toBe('2026-11-24')
+    expect(todayIST(new Date(Date.UTC(2026, 10, 23, 18, 20)))).toBe('2026-11-23')
+  })
+  it('datesBetween', () => {
+    expect(datesBetween('2026-11-29', '2026-12-02')).toEqual(['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02'])
   })
 })

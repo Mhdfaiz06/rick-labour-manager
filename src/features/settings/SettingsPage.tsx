@@ -16,6 +16,7 @@ import type { TextSize, ThemeChoice } from '../../lib/theme'
 import { checkForUpdate, isInstalled } from '../pwa/update'
 import { useRoads } from '../common/useRoads'
 import { roadAccessLabel } from '../common/api'
+import { WeekEndCard } from './WeekEndCard'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -59,6 +60,8 @@ export default function SettingsPage() {
             <Row label={S.settings.access}>{roadAccessLabel(profile.road_access, roads.all)}</Row>
           </dl>
         </Card>
+
+        <WeekEndCard />
 
         <Card title={S.settings.security} padded={false}>
           {/* The developer's PIN is not a Supabase password: it is changed in the developer dashboard. */}

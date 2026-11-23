@@ -310,3 +310,15 @@ rate snapshot unchanged after new rate.
 - `line_compute(snapshot, days, work, extras, deduction, name)`: gross = basic + work + extra; each extra item is a
   separate `kind: 'extra'` line in `breakdown`. Sending and editing (`put_statement_lines`) pass `extras` through;
   the edit history lists extra changes.
+
+## v2.2.11 – Week-ending day, stored periods, Sunday (migration 0016)
+- `app_settings` (one row): `week_end_day` 1 = Monday … 6 = Saturday (Sunday not allowed). `week_end_changes`
+  (effective_from, week_end_day) keeps the history. Readable by active users; changed only by
+  `set_week_end_day(day)` (DGM / developer; audit `settings.week_end_day` old → new).
+- `period_for(date)` → the week containing a date: 7 days ending on the day in force; the first week after a change
+  runs from the day after the old week to the first new end day (1–7 days). No gaps, no overlaps.
+- `entry_periods(count)` → the weeks the form offers (IST), the setting and any pending change.
+- `statements.period_start` / `period_end` (= week_ending), set by trigger from `period_for`; existing entries keep
+  Mon–Sat. `check_week` (server) accepts only real week-ending dates up to the current week.
+- `statement_lines.sun`; `days` counts Sunday; ticked days must fall inside the entry's period.
+- `dashboard_summary` "this week" uses the current period.

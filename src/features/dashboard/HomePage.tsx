@@ -21,7 +21,8 @@ import { ErrorCard } from '../../components/ui/ErrorCard'
 import { buttonClasses } from '../../components/ui/styles'
 import { useAuth, useProfile } from '../../hooks/useAuth'
 import { useAsync } from '../../hooks/useAsync'
-import { formatDateTime, formatShort, hourIST } from '../../lib/dates'
+import { formatDateTime, formatShort, greetingFor } from '../../lib/dates'
+import { useClock, useOnResume } from '../../hooks/useClock'
 import { formatRupees } from '../../lib/money'
 import { S } from '../../lib/strings'
 import type { Statement } from '../../lib/database.types'
@@ -31,10 +32,7 @@ import { hasContent, loadDraft } from '../entry/draft'
 import { InstallBanner } from '../pwa/InstallBanner'
 import { dashboardSummary, myRejectedToFix, pendingQueue, recentStatements } from './api'
 
-function greeting(): string {
-  const h = hourIST()
-  return h < 12 ? S.home.morning : h < 17 ? S.home.afternoon : S.home.evening
-}
+const GREETING = { morning: S.home.morning, afternoon: S.home.afternoon, evening: S.home.evening }
 
 function StatementRow({ s, roadLabel, sub }: { s: Statement; roadLabel: string; sub?: string }) {
   return (
@@ -62,12 +60,19 @@ export function HomePage() {
   const profile = useProfile()
   const { isAdmin } = useAuth()
   const roads = useRoads()
-  const summary = useAsync(dashboardSummary, [])
-  const recent = useAsync(() => recentStatements(5), [])
+  // Greeting and stat cards stay current: new IST day / greeting boundary, or app reopened.
+  const clock = useClock()
+  const summary = useAsync(dashboardSummary, [clock.today])
+  const recent = useAsync(() => recentStatements(5), [clock.today])
   const attention = useAsync(
     () => (isAdmin ? pendingQueue(5) : myRejectedToFix(profile.id)),
-    [isAdmin, profile.id],
+    [isAdmin, profile.id, clock.today],
   )
+  useOnResume(() => {
+    summary.reload()
+    recent.reload()
+    attention.reload()
+  })
   const draft = loadDraft(profile.id)
   const firstName = profile.full_name.split(' ')[0]
   const d = summary.data
@@ -80,7 +85,7 @@ export function HomePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-2xl font-bold">
-              {greeting()}, {firstName}
+              {GREETING[greetingFor(clock.hour)]}, {firstName}
             </h2>
             <div className="mt-1 flex flex-wrap gap-2">
               <Badge tone="primary">{S.roles[profile.role]}</Badge>

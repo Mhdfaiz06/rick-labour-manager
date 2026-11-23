@@ -1,17 +1,24 @@
 // Client-side checks for a draft, in plain English. The database enforces the same
 // rules again on submit; these exist so the supervisor sees problems before sending.
-import { isSaturday } from '../../lib/dates'
+import { isValidDate, type Period } from '../../lib/dates'
 import { lineProblems, MAX_LABOURERS } from '../../lib/wages'
 import type { WagePlan } from '../../lib/plans'
 import { S } from '../../lib/strings'
 import type { Draft } from './draft'
 import { entryPlan, linePlan } from './planChoice'
 
-export function weekSiteProblems(d: Draft, latestWeek: string, plans: WagePlan[] | null = null): string[] {
+/** `periods`: the weeks the server offers (null while loading – the server checks again on send). */
+export function weekSiteProblems(
+  d: Draft,
+  latestWeek: string,
+  plans: WagePlan[] | null = null,
+  periods: Period[] | null = null,
+): string[] {
   const out: string[] = []
   if (!d.road) out.push(S.entry.needRoad)
-  if (!d.week || !isSaturday(d.week)) out.push(S.entry.needWeek)
+  if (!d.week || !isValidDate(d.week)) out.push(S.entry.needWeek)
   else if (d.week > latestWeek) out.push("You can't enter a week that hasn't started yet.")
+  else if (periods && !d.resubmissionOf && !d.editOf && !periods.some((p) => p.end === d.week)) out.push(S.entry.needWeek)
   if (!d.section.trim()) out.push(S.entry.needSection)
   else if (d.section.trim().length > 120) out.push('Section / chainage is too long (120 characters max).')
   if (plans && !entryPlan(d, plans)) out.push(d.planId === null ? S.entry.needPlan : S.entry.planGone)
@@ -36,6 +43,11 @@ export function labourerProblems(d: Draft, plans: WagePlan[] | null): string[] {
   return out
 }
 
-export function allProblems(d: Draft, plans: WagePlan[] | null, latestWeek: string): string[] {
-  return [...weekSiteProblems(d, latestWeek, plans), ...labourerProblems(d, plans)]
+export function allProblems(
+  d: Draft,
+  plans: WagePlan[] | null,
+  latestWeek: string,
+  periods: Period[] | null = null,
+): string[] {
+  return [...weekSiteProblems(d, latestWeek, plans, periods), ...labourerProblems(d, plans)]
 }

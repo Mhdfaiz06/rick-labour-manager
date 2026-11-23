@@ -71,7 +71,11 @@ export function upgradeDraft(x: unknown): Draft | null {
   const d = x as Draft | DraftV1
   if (!d || typeof d.road !== 'string' || !Array.isArray(d.lines)) return null
   // Drafts saved before extra work (v2.2.9) have no extras.
-  if (d.v === 2) return { ...d, lines: d.lines.map((l) => ({ ...l, extras: l.extras ?? [] })) }
+  if (d.v === 2)
+    return {
+      ...d,
+      lines: d.lines.map((l) => ({ ...l, days: { ...emptyDays(), ...l.days }, extras: l.extras ?? [] })),
+    }
   if (d.v !== 1) return null
   return {
     ...d,
@@ -80,7 +84,7 @@ export function upgradeDraft(x: unknown): Draft | null {
     lines: d.lines.map((l) => ({
       labourer_id: l.labourer_id,
       name: l.name,
-      days: l.days,
+      days: { ...emptyDays(), ...l.days },
       planId: null,
       work: (l.grass_days ? { GC: l.grass_days } : {}) as Work,
       extras: [],

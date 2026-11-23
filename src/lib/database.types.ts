@@ -18,6 +18,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      week_end_changes: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          effective_from: string
+          id: number
+          week_end_day: number
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          effective_from: string
+          id?: number
+          week_end_day: number
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          effective_from?: string
+          id?: number
+          week_end_day?: number
+        }
+        Relationships: []
+      }
+      app_settings: {
+        Row: {
+          id: boolean
+          updated_at: string | null
+          updated_by: string | null
+          week_end_day: number
+        }
+        Insert: {
+          id?: boolean
+          updated_at?: string | null
+          updated_by?: string | null
+          week_end_day?: number
+        }
+        Update: {
+          id?: boolean
+          updated_at?: string | null
+          updated_by?: string | null
+          week_end_day?: number
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
@@ -237,6 +282,7 @@ export type Database = {
       }
       statement_lines: {
         Row: {
+          sun: boolean
           allowance: number
           basic: number
           breakdown: Json
@@ -266,6 +312,7 @@ export type Database = {
           work: Json
         }
         Insert: {
+          sun?: boolean
           allowance?: number
           basic?: number
           breakdown?: Json
@@ -295,6 +342,7 @@ export type Database = {
           work?: Json
         }
         Update: {
+          sun?: boolean
           allowance?: number
           basic?: number
           breakdown?: Json
@@ -349,6 +397,8 @@ export type Database = {
       }
       statements: {
         Row: {
+          period_end: string
+          period_start: string
           basic_rate: number
           created_at: string
           edit_count: number
@@ -380,6 +430,8 @@ export type Database = {
           week_ending: string
         }
         Insert: {
+          period_end?: string
+          period_start?: string
           basic_rate: number
           created_at?: string
           edit_count?: number
@@ -411,6 +463,8 @@ export type Database = {
           week_ending: string
         }
         Update: {
+          period_end?: string
+          period_start?: string
           basic_rate?: number
           created_at?: string
           edit_count?: number
@@ -625,6 +679,8 @@ export type Database = {
       }
     }
     Functions: {
+      set_week_end_day: { Args: { p_day: number }; Returns: Json }
+      entry_periods: { Args: { p_count?: number }; Returns: Json }
       add_road: {
         Args: { p_code: string; p_length_km?: number; p_name: string }
         Returns: undefined

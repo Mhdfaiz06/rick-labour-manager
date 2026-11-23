@@ -2,8 +2,8 @@ import { ChevronDown, Undo2, UserX } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
 import { formatRupees } from '../../lib/money'
-import { dayName, weekDates } from '../../lib/dates'
-import { DAY_KEYS } from '../../lib/wages'
+import { datesBetween, dayName } from '../../lib/dates'
+import { dayKeyOf } from '../../lib/wages'
 import { asBreakdown, asSnapshot, planSpec, workSummary } from '../../lib/plans'
 import { cn } from '../../lib/cn'
 import { S } from '../../lib/strings'
@@ -12,7 +12,9 @@ import { Collapse } from './Collapse'
 
 interface Props {
   line: StatementLine
-  week: string
+  /** The entry's own stored period (its day chips). */
+  periodStart: string
+  periodEnd: string
   open: boolean
   onToggle: () => void
   breakdownOpen: boolean
@@ -27,7 +29,8 @@ interface Props {
 /** One labourer: summary always visible; tap to see plan, breakdown and actions. */
 export function LabourerCard({
   line: l,
-  week,
+  periodStart,
+  periodEnd,
   open,
   onToggle,
   breakdownOpen,
@@ -36,7 +39,7 @@ export function LabourerCard({
   onReject,
   onUndo,
 }: Props) {
-  const dates = weekDates(week)
+  const dates = datesBetween(periodStart, periodEnd)
   const plan = asSnapshot(l.plan_snapshot)
   const items = asBreakdown(l.breakdown)
   const extras = items.filter((b) => b.kind === 'extra')
@@ -74,15 +77,15 @@ export function LabourerCard({
           )}
           <p className="mt-1 flex flex-wrap gap-1">
             <span className="sr-only">
-              {S.statements.daysPresent}: {DAY_KEYS.flatMap((k, i) => (l[k] ? [dayName(dates[i])] : [])).join(', ') || 'none'}
+              {S.statements.daysPresent}: {dates.flatMap((d) => (l[dayKeyOf(d)] ? [dayName(d)] : [])).join(', ') || 'none'}
             </span>
-            {DAY_KEYS.map((k, i) => (
+            {dates.map((d) => (
               <span
-                key={k}
+                key={d}
                 aria-hidden="true"
-                className={`rounded px-1.5 text-xs font-semibold ${l[k] ? 'bg-primary text-primary-fg' : 'bg-surface-2 text-muted line-through'}`}
+                className={`rounded px-1.5 text-xs font-semibold ${l[dayKeyOf(d)] ? 'bg-primary text-primary-fg' : 'bg-surface-2 text-muted line-through'}`}
               >
-                {dayName(dates[i])}
+                {dayName(d)}
               </span>
             ))}
           </p>

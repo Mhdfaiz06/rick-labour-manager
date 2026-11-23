@@ -1,7 +1,8 @@
 import { Card } from '../../components/ui/Card'
 import { Select } from '../../components/ui/Select'
 import { Input } from '../../components/ui/Input'
-import { formatDate, recentSaturdays } from '../../lib/dates'
+import { formatDate, formatShort, type Period } from '../../lib/dates'
+import { WEEKDAY_NAMES, type EntryPeriods } from '../common/api'
 import { S } from '../../lib/strings'
 import type { Road } from '../../lib/database.types'
 import { planOptionLabel, planSpec, type WagePlan } from '../../lib/plans'
@@ -15,13 +16,21 @@ interface Props {
   plans: WagePlan[] | null
   /** The entry's plan as resolved (null = not available). */
   plan: WagePlan | null
+  /** Weeks from the server (null while loading). */
+  periods: EntryPeriods | null
+  /** The selected week's dates. */
+  period: Period
   showErrors: boolean
   onChange: (patch: Partial<Draft>) => void
 }
 
-export function StepWeekSite({ draft, roads, supervisorName, plans, plan, showErrors, onChange }: Props) {
-  const weeks = recentSaturdays(8)
-  if (draft.week && !weeks.includes(draft.week)) weeks.push(draft.week)
+export function StepWeekSite({ draft, roads, supervisorName, plans, plan, periods, period, showErrors, onChange }: Props) {
+  const weeks: Period[] = [...(periods?.periods ?? [])]
+  if (draft.week && !weeks.some((w) => w.end === draft.week)) weeks.push(period)
+  const label = (w: Period, i: number) =>
+    S.entry.weekOptionLabel(`${formatShort(w.start)} – ${formatDate(w.end)}`, i === 0 && !!periods) +
+    (w.days !== 7 ? ` · ${S.entry.days(w.days)}` : '')
+  const pending = periods?.pending
   const roadLocked = draft.lines.length > 0 || !!draft.resubmissionOf
 
   return (
@@ -47,8 +56,14 @@ export function StepWeekSite({ draft, roads, supervisorName, plans, plan, showEr
           disabled={!!draft.resubmissionOf}
           error={showErrors && !draft.week ? S.entry.needWeek : null}
           onChange={(e) => onChange({ week: e.target.value })}
-          options={weeks.map((w, i) => ({ value: w, label: S.entry.weekOptionLabel(formatDate(w), i === 0) }))}
+          options={weeks.map((w, i) => ({ value: w.end, label: label(w, i) }))}
+          hint={period.days !== 7 ? S.entry.shortWeek(period.days) : undefined}
         />
+        {pending && (
+          <p className="-mt-2 text-sm text-muted">
+            {S.entry.weekEndChange(formatDate(pending.effective_from), WEEKDAY_NAMES[pending.week_end_day - 1])}
+          </p>
+        )}
         <Input
           id="section"
           label={S.entry.section}

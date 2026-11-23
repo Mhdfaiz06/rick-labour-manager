@@ -2,6 +2,17 @@
 
 One entry per version. Newest first.
 
+## 2.2.11 – 2026-11-23
+- **Reliable dates**: one shared date module (IST). Greeting: morning 05:00–11:59, afternoon 12:00–16:59, evening
+  17:00–04:59. Greeting, Home cards, the week list and "This month" refresh at IST midnight / greeting changes and
+  whenever the app is reopened, so nothing goes stale if the app stays open.
+- **Week-ending day** (Settings → Working week): the DGM / developer choose Monday–Saturday with a confirmation;
+  supervisors see it read-only. Applies from next week; past entries and payroll never change; the changeover week
+  can be shorter (no gap, no overlap) and the form says so. Logged in the activity log.
+- Weeks are now 7 days and **include Sunday** (day chips follow the week's dates). Entries store their own week
+  (start–end); statements, print and CSV use it ("Week start" column added; Sunday column added).
+- The server decides which weeks can be entered (no future weeks, only real week-ending dates).
+
 ## 2.2.10 – 2026-11-23
 Mobile layout fixes.
 - **Bottom action bar** (Net + Next / Send; Reject / Approve / Edit; Edit & resend) is one shared component. On

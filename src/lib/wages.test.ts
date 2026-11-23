@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allDays, cleanWork, computeLine, computeTotals, emptyDays, lineProblems } from './wages'
+import { allDays, cleanWork, computeLine, computeTotals, dayKeyOf, emptyDays, lineProblems } from './wages'
 import { autoName, componentsProblem, planChangedSince, planOptionLabel, planSpec, suggestCode, type PlanSnapshot } from './plans'
 import { formatRupees, parseRupees } from './money'
 
@@ -25,10 +25,11 @@ const plan2: PlanSnapshot = {
   ],
 }
 const mon = { ...emptyDays(), mon: true }
+const sixDays = allDays(['mon', 'tue', 'wed', 'thu', 'fri', 'sat'])
 
 describe('wage maths (mirrors the database)', () => {
   it('acceptance example: 6 days + 2 grass − ₹500 = ₹4,900', () => {
-    const r = computeLine({ days: allDays(), work: { GC: 2 }, deduction: 500 }, plan)
+    const r = computeLine({ days: sixDays, work: { GC: 2 }, deduction: 500 }, plan)
     expect(r).toMatchObject({ days: 6, basic: 5100, allowance: 300, gross: 5400, net: 4900 })
     expect(r.breakdown).toEqual([
       { kind: 'basic', code: 'BW', name: 'Basic wage', qty: 6, rate: 850, amount: 5100 },
@@ -50,7 +51,7 @@ describe('wage maths (mirrors the database)', () => {
 
   it('totals add up across labourers on different plans (per-labourer override)', () => {
     const t = computeTotals([
-      { line: { days: allDays(), work: { GC: 2 }, deduction: 500 }, plan },
+      { line: { days: sixDays, work: { GC: 2 }, deduction: 500 }, plan },
       { line: { days: { ...mon, tue: true }, work: { WD: 1 }, deduction: 0 }, plan: plan2 },
     ])
     expect(t).toEqual({ labourers: 2, days: 8, basic: 5100 + 1800, allowance: 300 + 400, extra: 0, deduction: 500, net: 4900 + 2200 })
@@ -161,5 +162,16 @@ describe('plan form checks (mirror the database)', () => {
   it('drop-down label shows rates unless the name already is the rates', () => {
     expect(planOptionLabel(plan2)).toBe('Monsoon (BW 900 · GC 350 · WD 400)')
     expect(planOptionLabel(plan)).toBe('BW:850; GC:150')
+  })
+})
+
+describe('Sunday and week days (v2.2.11)', () => {
+  it('Sunday counts as a working day', () => {
+    expect(computeLine({ days: { ...emptyDays(), sun: true, mon: true }, work: {}, deduction: 0 }, plan).basic).toBe(1700)
+  })
+  it('weekday of a date and "all days" of a short week', () => {
+    expect(dayKeyOf('2026-11-22')).toBe('sun')
+    expect(dayKeyOf('2026-11-23')).toBe('mon')
+    expect(allDays(['sun', 'mon', 'tue'])).toEqual({ ...emptyDays(), sun: true, mon: true, tue: true })
   })
 })

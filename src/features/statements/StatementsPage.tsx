@@ -15,6 +15,7 @@ import { ErrorCard } from '../../components/ui/ErrorCard'
 import { useToast } from '../../components/ui/Toast'
 import { useAuth } from '../../hooks/useAuth'
 import { useAsync } from '../../hooks/useAsync'
+import { useClock } from '../../hooks/useClock'
 import { formatDate, formatShort } from '../../lib/dates'
 import { formatRupees } from '../../lib/money'
 import { friendlyError } from '../../lib/errors'
@@ -40,6 +41,8 @@ export default function StatementsPage() {
   const roads = useRoads()
   const toast = useToast()
   const navigate = useNavigate()
+  // Re-render at IST midnight / on reopen so "This month" never goes stale.
+  useClock()
   const [f, setF, query] = useFilters()
   const [search, setSearch] = useState(f.q)
   const [pages, setPages] = useState(1)

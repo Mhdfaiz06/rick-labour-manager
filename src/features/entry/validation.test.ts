@@ -36,8 +36,13 @@ function draft(over: Partial<Draft> = {}): Draft {
 
 describe('week & site', () => {
   it('ok', () => expect(weekSiteProblems(draft(), '2026-12-19', plans)).toEqual([]))
-  it('needs road, Saturday and section', () => {
-    expect(weekSiteProblems(draft({ road: '', week: '2026-12-11', section: ' ' }), '2026-12-19')).toHaveLength(3)
+  it('needs road, a week and section', () => {
+    expect(weekSiteProblems(draft({ road: '', week: 'rubbish', section: ' ' }), '2026-12-19')).toHaveLength(3)
+  })
+  it('the week must be one the server offers', () => {
+    const periods = [{ start: '2026-12-13', end: '2026-12-19', days: 7 }]
+    expect(weekSiteProblems(draft({ week: '2026-12-11' }), '2026-12-19', null, periods)).toHaveLength(1)
+    expect(weekSiteProblems(draft({ week: '2026-12-19' }), '2026-12-19', null, periods)).toEqual([])
   })
   it('blocks future weeks', () => {
     expect(weekSiteProblems(draft({ week: '2026-12-26' }), '2026-12-19')).toEqual([

@@ -165,7 +165,8 @@ export default function StatementDetailPage() {
           )}
           <LabourerCards
             lines={lines}
-            week={s.week_ending}
+            periodStart={s.period_start}
+            periodEnd={s.period_end}
             pending={pending}
             onReject={canReview ? askReject : undefined}
             onUndo={

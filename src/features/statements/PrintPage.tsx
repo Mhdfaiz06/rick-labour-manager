@@ -6,9 +6,9 @@ import { buttonClasses } from '../../components/ui/styles'
 import { ErrorCard } from '../../components/ui/ErrorCard'
 import { Splash } from '../../components/layout/Guards'
 import { useAsync } from '../../hooks/useAsync'
-import { dayName, formatDate, formatDateTime, weekDates } from '../../lib/dates'
+import { datesBetween, dayName, formatDate, formatDateTime } from '../../lib/dates'
 import { formatRupees } from '../../lib/money'
-import { DAY_KEYS } from '../../lib/wages'
+import { dayKeyOf } from '../../lib/wages'
 import { S } from '../../lib/strings'
 import { listRoads, roadName } from '../common/api'
 import { asBreakdown, asSnapshot, planSpec, workSummary } from '../../lib/plans'
@@ -39,7 +39,8 @@ export default function PrintPage() {
   if (!q.data.detail || !s) return <div className="p-4"><ErrorCard message={S.statements.notFound} /></div>
 
   const { lines } = q.data.detail
-  const dates = weekDates(s.week_ending)
+  const dates = datesBetween(s.period_start, s.period_end)
+  const keys = dates.map(dayKeyOf)
   const plan = asSnapshot(s.plan_snapshot)
   const th = 'border border-[#999] px-1.5 py-1 font-semibold'
   const td = 'border border-[#999] px-1.5 py-1'
@@ -66,7 +67,7 @@ export default function PrintPage() {
           <tbody>
             <tr>
               <td className="w-1/2 py-0.5"><b>{S.statements.road}:</b> {roadName(q.data.roads, s.road_code)}</td>
-              <td className="py-0.5"><b>{S.statements.weekEnding}:</b> {formatDate(s.week_ending)} ({formatDate(dates[0])} – {formatDate(dates[5])})</td>
+              <td className="py-0.5"><b>{S.statements.weekEnding}:</b> {formatDate(s.week_ending)} ({formatDate(s.period_start)} – {formatDate(s.period_end)})</td>
             </tr>
             <tr>
               <td className="py-0.5"><b>{S.statements.section}:</b> {s.section}</td>
@@ -110,7 +111,7 @@ export default function PrintPage() {
                   {l.plan_overridden && <span className="block text-[8pt]">({S.entry.ownPlan}: {asSnapshot(l.plan_snapshot)?.name})</span>}
                   {l.rejected && <span className="block text-[8pt] font-bold">({S.statements.rejectedBy(l.reject_reason ?? '')})</span>}
                 </td>
-                {DAY_KEYS.map((k) => (
+                {keys.map((k) => (
                   <td key={k} className={`${td} text-center`}>{l[k] ? 'P' : 'A'}</td>
                 ))}
                 <td className={`${td} text-right`}>{l.days}</td>
@@ -127,7 +128,7 @@ export default function PrintPage() {
                 .map((b, i) => (
                   <tr key={`${l.id}-x${i}`} className="break-inside-avoid">
                     <td className={td} />
-                    <td className={`${td} text-[8.5pt]`} colSpan={14}>
+                    <td className={`${td} text-[8.5pt]`} colSpan={dates.length + 8}>
                       <b>{S.extra.badge}</b> – {l.labourer_name}: <b>{b.name}</b> – {b.description}
                       {b.qty !== null && b.qty !== undefined ? ` (${S.extra.qtyShort(b.qty)})` : ''}: {formatRupees(b.amount)}
                     </td>
@@ -135,7 +136,7 @@ export default function PrintPage() {
                 )),
             ])}
             <tr className="bg-[#eee] font-bold">
-              <td className={td} colSpan={8}>{S.statements.total} ({s.labourer_count} {S.statements.labourers.toLowerCase()})</td>
+              <td className={td} colSpan={dates.length + 2}>{S.statements.total} ({s.labourer_count} {S.statements.labourers.toLowerCase()})</td>
               <td className={`${td} text-right`}>{s.total_days}</td>
               <td className={td} />
               <td className={`${td} text-right`}>{formatRupees(s.total_basic)}</td>

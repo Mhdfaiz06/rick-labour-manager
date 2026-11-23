@@ -49,7 +49,8 @@ Tap the big **+ New entry** button.
 
 ### Step 1 – Week & site
 - **Road:** choose KK Road or VC Road (already chosen if you only have one).
-- **Week ending (Saturday):** the current week is chosen for you.
+- **Week:** the current week is chosen for you (7 days, ending on the day the DGM set – Saturday unless changed).
+  Earlier weeks are in the list too.
 - **Section / chainage:** type it, for example `Ch 12+400 – 14+000`.
 - **Wage plan:** the default plan is already chosen. Pick another if the DGM told you to. The rates of the
   chosen plan are shown under it. It applies to everyone in this entry.
@@ -60,7 +61,7 @@ Tap the big **+ New entry** button.
   Someone new? Tap **Add new labourer** and type their full name.
 - **Copy from last week** adds the same people as your last statement for this road.
 - For each labourer:
-  - tap the **days** they worked (Mon–Sat), or **All 6 days**;
+  - tap the **days** they worked (all 7 days of the week, including Sunday), or **All 7 days**;
   - **Wage plan:** "Same as entry" unless this one labourer is paid on a different plan – then choose it
     (the card shows **Own plan**);
   - set the days for each kind of work in the plan (for example **Grass cutting days**) with − / +
@@ -190,6 +191,12 @@ changed from the app. Its activity is shown in the Activity log like everyone el
 ---
 
 ## 10. Settings
+
+**Working week (DGM):** Settings → **Week ends on** → choose Monday–Saturday → confirm. It applies from next week;
+the current week and every entry already made keep their dates. The first week after a change can be shorter than
+7 days so that no day is missed or counted twice – the entry form says so. Supervisors see the setting but can't
+change it.
+
 
 More → Settings: change your PIN, choose **Light / Dark / System** theme, choose **Large** text,
 **Check for update**, and **Sign out**.

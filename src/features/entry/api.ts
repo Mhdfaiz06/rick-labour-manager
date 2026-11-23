@@ -64,7 +64,7 @@ function toDraftLine(r: LineRow, keepAmounts: boolean): DraftLine {
 }
 
 const LINE_COLS =
-  'labourer_id, labourer_name, mon, tue, wed, thu, fri, sat, deduction, plan_id, plan_overridden, work, extras, rejected, reject_reason, position'
+  'labourer_id, labourer_name, mon, tue, wed, thu, fri, sat, sun, deduction, plan_id, plan_overridden, work, extras, rejected, reject_reason, position'
 
 /**
  * Labourers from my most recent statement on this road — same section if there is one,

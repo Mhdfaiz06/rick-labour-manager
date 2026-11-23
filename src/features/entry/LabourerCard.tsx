@@ -7,10 +7,10 @@ import { NumberStepper } from '../../components/ui/NumberStepper'
 import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { Badge } from '../../components/ui/Badge'
-import { allDays, computeLine, countDays, DAY_KEYS, emptyDays, lineProblems, type DayKey } from '../../lib/wages'
+import { allDays, computeLine, countDays, dayKeyOf, emptyDays, lineProblems, type DayKey } from '../../lib/wages'
 import { planOptionLabel, planSpec, workOf, type WagePlan } from '../../lib/plans'
 import { formatRupees, parseRupees } from '../../lib/money'
-import { dayName, weekDates } from '../../lib/dates'
+import { datesBetween, dayName, type Period } from '../../lib/dates'
 import { S } from '../../lib/strings'
 import type { DraftLine } from './draft'
 import { ExtraWorkEditor } from './ExtraWorkEditor'
@@ -18,7 +18,8 @@ import { ExtraWorkEditor } from './ExtraWorkEditor'
 interface Props {
   index: number
   line: DraftLine
-  week: string
+  /** The entry's week: its dates are the day chips (7, or fewer in a changeover week). */
+  period: Period
   /** Active plans the supervisor can pick from. */
   plans: WagePlan[]
   /** The entry's plan (null while loading / not available). */
@@ -30,9 +31,10 @@ interface Props {
   onRemove: (index: number, line: DraftLine) => void
 }
 
-function LabourerCardInner({ index, line, week, plans, entryPlan, plan, onChange, onRemove }: Props) {
+function LabourerCardInner({ index, line, period, plans, entryPlan, plan, onChange, onRemove }: Props) {
   const days = countDays(line.days)
-  const dates = week ? weekDates(week) : []
+  const dates = datesBetween(period.start, period.end)
+  const keys = dates.map(dayKeyOf)
   const result = plan ? computeLine(line, plan) : null
   const problems = plan ? lineProblems(line.name, line, plan).filter((p) => !p.includes('tick at least')) : []
   const overridden = line.planId !== null && line.planId !== entryPlan?.id
@@ -78,17 +80,17 @@ function LabourerCardInner({ index, line, week, plans, entryPlan, plan, onChange
           {S.entry.dgmRejected(line.rejectReason)}
         </p>
       )}
-      <div role="group" aria-label={`${line.name}: days present`} className="grid grid-cols-6 gap-1.5">
-        {DAY_KEYS.map((k, i) => (
+      <div role="group" aria-label={`${line.name}: days present`} className="grid grid-cols-7 gap-1">
+        {dates.map((d, i) => (
           <ToggleChip
-            key={k}
-            pressed={line.days[k]}
-            onToggle={() => toggleDay(k)}
-            className="min-w-0 flex-col gap-0 rounded-xl px-0 py-1 leading-tight"
-            label={`${dates[i] ? dayName(dates[i]) : k}${dates[i] ? ' ' + dates[i].slice(8) : ''}`}
+            key={d}
+            pressed={line.days[keys[i]]}
+            onToggle={() => toggleDay(keys[i])}
+            className="min-w-0 flex-col gap-0 rounded-xl px-0 py-1 text-[0.8rem] leading-tight"
+            label={`${dayName(d)} ${d.slice(8)}`}
           >
-            <span>{dates[i] ? dayName(dates[i]) : k}</span>
-            {dates[i] && <span className="text-[0.7rem] font-normal opacity-85">{Number(dates[i].slice(8))}</span>}
+            <span>{dayName(d)}</span>
+            <span className="text-[0.7rem] font-normal opacity-85">{Number(d.slice(8))}</span>
           </ToggleChip>
         ))}
       </div>
@@ -96,9 +98,9 @@ function LabourerCardInner({ index, line, week, plans, entryPlan, plan, onChange
         <button
           type="button"
           className="min-h-11 rounded-lg px-1 text-sm font-semibold text-primary underline-offset-2 hover:underline"
-          onClick={() => onChange(index, (l) => withDays(l, countDays(l.days) === 6 ? emptyDays() : allDays()))}
+          onClick={() => onChange(index, (l) => withDays(l, countDays(l.days) === keys.length ? emptyDays() : allDays(keys)))}
         >
-          {days === 6 ? S.entry.clearDays : S.entry.allDays}
+          {days === keys.length ? S.entry.clearDays : S.entry.allDays(keys.length)}
         </button>
         <span className="text-sm text-muted">{S.entry.days(days)}</span>
       </div>

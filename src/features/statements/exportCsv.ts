@@ -17,7 +17,7 @@ export async function exportStatements(f: StatementFilters, roads: Road[]): Prom
   const noById = new Map(rows.map((s) => [s.id, s.entry_no]))
   const csv = toCsv(
     [
-      'Entry no', 'Week ending', 'Road', 'Section', 'Supervisor', 'Status', 'Labourers', 'Attendance days',
+      'Entry no', 'Week start', 'Week ending', 'Road', 'Section', 'Supervisor', 'Status', 'Labourers', 'Attendance days',
       'Basic wages (Rs)', 'Other work (Rs)', 'Extra work (Rs)', 'Deductions (Rs)', 'Net payable (Rs)', 'Wage plan',
       'Plan rates (Rs/day)', 'Submitted at', 'Reviewed by', 'Reviewed at', 'Note / reason', 'Counts for payroll',
       'Resent from entry no',
@@ -25,7 +25,7 @@ export async function exportStatements(f: StatementFilters, roads: Road[]): Prom
     rows.map((s) => {
       const plan = asSnapshot(s.plan_snapshot)
       return [
-        s.entry_no, s.week_ending, roadName(roads, s.road_code), s.section, s.supervisor_name, S.status[s.status],
+        s.entry_no, s.period_start, s.week_ending, roadName(roads, s.road_code), s.section, s.supervisor_name, S.status[s.status],
         s.labourer_count, s.total_days, s.total_basic, s.total_allowance, s.total_extra, s.total_deduction, s.total_net,
         plan?.name ?? '', plan ? planCodes(plan) : '', formatDateTime(s.created_at), s.reviewer_name ?? '',
         s.reviewed_at ? formatDateTime(s.reviewed_at) : '', s.review_note ?? '', countsForPayroll(s.status) ? 'Yes' : 'No',
@@ -59,15 +59,15 @@ export async function exportLabourerLines(f: StatementFilters, roads: Road[]): P
   })
   const csv = toCsv(
     [
-      'Line type', 'Entry no', 'Week ending', 'Road', 'Section', 'Supervisor', 'Status', 'Labourer', 'Mon', 'Tue',
-      'Wed', 'Thu', 'Fri', 'Sat', 'Days', 'Work days', 'Basic (Rs)', 'Other work (Rs)', 'Extra work (Rs)', 'Gross (Rs)',
+      'Line type', 'Entry no', 'Week start', 'Week ending', 'Road', 'Section', 'Supervisor', 'Status', 'Labourer', 'Mon', 'Tue',
+      'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Days', 'Work days', 'Basic (Rs)', 'Other work (Rs)', 'Extra work (Rs)', 'Gross (Rs)',
       'Deduction (Rs)', 'Net (Rs)', 'Wage plan', 'Own plan', 'Plan rates (Rs/day)', 'Labourer rejected', 'Reject reason',
       'Extra work item', 'Extra description', 'Extra quantity', 'Extra amount (Rs)',
     ],
     lines.flatMap((l) => {
       const s = byId.get(l.statement_id)!
       const plan = asSnapshot(l.plan_snapshot)
-      const who = [s.entry_no, s.week_ending, roadName(roads, s.road_code), s.section, s.supervisor_name, S.status[s.status], l.labourer_name]
+      const who = [s.entry_no, s.period_start, s.week_ending, roadName(roads, s.road_code), s.section, s.supervisor_name, S.status[s.status], l.labourer_name]
       const wages = [
         'Wages', ...who, ...DAY_KEYS.map((k) => (l[k] ? 1 : 0)), l.days, workSummary(l.breakdown), l.basic,
         l.allowance, l.extra, l.gross, l.deduction, l.net, plan?.name ?? '', l.plan_overridden ? 'Yes' : 'No',
@@ -78,7 +78,7 @@ export async function exportLabourerLines(f: StatementFilters, roads: Road[]): P
       const extras = asBreakdown(l.breakdown)
         .filter((b) => b.kind === 'extra')
         .map((b) => [
-          'EXTRA work', ...who, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '',
+          'EXTRA work', ...who, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '',
           b.name, b.description ?? '', b.qty ?? '', b.amount,
         ])
       return [wages, ...extras]
