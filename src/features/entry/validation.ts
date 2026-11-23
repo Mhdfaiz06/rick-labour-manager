@@ -1,6 +1,6 @@
 // Client-side checks for a draft, in plain English. The database enforces the same
 // rules again on submit; these exist so the supervisor sees problems before sending.
-import { isValidDate, type Period } from '../../lib/dates'
+import { addDays, isValidDate, type Period } from '../../lib/dates'
 import { lineProblems, MAX_LABOURERS } from '../../lib/wages'
 import type { WagePlan } from '../../lib/plans'
 import { S } from '../../lib/strings'
@@ -13,10 +13,15 @@ export function weekSiteProblems(
   latestWeek: string,
   plans: WagePlan[] | null = null,
   periods: Period[] | null = null,
+  today?: string,
 ): string[] {
   const out: string[] = []
   if (!d.road) out.push(S.entry.needRoad)
-  if (!d.week || !isValidDate(d.week)) out.push(S.entry.needWeek)
+  if (d.type === 'daily') {
+    // Today (IST) or the 4 days before; a pending entry being edited may keep its own date.
+    const ok = !!d.week && isValidDate(d.week) && (!today || (d.week <= today && d.week >= addDays(today, -4)))
+    if (!ok && !(d.editOf && isValidDate(d.week))) out.push(S.entry.needDate)
+  } else if (!d.week || !isValidDate(d.week)) out.push(S.entry.needWeek)
   else if (d.week > latestWeek) out.push("You can't enter a week that hasn't started yet.")
   else if (periods && !d.resubmissionOf && !d.editOf && !periods.some((p) => p.end === d.week)) out.push(S.entry.needWeek)
   if (!d.section.trim()) out.push(S.entry.needSection)
@@ -48,6 +53,7 @@ export function allProblems(
   plans: WagePlan[] | null,
   latestWeek: string,
   periods: Period[] | null = null,
+  today?: string,
 ): string[] {
-  return [...weekSiteProblems(d, latestWeek, plans, periods), ...labourerProblems(d, plans)]
+  return [...weekSiteProblems(d, latestWeek, plans, periods, today), ...labourerProblems(d, plans)]
 }

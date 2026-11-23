@@ -1,7 +1,8 @@
 import { Card } from '../../components/ui/Card'
 import { Select } from '../../components/ui/Select'
 import { Input } from '../../components/ui/Input'
-import { formatDate, formatShort, type Period } from '../../lib/dates'
+import { addDays, dayName, formatDate, formatShort, type Period } from '../../lib/dates'
+import { FilterChips } from '../../components/ui/FilterChips'
 import { WEEKDAY_NAMES, type EntryPeriods } from '../common/api'
 import { S } from '../../lib/strings'
 import type { Road } from '../../lib/database.types'
@@ -20,11 +21,32 @@ interface Props {
   periods: EntryPeriods | null
   /** The selected week's dates. */
   period: Period
+  /** Daily entry: pick one of the last 5 days instead of a week. */
+  daily?: boolean
+  /** Today's IST date (for the daily date chips). */
+  today?: string
   showErrors: boolean
   onChange: (patch: Partial<Draft>) => void
 }
 
-export function StepWeekSite({ draft, roads, supervisorName, plans, plan, periods, period, showErrors, onChange }: Props) {
+export function StepWeekSite({
+  draft,
+  roads,
+  supervisorName,
+  plans,
+  plan,
+  periods,
+  period,
+  daily = false,
+  today = '',
+  showErrors,
+  onChange,
+}: Props) {
+  // Daily: today and the 4 days before (the server checks the same window in IST).
+  const days = today ? [0, 1, 2, 3, 4].map((n) => addDays(today, -n)) : []
+  if (daily && draft.week && !days.includes(draft.week)) days.push(draft.week)
+  const dayLabel = (d: string) =>
+    d === today ? S.entry.todayChip(Number(d.slice(8))) : `${dayName(d)} ${Number(d.slice(8))}`
   const weeks: Period[] = [...(periods?.periods ?? [])]
   if (draft.week && !weeks.some((w) => w.end === draft.week)) weeks.push(period)
   const label = (w: Period, i: number) =>
@@ -41,27 +63,58 @@ export function StepWeekSite({ draft, roads, supervisorName, plans, plan, period
           label={S.entry.road}
           value={draft.road}
           disabled={roadLocked || roads.length <= 1}
-          hint={roadLocked && !draft.resubmissionOf ? 'Remove the labourers first to change road.' : undefined}
+          hint={
+            roadLocked && !draft.resubmissionOf ? 'Remove the labourers first to change road.' : undefined
+          }
           error={showErrors && !draft.road ? S.entry.needRoad : null}
           onChange={(e) => onChange({ road: e.target.value })}
           options={[
             ...(draft.road ? [] : [{ value: '', label: 'Choose a road' }]),
-            ...roads.map((r) => ({ value: r.code, label: `${r.name}${r.length_km ? ` (${r.length_km} km)` : ''}` })),
+            ...roads.map((r) => ({
+              value: r.code,
+              label: `${r.name}${r.length_km ? ` (${r.length_km} km)` : ''}`,
+            })),
           ]}
         />
-        <Select
-          id="week"
-          label={S.entry.week}
-          value={draft.week}
-          disabled={!!draft.resubmissionOf}
-          error={showErrors && !draft.week ? S.entry.needWeek : null}
-          onChange={(e) => onChange({ week: e.target.value })}
-          options={weeks.map((w, i) => ({ value: w.end, label: label(w, i) }))}
-          hint={period.days !== 7 ? S.entry.shortWeek(period.days) : undefined}
-        />
-        {pending && (
+        {daily ? (
+          <div className="flex flex-col gap-1.5">
+            <span id="date-label" className="text-sm font-medium">
+              {S.entry.date}: {draft.week ? formatDate(draft.week) : '—'}
+            </span>
+            <FilterChips
+              label={S.entry.date}
+              value={draft.week}
+              onChange={(v) => onChange({ week: v })}
+              options={days.map((d) => ({ value: d, label: dayLabel(d) }))}
+            />
+            <p
+              className={
+                showErrors && !days.slice(0, 5).includes(draft.week) && !draft.editOf
+                  ? 'text-sm font-medium text-danger'
+                  : 'text-sm text-muted'
+              }
+            >
+              {S.entry.dateHint}
+            </p>
+          </div>
+        ) : (
+          <Select
+            id="week"
+            label={S.entry.week}
+            value={draft.week}
+            disabled={!!draft.resubmissionOf}
+            error={showErrors && !draft.week ? S.entry.needWeek : null}
+            onChange={(e) => onChange({ week: e.target.value })}
+            options={weeks.map((w, i) => ({ value: w.end, label: label(w, i) }))}
+            hint={period.days !== 7 ? S.entry.shortWeek(period.days) : undefined}
+          />
+        )}
+        {!daily && pending && (
           <p className="-mt-2 text-sm text-muted">
-            {S.entry.weekEndChange(formatDate(pending.effective_from), WEEKDAY_NAMES[pending.week_end_day - 1])}
+            {S.entry.weekEndChange(
+              formatDate(pending.effective_from),
+              WEEKDAY_NAMES[pending.week_end_day - 1],
+            )}
           </p>
         )}
         <Input
@@ -83,7 +136,14 @@ export function StepWeekSite({ draft, roads, supervisorName, plans, plan, period
           error={plans && !plan ? (draft.planId === null ? S.entry.needPlan : S.entry.planGone) : null}
           onChange={(e) => onChange({ planId: e.target.value ? Number(e.target.value) : null })}
           options={[
-            ...(!plan ? [{ value: draft.planId === null ? '' : String(draft.planId), label: plans ? S.entry.needPlan : S.common.loading }] : []),
+            ...(!plan
+              ? [
+                  {
+                    value: draft.planId === null ? '' : String(draft.planId),
+                    label: plans ? S.entry.needPlan : S.common.loading,
+                  },
+                ]
+              : []),
             ...(plans ?? []).map((p) => ({
               value: String(p.id),
               label: p.is_default ? `${planOptionLabel(p)} ${S.plans.defaultMark}` : planOptionLabel(p),

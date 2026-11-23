@@ -45,7 +45,8 @@ explains it. Tap **Next** to go on, or **Skip tour**. Watch it again any time: *
 
 ## 3. Weekly entry (supervisors)
 
-Tap the big **+ New entry** button.
+Tap **+ Weekly entry** on Home, or the round **+** at the bottom of the screen → **Weekly**. (Tap outside or
+the phone's Back button to close it.)
 
 ### Step 1 – Week & site
 - **Road:** choose KK Road or VC Road (already chosen if you only have one).
@@ -84,6 +85,18 @@ Tap the big **+ New entry** button.
 need to. When you have signal, open it again, tap **Continue draft**, and send.
 
 ---
+
+## 3b. Daily entry (supervisors)
+
+Tap **+ Daily entry** on Home, or the round **+** at the bottom → **Daily**.
+- **Date:** today is chosen; you can pick one of the 4 days before (not older, not tomorrow).
+- Road, section and wage plan as for a weekly entry.
+- **Labourers:** everyone you add is **present** that day. For each one switch on the work they did (for
+  example **Grass cutting**), change their wage plan if needed, type any deduction, and **+ Add extra work**
+  (no quantity for daily entries). Their Net shows on the card.
+- **Review & send** as for a weekly entry.
+A labourer can't be in two daily entries for the same date, or in a daily entry for a day they are already
+marked present in a weekly entry (and the other way round). The app tells you which entry they are in.
 
 ## 4. Change an entry before the DGM reviews it
 

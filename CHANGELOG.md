@@ -2,6 +2,20 @@
 
 One entry per version. Newest first.
 
+## 2.2.12 – 2026-11-23
+- **Daily entries**: one date – today or one of the 4 days before, chosen with date chips (checked by the server in
+  IST; the DGM has the same window). Everyone added is present that day; each work type is a Yes / No switch; plan
+  override, deductions and extra work (no quantity) as for weekly. Pay = basic × 1 + each ticked work type × 1 +
+  extras − deduction. Same approval, labourer rejection, editing, Edit & resend, audit and developer delete.
+- **No double booking**: a labourer can't be in two daily entries on one date, or in a daily entry on a day they are
+  present in a weekly entry (and the other way round); the message names the labourer and the entry #.
+- **Home**: "+ Daily entry" and "+ Weekly entry" side by side; a Continue draft card per type.
+- **Bottom nav +**: a speed dial – Daily / Weekly pills pulled out of the round button with a gooey stretch and a
+  spring; dimmed backdrop; closes with the backdrop, Back, Escape or a choice. Simple fade with reduced motion.
+- **Statements**: All / Daily / Weekly filter (above the status chips), type badges, "Daily · Mon 23 Nov 2026"
+  titles; daily detail shows "Present" and the work done; print says "Daily Labour Statement". CSV: Type and Date
+  columns. Developer Entries: same type filter.
+
 ## 2.2.11 – 2026-11-23
 - **Reliable dates**: one shared date module (IST). Greeting: morning 05:00–11:59, afternoon 12:00–16:59, evening
   17:00–04:59. Greeting, Home cards, the week list and "This month" refresh at IST midnight / greeting changes and

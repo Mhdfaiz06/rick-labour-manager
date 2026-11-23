@@ -17,9 +17,14 @@ export interface DraftLine {
   rejectReason?: string | null
 }
 
+export type EntryType = 'weekly' | 'daily'
+
 export interface Draft {
   v: 2
+  /** Weekly (default) or daily (v2.2.12). Each type has its own saved draft. */
+  type?: EntryType
   road: string
+  /** Weekly: the week-ending date. Daily: the work date. */
   week: string
   section: string
   /** null = the default plan. */
@@ -33,11 +38,13 @@ export interface Draft {
   updatedAt: number
 }
 
-const key = (userId: string) => `rick.draft.${userId}`
+const key = (userId: string, type: EntryType = 'weekly') =>
+  type === 'daily' ? `rick.draft.daily.${userId}` : `rick.draft.${userId}`
 
-export function newDraft(road = '', week = ''): Draft {
+export function newDraft(road = '', week = '', type: EntryType = 'weekly'): Draft {
   return {
     v: 2,
+    type,
     road,
     week,
     section: '',
@@ -93,16 +100,17 @@ export function upgradeDraft(x: unknown): Draft | null {
   }
 }
 
-export function loadDraft(userId: string): Draft | null {
-  return upgradeDraft(readJson<unknown>(key(userId)))
+export function loadDraft(userId: string, type: EntryType = 'weekly'): Draft | null {
+  const d = upgradeDraft(readJson<unknown>(key(userId, type)))
+  return d ? { ...d, type } : null
 }
 
 export function saveDraft(userId: string, d: Draft): boolean {
-  return writeJson(key(userId), { ...d, updatedAt: Date.now() })
+  return writeJson(key(userId, d.type ?? 'weekly'), { ...d, updatedAt: Date.now() })
 }
 
-export function clearDraft(userId: string): void {
-  writeJson(key(userId), null)
+export function clearDraft(userId: string, type: EntryType = 'weekly'): void {
+  writeJson(key(userId, type), null)
 }
 
 /** A draft worth offering to continue (has something typed in). */

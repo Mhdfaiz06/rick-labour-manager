@@ -4,9 +4,9 @@ import { Page } from '../../components/layout/Page'
 import { buttonClasses } from '../../components/ui/styles'
 import { S } from '../../lib/strings'
 
-export function SentScreen({ statementId }: { statementId: string }) {
+export function SentScreen({ statementId, daily = false }: { statementId: string; daily?: boolean }) {
   return (
-    <Page title={S.entry.title}>
+    <Page title={daily ? S.entry.dailyTitle : S.entry.title}>
       <div className="mx-auto flex max-w-sm flex-col items-center gap-4 py-10 text-center">
         <CheckCircle2 className="size-20 text-accent" aria-hidden="true" />
         <h2 className="text-2xl font-bold" role="status">

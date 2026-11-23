@@ -1,7 +1,8 @@
 import { useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useMeasuredVar } from '../../hooks/useMeasuredVar'
-import { Menu, Plus } from 'lucide-react'
+import { SpeedDial } from './SpeedDial'
+import { Menu } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { MAIN_NAV } from './nav'
 import { S } from '../../lib/strings'
@@ -54,18 +55,10 @@ export function BottomNav({ pendingCount, onMore, moreActive }: Props) {
               )}
             </NavLink>
           ) : (
-            <NavLink
-              key={i}
-              to={entry.to}
-              data-tour={entry.tour}
-              className={({ isActive }) => cn(item(isActive), 'text-primary')}
-              aria-label={entry.label}
-            >
-              <span className="-mt-5 inline-flex size-13 items-center justify-center rounded-full bg-primary text-primary-fg shadow-lg ring-4 ring-surface">
-                <Plus className="size-7" aria-hidden="true" />
-              </span>
+            <div key={i} className={cn(item(false), 'text-primary')}>
+              <SpeedDial tour={entry.tour} label={entry.label} />
               <span aria-hidden="true">{entry.label}</span>
-            </NavLink>
+            </div>
           ),
         )}
         <button

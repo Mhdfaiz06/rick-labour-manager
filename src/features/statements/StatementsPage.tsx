@@ -5,6 +5,9 @@ import { Page } from '../../components/layout/Page'
 import { Button } from '../../components/ui/Button'
 import { IconButton } from '../../components/ui/IconButton'
 import { FilterChips } from '../../components/ui/FilterChips'
+import { Segmented } from '../../components/ui/Segmented'
+import { TypeBadge } from './TypeBadge'
+import { entryTitle } from '../../lib/entryTitle'
 import { Select } from '../../components/ui/Select'
 import { Input } from '../../components/ui/Input'
 import { SearchInput } from '../../components/ui/SearchInput'
@@ -16,7 +19,6 @@ import { useToast } from '../../components/ui/Toast'
 import { useAuth } from '../../hooks/useAuth'
 import { useAsync } from '../../hooks/useAsync'
 import { useClock } from '../../hooks/useClock'
-import { formatDate, formatShort } from '../../lib/dates'
 import { formatRupees } from '../../lib/money'
 import { friendlyError } from '../../lib/errors'
 import { S } from '../../lib/strings'
@@ -97,6 +99,16 @@ export default function StatementsPage() {
       }
     >
       <div className="flex flex-col gap-3">
+        <Segmented<'' | 'daily' | 'weekly'>
+          label={S.statements.entryType}
+          value={f.type}
+          onChange={(v) => resetPages({ type: v })}
+          options={[
+            { value: '', label: S.statements.typeAll },
+            { value: 'daily', label: S.statements.typeDaily },
+            { value: 'weekly', label: S.statements.typeWeekly },
+          ]}
+        />
         <FilterChips
           label={S.statements.status}
           options={[...STATUS_CHIPS]}
@@ -169,7 +181,7 @@ export default function StatementsPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold">
-                          {S.home.weekEnding(formatShort(s.week_ending))}{' '}
+                          {entryTitle(s, true)}{' '}
                           <span className="text-xs font-normal text-muted">#{s.entry_no}</span>
                           {s.total_extra > 0 && (
                             <span className="ml-1 rounded bg-extra px-1.5 text-[0.7rem] font-bold text-extra-fg">{S.extra.badge}</span>
@@ -177,8 +189,11 @@ export default function StatementsPage() {
                         </span>
                         <StatusBadge status={s.status} />
                       </div>
-                      <p className="truncate text-sm text-muted">
-                        {roadName(roads.all, s.road_code)} · {s.section}
+                      <p className="flex items-center gap-1.5 text-sm text-muted">
+                        <TypeBadge type={s.entry_type} />
+                        <span className="truncate">
+                          {roadName(roads.all, s.road_code)} · {s.section}
+                        </span>
                       </p>
                       <div className="flex items-center justify-between gap-2 text-sm">
                         <span className="truncate text-muted">{s.supervisor_name}</span>
@@ -196,7 +211,7 @@ export default function StatementsPage() {
                 <thead className="bg-surface-2 text-left text-muted">
                   <tr>
                     <th scope="col" className="px-4 py-2 font-medium">#</th>
-                    <th scope="col" className="px-3 py-2 font-medium">{S.statements.weekEnding}</th>
+                    <th scope="col" className="px-3 py-2 font-medium">{S.statements.dateOrWeek}</th>
                     <th scope="col" className="px-3 py-2 font-medium">{S.statements.road}</th>
                     <th scope="col" className="px-3 py-2 font-medium">{S.statements.section}</th>
                     <th scope="col" className="px-3 py-2 font-medium">{S.statements.supervisor}</th>
@@ -214,10 +229,15 @@ export default function StatementsPage() {
                       <td className="px-4 py-2.5 text-muted">{s.entry_no}</td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         <Link to={`/statements/${s.id}`} className="font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>
-                          {formatDate(s.week_ending)}
+                          {entryTitle(s, true)}
                         </Link>
                       </td>
-                      <td className="px-3 py-2.5">{roadName(roads.all, s.road_code)}</td>
+                      <td className="px-3 py-2.5">
+                        <span className="flex items-center gap-1.5">
+                          <TypeBadge type={s.entry_type} />
+                          {roadName(roads.all, s.road_code)}
+                        </span>
+                      </td>
                       <td className="max-w-xs truncate px-3 py-2.5">{s.section}</td>
                       <td className="px-3 py-2.5">{s.supervisor_name}</td>
                       <td className="px-3 py-2.5 text-right font-semibold">{formatRupees(s.total_net)}</td>

@@ -9,9 +9,12 @@ import { notifyStatementsChanged } from '../../lib/events'
 /** What is sent: inputs only (the database recomputes every amount from the plan copies). */
 export function buildPayload(d: Draft, plans: WagePlan[]) {
   const entry = entryPlan(d, plans)
+  const daily = d.type === 'daily'
   return {
+    entry_type: daily ? 'daily' : 'weekly',
     road_code: d.road,
-    week_ending: d.week,
+    // Daily: the work date (the server ticks that day for everyone). Weekly: the week-ending date.
+    ...(daily ? { work_date: d.week } : { week_ending: d.week }),
     section: d.section.trim(),
     plan_id: entry?.id ?? null,
     resubmission_of: d.resubmissionOf,
@@ -19,10 +22,15 @@ export function buildPayload(d: Draft, plans: WagePlan[]) {
       const plan = linePlan(l, entry, plans)
       return {
         labourer_id: l.labourer_id,
-        days: l.days,
+        ...(daily ? {} : { days: l.days }),
         plan_id: l.planId !== null && l.planId !== entry?.id ? l.planId : null,
         work: plan ? cleanWork(l.work, plan) : l.work,
-        extras: l.extras.map((e) => ({ name: e.name.trim(), description: e.description.trim(), qty: e.qty, amount: e.amount })),
+        extras: l.extras.map((e) => ({
+          name: e.name.trim(),
+          description: e.description.trim(),
+          ...(daily ? {} : { qty: e.qty }),
+          amount: e.amount,
+        })),
         deduction: l.deduction,
       }
     }),
@@ -124,6 +132,7 @@ export async function draftFromStatement(
     .order('position')
   if (e2) throw e2
   return {
+    type: s.entry_type === 'daily' ? 'daily' : 'weekly',
     road: s.road_code,
     week: s.week_ending,
     section: s.section,

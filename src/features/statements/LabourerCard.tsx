@@ -15,6 +15,8 @@ interface Props {
   /** The entry's own stored period (its day chips). */
   periodStart: string
   periodEnd: string
+  /** Daily entry: "Present" and the work types done, instead of day chips. */
+  daily?: boolean
   open: boolean
   onToggle: () => void
   breakdownOpen: boolean
@@ -31,6 +33,7 @@ export function LabourerCard({
   line: l,
   periodStart,
   periodEnd,
+  daily = false,
   open,
   onToggle,
   breakdownOpen,
@@ -75,6 +78,18 @@ export function LabourerCard({
               {S.entry.ownPlan}: {plan?.name}
             </Badge>
           )}
+          {daily ? (
+            <p className="mt-1 text-sm">
+              <span className="font-semibold text-accent">
+                {S.entry.present} · {dayName(periodStart)} {Number(periodStart.slice(8))}
+              </span>
+              {items.filter((b) => b.kind === 'work').map((b) => (
+                <span key={b.name} className="ml-2 inline-flex rounded bg-surface-2 px-1.5 text-xs font-semibold">
+                  ✓ {b.name}
+                </span>
+              ))}
+            </p>
+          ) : (
           <p className="mt-1 flex flex-wrap gap-1">
             <span className="sr-only">
               {S.statements.daysPresent}: {dates.flatMap((d) => (l[dayKeyOf(d)] ? [dayName(d)] : [])).join(', ') || 'none'}
@@ -89,8 +104,9 @@ export function LabourerCard({
               </span>
             ))}
           </p>
+          )}
           <p className="tabular mt-1 text-sm text-muted">
-            {[S.entry.days(l.days ?? 0), workSummary(l.breakdown), `${S.statements.deductionShort} ${formatRupees(l.deduction)}`]
+            {[daily ? '' : S.entry.days(l.days ?? 0), daily ? '' : workSummary(l.breakdown), `${S.statements.deductionShort} ${formatRupees(l.deduction)}`]
               .filter(Boolean)
               .join(' · ')}
           </p>

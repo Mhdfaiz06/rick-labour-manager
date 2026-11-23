@@ -12,6 +12,7 @@ import { dayKeyOf } from '../../lib/wages'
 import { S } from '../../lib/strings'
 import { listRoads, roadName } from '../common/api'
 import { asBreakdown, asSnapshot, planSpec, workSummary } from '../../lib/plans'
+import { isDaily } from '../../lib/entryTitle'
 import { getStatement } from './api'
 
 /** Clean A4 statement for printing / Save as PDF. Always light, no navigation. */
@@ -60,14 +61,20 @@ export default function PrintPage() {
       <main className="mx-auto max-w-[210mm] p-6 text-[11pt] leading-snug print:p-0">
         <header className="mb-4 border-b-2 border-black pb-2">
           <p className="text-[10pt] tracking-wide uppercase">{S.appFullName}</p>
-          <h1 className="text-[16pt] font-bold">{S.print.title}</h1>
+          <h1 className="text-[16pt] font-bold">{isDaily(s) ? S.print.dailyTitle : S.print.title}</h1>
         </header>
 
         <table className="mb-4 w-full text-[10.5pt]">
           <tbody>
             <tr>
               <td className="w-1/2 py-0.5"><b>{S.statements.road}:</b> {roadName(q.data.roads, s.road_code)}</td>
-              <td className="py-0.5"><b>{S.statements.weekEnding}:</b> {formatDate(s.week_ending)} ({formatDate(s.period_start)} – {formatDate(s.period_end)})</td>
+              <td className="py-0.5">
+                {isDaily(s) ? (
+                  <><b>{S.entry.date}:</b> {dayName(s.week_ending)} {formatDate(s.week_ending)}</>
+                ) : (
+                  <><b>{S.statements.weekEnding}:</b> {formatDate(s.week_ending)} ({formatDate(s.period_start)} – {formatDate(s.period_end)})</>
+                )}
+              </td>
             </tr>
             <tr>
               <td className="py-0.5"><b>{S.statements.section}:</b> {s.section}</td>

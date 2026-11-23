@@ -113,3 +113,12 @@ describe('live clock helpers (v2.2.11)', () => {
     expect(datesBetween('2026-11-29', '2026-12-02')).toEqual(['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02'])
   })
 })
+
+describe('entry titles (v2.2.12)', () => {
+  it('daily and weekly titles', async () => {
+    const { entryTitle, entryFormPath } = await import('./entryTitle')
+    expect(entryTitle({ entry_type: 'daily', week_ending: '2026-11-23' })).toBe('Daily · Mon 23 Nov 2026')
+    expect(entryTitle({ entry_type: 'weekly', week_ending: '2026-11-28' })).toBe('Week ending 28 Nov 2026')
+    expect(entryFormPath({ entry_type: 'daily', week_ending: '2026-11-23' })).toBe('/entry/daily')
+  })
+})

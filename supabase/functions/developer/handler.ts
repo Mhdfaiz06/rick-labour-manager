@@ -53,7 +53,7 @@ function uuid(v: unknown): string {
 function filter(v: unknown): Record<string, string> {
   const src = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
   const out: Record<string, string> = {}
-  for (const k of ['status', 'submitted_by', 'from', 'to', 'search']) {
+  for (const k of ['status', 'type', 'submitted_by', 'from', 'to', 'search']) {
     const s = str(src[k]).trim()
     if (s) out[k] = s.slice(0, 120)
   }

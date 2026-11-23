@@ -1,5 +1,6 @@
 import { memo } from 'react'
-import { Trash2, UserX } from 'lucide-react'
+import { CheckCircle2, Trash2, UserX } from 'lucide-react'
+import { Switch } from '../../components/ui/Switch'
 import { cn } from '../../lib/cn'
 import { IconButton } from '../../components/ui/IconButton'
 import { ToggleChip } from '../../components/ui/ToggleChip'
@@ -7,7 +8,15 @@ import { NumberStepper } from '../../components/ui/NumberStepper'
 import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { Badge } from '../../components/ui/Badge'
-import { allDays, computeLine, countDays, dayKeyOf, emptyDays, lineProblems, type DayKey } from '../../lib/wages'
+import {
+  allDays,
+  computeLine,
+  countDays,
+  dayKeyOf,
+  emptyDays,
+  lineProblems,
+  type DayKey,
+} from '../../lib/wages'
 import { planOptionLabel, planSpec, workOf, type WagePlan } from '../../lib/plans'
 import { formatRupees, parseRupees } from '../../lib/money'
 import { datesBetween, dayName, type Period } from '../../lib/dates'
@@ -20,6 +29,8 @@ interface Props {
   line: DraftLine
   /** The entry's week: its dates are the day chips (7, or fewer in a changeover week). */
   period: Period
+  /** Daily entry: present that day (no day chips); each work type is Yes / No; extras without quantity. */
+  daily?: boolean
   /** Active plans the supervisor can pick from. */
   plans: WagePlan[]
   /** The entry's plan (null while loading / not available). */
@@ -31,7 +42,17 @@ interface Props {
   onRemove: (index: number, line: DraftLine) => void
 }
 
-function LabourerCardInner({ index, line, period, plans, entryPlan, plan, onChange, onRemove }: Props) {
+function LabourerCardInner({
+  index,
+  line,
+  period,
+  daily = false,
+  plans,
+  entryPlan,
+  plan,
+  onChange,
+  onRemove,
+}: Props) {
   const days = countDays(line.days)
   const dates = datesBetween(period.start, period.end)
   const keys = dates.map(dayKeyOf)
@@ -43,13 +64,19 @@ function LabourerCardInner({ index, line, period, plans, entryPlan, plan, onChan
   // Fewer days present: no work type may have more days than that.
   const withDays = (l: DraftLine, next: DraftLine['days']): DraftLine => {
     const n = countDays(next)
-    return { ...l, days: next, work: Object.fromEntries(Object.entries(l.work).map(([k, v]) => [k, Math.min(v, n)])) }
+    return {
+      ...l,
+      days: next,
+      work: Object.fromEntries(Object.entries(l.work).map(([k, v]) => [k, Math.min(v, n)])),
+    }
   }
   const toggleDay = (k: DayKey) => onChange(index, (l) => withDays(l, { ...l.days, [k]: !l.days[k] }))
 
   const planOptions = [
     { value: '', label: S.entry.sameAsEntry(entryPlan?.name ?? '—') },
-    ...plans.filter((p) => p.id !== entryPlan?.id).map((p) => ({ value: String(p.id), label: planOptionLabel(p) })),
+    ...plans
+      .filter((p) => p.id !== entryPlan?.id)
+      .map((p) => ({ value: String(p.id), label: planOptionLabel(p) })),
     ...(overridden && !plan ? [{ value: String(line.planId), label: S.entry.planGone }] : []),
   ]
 
@@ -69,7 +96,11 @@ function LabourerCardInner({ index, line, period, plans, entryPlan, plan, onChan
           {line.name}
         </h3>
         {overridden && <Badge tone="primary">{S.entry.ownPlan}</Badge>}
-        <IconButton label={`${S.common.remove} ${line.name}`} tone="danger" onClick={() => onRemove(index, line)}>
+        <IconButton
+          label={`${S.common.remove} ${line.name}`}
+          tone="danger"
+          onClick={() => onRemove(index, line)}
+        >
           <Trash2 className="size-5" aria-hidden="true" />
         </IconButton>
       </header>
@@ -80,30 +111,43 @@ function LabourerCardInner({ index, line, period, plans, entryPlan, plan, onChan
           {S.entry.dgmRejected(line.rejectReason)}
         </p>
       )}
-      <div role="group" aria-label={`${line.name}: days present`} className="grid grid-cols-7 gap-1">
-        {dates.map((d, i) => (
-          <ToggleChip
-            key={d}
-            pressed={line.days[keys[i]]}
-            onToggle={() => toggleDay(keys[i])}
-            className="min-w-0 flex-col gap-0 rounded-xl px-0 py-1 text-[0.8rem] leading-tight"
-            label={`${dayName(d)} ${d.slice(8)}`}
-          >
-            <span>{dayName(d)}</span>
-            <span className="text-[0.7rem] font-normal opacity-85">{Number(d.slice(8))}</span>
-          </ToggleChip>
-        ))}
-      </div>
-      <div className="mt-1 flex items-center justify-between">
-        <button
-          type="button"
-          className="min-h-11 rounded-lg px-1 text-sm font-semibold text-primary underline-offset-2 hover:underline"
-          onClick={() => onChange(index, (l) => withDays(l, countDays(l.days) === keys.length ? emptyDays() : allDays(keys)))}
-        >
-          {days === keys.length ? S.entry.clearDays : S.entry.allDays(keys.length)}
-        </button>
-        <span className="text-sm text-muted">{S.entry.days(days)}</span>
-      </div>
+      {daily ? (
+        <p className="flex items-center gap-2 text-sm font-semibold text-accent">
+          <CheckCircle2 className="size-5" aria-hidden="true" />
+          {S.entry.present} · {dayName(period.start)} {Number(period.start.slice(8))}
+        </p>
+      ) : (
+        <>
+          <div role="group" aria-label={`${line.name}: days present`} className="grid grid-cols-7 gap-1">
+            {dates.map((d, i) => (
+              <ToggleChip
+                key={d}
+                pressed={line.days[keys[i]]}
+                onToggle={() => toggleDay(keys[i])}
+                className="min-w-0 flex-col gap-0 rounded-xl px-0 py-1 text-[0.8rem] leading-tight"
+                label={`${dayName(d)} ${d.slice(8)}`}
+              >
+                <span>{dayName(d)}</span>
+                <span className="text-[0.7rem] font-normal opacity-85">{Number(d.slice(8))}</span>
+              </ToggleChip>
+            ))}
+          </div>
+          <div className="mt-1 flex items-center justify-between">
+            <button
+              type="button"
+              className="min-h-11 rounded-lg px-1 text-sm font-semibold text-primary underline-offset-2 hover:underline"
+              onClick={() =>
+                onChange(index, (l) =>
+                  withDays(l, countDays(l.days) === keys.length ? emptyDays() : allDays(keys)),
+                )
+              }
+            >
+              {days === keys.length ? S.entry.clearDays : S.entry.allDays(keys.length)}
+            </button>
+            <span className="text-sm text-muted">{S.entry.days(days)}</span>
+          </div>
+        </>
+      )}
 
       <Select
         id={`${id}-plan`}
@@ -119,18 +163,34 @@ function LabourerCardInner({ index, line, period, plans, entryPlan, plan, onChan
 
       <div className="mt-3 grid grid-cols-2 gap-3">
         {plan &&
-          workOf(plan).map((c) => (
-            <NumberStepper
-              key={c.code}
-              id={`${id}-w-${c.code}`}
-              label={S.entry.workDays(c.name)}
-              value={line.work[c.code] ?? 0}
-              max={days}
-              onChange={(v) =>
-                onChange(index, (l) => ({ ...l, work: { ...l.work, [c.code]: Math.min(v, countDays(l.days)) } }))
-              }
-            />
-          ))}
+          workOf(plan).map((c) =>
+            daily ? (
+              <div key={c.code} className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium">{c.name}</span>
+                <Switch
+                  checked={(line.work[c.code] ?? 0) > 0}
+                  onChange={(v) =>
+                    onChange(index, (l) => ({ ...l, work: { ...l.work, [c.code]: v ? 1 : 0 } }))
+                  }
+                  label={`${line.name}: ${c.name}`}
+                />
+              </div>
+            ) : (
+              <NumberStepper
+                key={c.code}
+                id={`${id}-w-${c.code}`}
+                label={S.entry.workDays(c.name)}
+                value={line.work[c.code] ?? 0}
+                max={days}
+                onChange={(v) =>
+                  onChange(index, (l) => ({
+                    ...l,
+                    work: { ...l.work, [c.code]: Math.min(v, countDays(l.days)) },
+                  }))
+                }
+              />
+            ),
+          )}
         <Input
           id={`${id}-ded`}
           label={S.entry.deduction}
@@ -149,6 +209,7 @@ function LabourerCardInner({ index, line, period, plans, entryPlan, plan, onChan
 
       <ExtraWorkEditor
         id={id}
+        noQty={daily}
         labourer={line.name}
         extras={line.extras}
         onChange={(fn) => onChange(index, (l) => ({ ...l, extras: fn(l.extras) }))}
@@ -167,7 +228,9 @@ function LabourerCardInner({ index, line, period, plans, entryPlan, plan, onChan
 
       <p className="mt-3 flex items-baseline justify-between border-t border-border pt-3">
         <span className="text-sm text-muted">{S.entry.lineNet}</span>
-        <span className="tabular text-lg font-bold text-accent">{result ? formatRupees(result.net) : '—'}</span>
+        <span className="tabular text-lg font-bold text-accent">
+          {result ? formatRupees(result.net) : '—'}
+        </span>
       </p>
     </article>
   )

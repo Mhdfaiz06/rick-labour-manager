@@ -12,11 +12,14 @@ interface Props {
   labourer: string
   extras: Extra[]
   onChange: (update: (extras: Extra[]) => Extra[]) => void
+  /** Daily entries: no quantity / days field. */
+  noQty?: boolean
 }
 
 /** "+ Add extra work": work outside the wage plan, with name, description, amount and optional quantity. */
-export function ExtraWorkEditor({ id, labourer, extras, onChange }: Props) {
-  const set = (i: number, patch: Partial<Extra>) => onChange((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+export function ExtraWorkEditor({ id, labourer, extras, onChange, noQty = false }: Props) {
+  const set = (i: number, patch: Partial<Extra>) =>
+    onChange((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)))
   return (
     <div className="mt-3 flex flex-col gap-2">
       {extras.map((e, i) => (
@@ -53,7 +56,7 @@ export function ExtraWorkEditor({ id, labourer, extras, onChange }: Props) {
               placeholder={S.extra.descriptionPlaceholder}
               onChange={(ev) => set(i, { description: ev.target.value })}
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className={noQty ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2'}>
               <Input
                 id={`${id}-x${i}-amount`}
                 label={S.extra.amount}
@@ -68,20 +71,22 @@ export function ExtraWorkEditor({ id, labourer, extras, onChange }: Props) {
                   if (v !== null) set(i, { amount: v })
                 }}
               />
-              <Input
-                id={`${id}-x${i}-qty`}
-                label={S.extra.qty}
-                inputMode="decimal"
-                autoComplete="off"
-                maxLength={5}
-                value={e.qty === null ? '' : String(e.qty)}
-                placeholder={S.extra.optional}
-                onChange={(ev) => {
-                  const t = ev.target.value.trim()
-                  if (t === '') set(i, { qty: null })
-                  else if (/^\d{0,3}(\.\d?)?$/.test(t)) set(i, { qty: Number(t) })
-                }}
-              />
+              {!noQty && (
+                <Input
+                  id={`${id}-x${i}-qty`}
+                  label={S.extra.qty}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  maxLength={5}
+                  value={e.qty === null ? '' : String(e.qty)}
+                  placeholder={S.extra.optional}
+                  onChange={(ev) => {
+                    const t = ev.target.value.trim()
+                    if (t === '') set(i, { qty: null })
+                    else if (/^\d{0,3}(\.\d?)?$/.test(t)) set(i, { qty: Number(t) })
+                  }}
+                />
+              )}
             </div>
           </div>
         </fieldset>

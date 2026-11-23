@@ -5,6 +5,8 @@ import { notifyStatementsChanged } from '../../lib/events'
 export interface StatementFilters {
   road: string // '' = all accessible
   status: Status | ''
+  /** '' = both, 'daily' or 'weekly'. */
+  type?: '' | 'daily' | 'weekly'
   from: string // week_ending >= (inclusive), '' = no limit
   to: string // week_ending < (exclusive), '' = no limit
   q: string
@@ -19,6 +21,7 @@ function applyFilters<T extends { eq: (c: string, v: string) => T; gte: (c: stri
   let q = query
   if (f.road) q = q.eq('road_code', f.road)
   if (f.status) q = q.eq('status', f.status)
+  if (f.type) q = q.eq('entry_type', f.type)
   if (f.from) q = q.gte('week_ending', f.from)
   if (f.to) q = q.lt('week_ending', f.to)
   // Characters that would break the PostgREST `or` syntax are dropped.

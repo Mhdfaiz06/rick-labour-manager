@@ -17,7 +17,6 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { useToast } from '../../components/ui/Toast'
 import { useAuth, useProfile } from '../../hooks/useAuth'
 import { useAsync } from '../../hooks/useAsync'
-import { formatDate } from '../../lib/dates'
 import { S } from '../../lib/strings'
 import { useRoads } from '../common/useRoads'
 import { roadName } from '../common/api'
@@ -30,6 +29,8 @@ import { LabourerCards } from './LabourerCards'
 import { ReviewDialog } from './ReviewDialog'
 import { EditHistory } from './EditHistory'
 import { EntryLink } from './EntryLink'
+import { TypeBadge } from './TypeBadge'
+import { entryFormPath, entryTitle, isDaily } from '../../lib/entryTitle'
 import { ActionBar } from '../../components/layout/ActionBar'
 
 export default function StatementDetailPage() {
@@ -105,10 +106,13 @@ export default function StatementDetailPage() {
           <Card>
             <div className="mb-2 flex items-start justify-between gap-2">
               <h2 className="text-lg font-bold">
-                {S.home.weekEnding(formatDate(s.week_ending))}{' '}
+                {entryTitle(s)}{' '}
                 <span className="text-sm font-normal text-muted">#{s.entry_no}</span>
               </h2>
-              <StatusBadge status={s.status} />
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <StatusBadge status={s.status} />
+                <TypeBadge type={s.entry_type} />
+              </div>
             </div>
             {s.total_extra > 0 && (
               <p className="mb-2 inline-flex items-center rounded-full bg-extra px-3 py-1 text-sm font-bold text-extra-fg">
@@ -167,6 +171,7 @@ export default function StatementDetailPage() {
             lines={lines}
             periodStart={s.period_start}
             periodEnd={s.period_end}
+            daily={isDaily(s)}
             pending={pending}
             onReject={canReview ? askReject : undefined}
             onUndo={
@@ -205,13 +210,13 @@ export default function StatementDetailPage() {
             </Button>
           )}
           {canEdit && (
-            <Link to={`/entry?edit=${s.id}`} className={buttonClasses(canReview ? 'secondary' : 'primary', 'lg', true)}>
+            <Link to={`${entryFormPath(s)}?edit=${s.id}`} className={buttonClasses(canReview ? 'secondary' : 'primary', 'lg', true)}>
               <Pencil className="size-5" aria-hidden="true" />
               {S.statements.editEntry}
             </Link>
           )}
           {canResend && (
-            <Link to={`/entry?resend=${s.id}`} className={buttonClasses('primary', 'lg', true)}>
+            <Link to={`${entryFormPath(s)}?resend=${s.id}`} className={buttonClasses('primary', 'lg', true)}>
               <Pencil className="size-5" aria-hidden="true" />
               {S.statements.fixResend}
             </Link>

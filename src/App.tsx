@@ -52,7 +52,8 @@ export default function App() {
 
                   <Route element={<AppShell />}>
                     <Route index element={<HomePage />} />
-                    <Route path="/entry" element={<EntryPage />} />
+                    <Route path="/entry" element={<EntryPage key="weekly" />} />
+                    <Route path="/entry/daily" element={<EntryPage key="daily" type="daily" />} />
                     <Route path="/statements" element={<StatementsPage />} />
                     <Route path="/statements/:id" element={<StatementDetailPage />} />
                     <Route path="/labourers" element={<LabourersPage />} />

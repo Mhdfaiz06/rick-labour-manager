@@ -15,7 +15,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { useOnline } from '../../hooks/useOnline'
 import { addDays, latestAllowedWeek, type Period } from '../../lib/dates'
 import { useClock, useOnResume } from '../../hooks/useClock'
-import { computeTotals, MAX_LABOURERS } from '../../lib/wages'
+import { computeTotals, dailyDays, MAX_LABOURERS } from '../../lib/wages'
 import { formatRupees } from '../../lib/money'
 import { friendlyError } from '../../lib/errors'
 import { S } from '../../lib/strings'
@@ -23,7 +23,17 @@ import type { Labourer } from '../../lib/database.types'
 import { entryPeriods, listWagePlans, roadName } from '../common/api'
 import { useRoads } from '../common/useRoads'
 import { listLabourers } from '../labourers/api'
-import { clearDraft, hasContent, loadDraft, newDraft, newLine, saveDraft, type Draft, type DraftLine } from './draft'
+import {
+  clearDraft,
+  hasContent,
+  loadDraft,
+  newDraft,
+  newLine,
+  saveDraft,
+  type Draft,
+  type DraftLine,
+  type EntryType,
+} from './draft'
 import { draftFromStatement, lastWeekLines, saveEdit, submitStatement } from './api'
 import { labourerProblems, weekSiteProblems, allProblems } from './validation'
 import { entryPlan, linePlan } from './planChoice'
@@ -35,7 +45,9 @@ import { ActionBar } from '../../components/layout/ActionBar'
 import { NetTotal } from './NetTotal'
 import { SentScreen } from './SentScreen'
 
-export default function EntryPage() {
+/** Weekly (/entry) or daily (/entry/daily) entry form. Each type keeps its own draft on the phone. */
+export default function EntryPage({ type = 'weekly' }: { type?: EntryType }) {
+  const daily = type === 'daily'
   const profile = useProfile()
   const uid = profile.id
   const toast = useToast()
@@ -54,9 +66,10 @@ export default function EntryPage() {
   const periodsQ = useAsync(() => entryPeriods(8), [clock.today])
   useOnResume(periodsQ.reload)
   const periods = periodsQ.data ?? null
-  const latest = periods?.periods[0]?.end ?? latestAllowedWeek()
+  // Weekly: the latest week. Daily: today (IST).
+  const latest = daily ? clock.today : (periods?.periods[0]?.end ?? latestAllowedWeek())
 
-  const [stored, setDraft] = useState<Draft>(() => loadDraft(uid) ?? newDraft('', latest))
+  const [stored, setDraft] = useState<Draft>(() => loadDraft(uid, type) ?? newDraft('', latest, type))
   const [showErrors, setShowErrors] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [confirmSend, setConfirmSend] = useState(false)
@@ -71,10 +84,21 @@ export default function EntryPage() {
   // A single accessible road is preselected.
   const road = stored.road || (roads.mine.length === 1 ? roads.mine[0].code : '')
   // A fresh draft (nothing typed yet) always shows the current week, even if the app was left open.
-  const freshWeek =
-    periods && !stored.resubmissionOf && !stored.editOf && !hasContent(stored) ? periods.periods[0]?.end : undefined
+  // (Daily: a fresh draft is always for today.)
+  const fresh = !stored.resubmissionOf && !stored.editOf && !hasContent(stored)
+  const freshWeek = !fresh ? undefined : daily ? clock.today : periods?.periods[0]?.end
   const week = freshWeek ?? stored.week
-  const draft = useMemo<Draft>(() => ({ ...stored, road, week }), [stored, road, week])
+  const draft = useMemo<Draft>(
+    () => ({
+      ...stored,
+      type,
+      road,
+      week,
+      // Daily: everyone in the entry is present on that one day.
+      lines: daily ? stored.lines.map((l) => ({ ...l, days: dailyDays(week) })) : stored.lines,
+    }),
+    [stored, type, road, week, daily],
+  )
   // Supervisors only ever get active plans; the DGM gets all, so filter here too.
   const plans = useMemo(() => plansQ.data?.filter((p) => p.active) ?? null, [plansQ.data])
   const plan = plans ? entryPlan(draft, plans) : null
@@ -93,16 +117,26 @@ export default function EntryPage() {
     if (!sourceId || !resendPending || askReplace) return
     let cancelled = false
     draftFromStatement(sourceId, sourceMode).then(
-      (d) => !cancelled && setDraft({ ...newDraft(), ...d, step: 2 }),
+      (d) => {
+        if (cancelled) return
+        // Opened with the wrong form for this entry's type: switch to the right one.
+        if ((d.type ?? 'weekly') !== type) {
+          navigate(`/entry${d.type === 'daily' ? '/daily' : ''}?${sourceMode}=${sourceId}`, { replace: true })
+          return
+        }
+        setDraft({ ...newDraft('', '', type), ...d, step: 2 })
+      },
       (e) => !cancelled && setResendError(friendlyError(e)),
     )
     return () => {
       cancelled = true
     }
-  }, [sourceId, sourceMode, resendPending, askReplace])
+  }, [sourceId, sourceMode, resendPending, askReplace, type, navigate])
   const editing = !!draft.editOf
 
-  const period: Period = periods?.periods.find((p) => p.end === draft.week) ?? {
+  const period: Period = daily
+    ? { start: draft.week, end: draft.week, days: 1 }
+    : periods?.periods.find((p) => p.end === draft.week) ?? {
     start: addDays(draft.week || latest, -6),
     end: draft.week || latest,
     days: 7,
@@ -178,13 +212,13 @@ export default function EntryPage() {
     try {
       if (draft.editOf) {
         const id = await saveEdit(draft, plans ?? [])
-        clearDraft(uid)
+        clearDraft(uid, type)
         toast.success(S.entry.editSaved)
         navigate(`/statements/${id}`, { replace: true })
         return
       }
       const id = await submitStatement(draft, plans ?? [])
-      clearDraft(uid)
+      clearDraft(uid, type)
       setSentId(id)
     } catch (e) {
       setSendError(friendlyError(e))
@@ -195,8 +229,8 @@ export default function EntryPage() {
   }
 
   const discard = () => {
-    clearDraft(uid)
-    setDraft(newDraft('', latest))
+    clearDraft(uid, type)
+    setDraft(newDraft('', latest, type))
     setConfirmDiscard(false)
     toast.info(S.entry.draftDiscarded)
     if (editId) navigate(`/statements/${editId}`, { replace: true })
@@ -208,11 +242,11 @@ export default function EntryPage() {
     plans && linePlans.every(Boolean)
       ? computeTotals(draft.lines.map((l, i) => ({ line: l, plan: linePlans[i] as NonNullable<(typeof linePlans)[number]> })))
       : null
-  const step1Problems = weekSiteProblems(draft, latest, plans, periods?.periods ?? null)
+  const step1Problems = weekSiteProblems(draft, latest, plans, daily ? null : (periods?.periods ?? null), clock.today)
   const step2Problems = labourerProblems(draft, plans)
   const inactive = new Set((labourers.data ?? []).filter((l) => !l.active).map((l) => l.id))
   const problems = [
-    ...allProblems(draft, plans, latest, periods?.periods ?? null),
+    ...allProblems(draft, plans, latest, daily ? null : (periods?.periods ?? null), clock.today),
     ...(plansQ.status === 'error' && !plans ? [plansQ.error] : []),
     ...draft.lines
       .filter((l) => inactive.has(l.labourer_id))
@@ -220,10 +254,18 @@ export default function EntryPage() {
   ]
   const addedIds = useMemo(() => new Set(draft.lines.map((l) => l.labourer_id)), [draft.lines])
 
-  if (sentId) return <SentScreen statementId={sentId} />
+  if (sentId) return <SentScreen statementId={sentId} daily={daily} />
 
-  const title = editing ? S.entry.editTitle : draft.resubmissionOf ? S.entry.resendTitle : S.entry.title
-  const stepName = S.entry.stepNames[draft.step - 1]
+  const title = editing
+    ? daily
+      ? S.entry.editDailyTitle
+      : S.entry.editTitle
+    : draft.resubmissionOf
+      ? S.entry.resendTitle
+      : daily
+        ? S.entry.dailyTitle
+        : S.entry.title
+  const stepName = (daily ? S.entry.stepNamesDaily : S.entry.stepNames)[draft.step - 1]
 
   if (resendError) {
     return (
@@ -296,6 +338,8 @@ export default function EntryPage() {
             plan={plan}
             periods={periods}
             period={period}
+            daily={daily}
+            today={clock.today}
             showErrors={showErrors}
             onChange={update}
           />
@@ -309,7 +353,7 @@ export default function EntryPage() {
                 disabled={!online || draft.lines.length >= MAX_LABOURERS}
                 onClick={() => void copyLastWeek()}
               >
-                {S.entry.copyLastWeek}
+                {daily ? S.entry.copyLastEntry : S.entry.copyLastWeek}
               </Button>
               <Button
                 icon={<UserPlus className="size-5" aria-hidden="true" />}
@@ -335,6 +379,7 @@ export default function EntryPage() {
                   index={i}
                   line={l}
                   period={period}
+                  daily={daily}
                   plans={plans}
                   entryPlan={plan}
                   plan={linePlans[i] ?? null}
@@ -353,6 +398,7 @@ export default function EntryPage() {
           <StepReview
             draft={draft}
             roadLabel={roadName(roads.all, draft.road)}
+            daily={daily}
             plans={plans ?? []}
             plan={plan}
             problems={problems}

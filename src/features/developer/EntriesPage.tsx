@@ -6,12 +6,14 @@ import { IconButton } from '../../components/ui/IconButton'
 import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { FilterChips } from '../../components/ui/FilterChips'
+import { Segmented } from '../../components/ui/Segmented'
+import { TypeBadge } from '../statements/TypeBadge'
+import { entryTitle } from '../../lib/entryTitle'
 import { StatusBadge } from '../../components/ui/Badge'
 import { SkeletonList } from '../../components/ui/Skeleton'
 import { ErrorCard } from '../../components/ui/ErrorCard'
 import { useToast } from '../../components/ui/Toast'
 import { useAsync } from '../../hooks/useAsync'
-import { formatDate } from '../../lib/dates'
 import { formatRupees } from '../../lib/money'
 import { friendlyError } from '../../lib/errors'
 import { S } from '../../lib/strings'
@@ -104,6 +106,16 @@ export default function EntriesPage() {
     <DevPage title={S.dev.tabs.entries}>
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted">{S.dev.entriesIntro}</p>
+        <Segmented<string>
+          label={S.statements.entryType}
+          value={f.type ?? ''}
+          onChange={(v) => set({ type: v || undefined })}
+          options={[
+            { value: '', label: S.statements.typeAll },
+            { value: 'daily', label: S.statements.typeDaily },
+            { value: 'weekly', label: S.statements.typeWeekly },
+          ]}
+        />
         <FilterChips
           label={S.dev.status}
           value={f.status ?? ''}
@@ -201,8 +213,9 @@ export default function EntriesPage() {
                         <span className="text-xs text-muted">{S.dev.resentFrom(e.resubmission_of_no)}</span>
                       )}
                     </div>
-                    <p className="mt-1 text-sm break-words">
-                      {e.road_code} · {formatDate(e.week_ending)} · {e.section}
+                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm break-words">
+                      <TypeBadge type={e.entry_type} />
+                      {e.road_code} · {entryTitle(e, true)} · {e.section}
                     </p>
                     <p className="text-sm text-muted">
                       {e.supervisor_name} · {e.labourer_count} {S.statements.labourers.toLowerCase()} ·{' '}

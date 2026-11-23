@@ -9,6 +9,7 @@ export type Period = 'all' | 'this' | 'last' | 'custom'
 export interface FilterState {
   road: string
   status: Status | ''
+  type: '' | 'daily' | 'weekly'
   period: Period
   from: string
   to: string
@@ -25,6 +26,7 @@ export function useFilters(): [FilterState, (patch: Partial<FilterState>) => voi
   const state: FilterState = {
     road: params.get('road') ?? '',
     status: (STATUSES.includes(status) ? status : '') as Status | '',
+    type: (['daily', 'weekly'].includes(params.get('type') ?? '') ? params.get('type') : '') as FilterState['type'],
     period: ['all', 'this', 'last', 'custom'].includes(period) ? period : 'all',
     from: params.get('from') ?? '',
     to: params.get('to') ?? '',
@@ -60,7 +62,7 @@ export function useFilters(): [FilterState, (patch: Partial<FilterState>) => voi
     // `to` from the UI is inclusive; the query is exclusive.
     to = state.to ? nextDay(state.to) : ''
   }
-  return [state, update, { road: state.road, status: state.status, from, to, q: state.q }]
+  return [state, update, { road: state.road, status: state.status, type: state.type, from, to, q: state.q }]
 }
 
 function nextDay(d: string): string {

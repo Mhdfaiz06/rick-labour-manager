@@ -397,6 +397,7 @@ export type Database = {
       }
       statements: {
         Row: {
+          entry_type: string
           period_end: string
           period_start: string
           basic_rate: number
@@ -430,6 +431,7 @@ export type Database = {
           week_ending: string
         }
         Insert: {
+          entry_type?: string
           period_end?: string
           period_start?: string
           basic_rate: number
@@ -463,6 +465,7 @@ export type Database = {
           week_ending: string
         }
         Update: {
+          entry_type?: string
           period_end?: string
           period_start?: string
           basic_rate?: number

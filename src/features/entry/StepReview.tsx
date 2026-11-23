@@ -5,7 +5,7 @@ import { Badge } from '../../components/ui/Badge'
 import { computeLine, computeTotals } from '../../lib/wages'
 import { planSpec, type WagePlan } from '../../lib/plans'
 import { formatRupees } from '../../lib/money'
-import { formatDate } from '../../lib/dates'
+import { dayName, formatDate } from '../../lib/dates'
 import { S } from '../../lib/strings'
 import type { Draft } from './draft'
 import { isOverridden, linePlan } from './planChoice'
@@ -14,13 +14,15 @@ import { TotalsCard } from './TotalsCard'
 interface Props {
   draft: Draft
   roadLabel: string
+  /** Daily entry: show the date (not the week) and no Days column. */
+  daily?: boolean
   plans: WagePlan[]
   plan: WagePlan | null
   problems: string[]
   sendError: string | null
 }
 
-export function StepReview({ draft, roadLabel, plans, plan, problems, sendError }: Props) {
+export function StepReview({ draft, roadLabel, daily = false, plans, plan, problems, sendError }: Props) {
   const rows = draft.lines.map((l) => ({ l, plan: linePlan(l, plan, plans), own: isOverridden(l, plan) }))
   const ready = rows.every((r) => r.plan)
   const totals = ready ? computeTotals(rows.map((r) => ({ line: r.l, plan: r.plan as WagePlan }))) : null
@@ -46,8 +48,10 @@ export function StepReview({ draft, roadLabel, plans, plan, problems, sendError 
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted">{S.entry.road}</dt>
           <dd className="font-medium">{roadLabel}</dd>
-          <dt className="text-muted">{S.statements.weekEnding}</dt>
-          <dd className="font-medium">{draft.week ? formatDate(draft.week) : '—'}</dd>
+          <dt className="text-muted">{daily ? S.entry.date : S.statements.weekEnding}</dt>
+          <dd className="font-medium">
+            {draft.week ? (daily ? `${dayName(draft.week)} ${formatDate(draft.week)}` : formatDate(draft.week)) : '—'}
+          </dd>
           <dt className="text-muted">{S.entry.section}</dt>
           <dd className="font-medium break-words">{draft.section || '—'}</dd>
           <dt className="text-muted">{S.entry.planUsed}</dt>
@@ -64,7 +68,7 @@ export function StepReview({ draft, roadLabel, plans, plan, problems, sendError 
             <thead>
               <tr className="border-b border-border text-left text-muted">
                 <th scope="col" className="py-2 pr-1 pl-3 font-medium">{S.statements.labourer}</th>
-                <th scope="col" className="px-1 py-2 text-right font-medium">{S.statements.daysShort}</th>
+                {!daily && <th scope="col" className="px-1 py-2 text-right font-medium">{S.statements.daysShort}</th>}
                 <th scope="col" className="px-1 py-2 text-left font-medium">{S.statements.workShort}</th>
                 <th scope="col" className="px-1 py-2 text-right font-medium">{S.statements.deductionShort}</th>
                 <th scope="col" className="py-2 pr-3 pl-1 text-right font-medium">{S.statements.netShort}</th>
@@ -89,7 +93,7 @@ export function StepReview({ draft, roadLabel, plans, plan, problems, sendError 
                         </span>
                       )}
                     </th>
-                    <td className="px-1 py-2 text-right">{r?.days ?? '—'}</td>
+                    {!daily && <td className="px-1 py-2 text-right">{r?.days ?? '—'}</td>}
                     <td className="px-1 py-2 text-left text-xs">{work.join(' · ') || '—'}</td>
                     <td className="px-1 py-2 text-right">{l.deduction ? formatRupees(l.deduction) : '—'}</td>
                     <td className="py-2 pr-3 pl-1 text-right font-semibold whitespace-nowrap">{r ? formatRupees(r.net) : '—'}</td>

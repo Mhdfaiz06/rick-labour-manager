@@ -68,6 +68,13 @@ export function allDays(keys: readonly DayKey[] = DAY_KEYS): Days {
   return d
 }
 
+/** A daily entry: present on that one day. */
+export function dailyDays(date: string): Days {
+  const d = emptyDays()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) d[dayKeyOf(date)] = true
+  return d
+}
+
 /** The weekday key of a 'YYYY-MM-DD' date (calendar maths, timezone-free). */
 export function dayKeyOf(date: string): DayKey {
   const [y, m, d] = date.split('-').map(Number)

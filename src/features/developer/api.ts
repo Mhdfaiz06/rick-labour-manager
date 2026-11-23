@@ -130,6 +130,7 @@ export async function profileOptions(): Promise<Option[]> {
 // ------------------------------------------------------------------ entries (any status)
 export interface EntryFilter {
   status?: string
+  type?: string
   submitted_by?: string
   from?: string // week ending, YYYY-MM-DD
   to?: string
@@ -138,6 +139,7 @@ export interface EntryFilter {
 export interface EntryRow {
   id: string
   entry_no: number
+  entry_type: string
   road_code: string
   week_ending: string
   section: string

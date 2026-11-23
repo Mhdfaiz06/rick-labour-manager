@@ -322,3 +322,13 @@ rate snapshot unchanged after new rate.
   Mon–Sat. `check_week` (server) accepts only real week-ending dates up to the current week.
 - `statement_lines.sun`; `days` counts Sunday; ticked days must fall inside the entry's period.
 - `dashboard_summary` "this week" uses the current period.
+
+## v2.2.12 – Daily entries (migration 0017)
+- `statements.entry_type` 'weekly' | 'daily'. Daily: `week_ending` = `period_start` = `period_end` = the work date.
+- `check_daily_date`: today (IST) and the 4 days before. Editing a pending daily entry may keep its date; a new date
+  must be in the window. `submit_statement` takes `entry_type` and `work_date`; `put_statement_lines` ticks the
+  date's weekday for everyone and drops extra-work quantity on daily entries. Work types are 0/1 (≤ 1 day).
+- Unique live slot now includes the type. Trigger `statement_lines_no_double_day` (+ `line_dates`): a labourer can't be
+  present on the same date in two entries when one is daily; rejected / superseded entries and an entry's own
+  revision chain don't count; per-labourer advisory lock against races.
+- `dev_entries` filter key `type`; rows include `entry_type`.

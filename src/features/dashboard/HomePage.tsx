@@ -23,6 +23,7 @@ import { useAuth, useProfile } from '../../hooks/useAuth'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDateTime, formatShort, greetingFor } from '../../lib/dates'
 import { useClock, useOnResume } from '../../hooks/useClock'
+import { entryTitle } from '../../lib/entryTitle'
 import { formatRupees } from '../../lib/money'
 import { S } from '../../lib/strings'
 import type { Statement } from '../../lib/database.types'
@@ -41,7 +42,7 @@ function StatementRow({ s, roadLabel, sub }: { s: Statement; roadLabel: string; 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <span className="truncate font-medium">
-              {roadLabel} · {formatShort(s.week_ending)}
+              {roadLabel} · {entryTitle(s, true)}
             </span>
             <span className="tabular shrink-0 font-semibold">{formatRupees(s.total_net)}</span>
           </div>
@@ -73,7 +74,9 @@ export function HomePage() {
     recent.reload()
     attention.reload()
   })
-  const draft = loadDraft(profile.id)
+  const drafts = (['weekly', 'daily'] as const)
+    .map((t) => ({ t, d: loadDraft(profile.id, t) }))
+    .filter((x) => hasContent(x.d))
   const firstName = profile.full_name.split(' ')[0]
   const d = summary.data
 
@@ -92,35 +95,42 @@ export function HomePage() {
               <Badge>{roadAccessLabel(profile.road_access, roads.all)}</Badge>
             </div>
           </div>
-          <Link
-            to="/entry"
-            data-tour="home-new-entry"
-            className={`${buttonClasses('primary', 'lg')} w-full sm:w-auto`}
-          >
-            <Plus className="size-5" aria-hidden="true" />
-            {S.home.newEntry}
-          </Link>
+          <div data-tour="home-new-entry" className="grid w-full grid-cols-2 gap-2 sm:w-auto">
+            <Link to="/entry/daily" className={`${buttonClasses('primary', 'lg')} px-3 whitespace-nowrap`}>
+              <Plus className="size-5 shrink-0" aria-hidden="true" />
+              <span className="sm:hidden">{S.home.dailyShort}</span>
+              <span className="hidden sm:inline">{S.home.newDaily}</span>
+            </Link>
+            <Link to="/entry" className={`${buttonClasses('primary', 'lg')} px-3 whitespace-nowrap`}>
+              <Plus className="size-5 shrink-0" aria-hidden="true" />
+              <span className="sm:hidden">{S.home.weeklyShort}</span>
+              <span className="hidden sm:inline">{S.home.newEntry}</span>
+            </Link>
+          </div>
         </div>
 
         <InstallBanner />
 
-        {hasContent(draft) && draft && (
-          <Banner
-            icon={FilePen}
-            action={
-              <Link to="/entry" className={buttonClasses('secondary')}>
-                {S.home.continueDraft}
-              </Link>
-            }
-          >
-            <p className="font-semibold">{S.home.continueDraft}</p>
-            <p>
-              {S.home.draftLabel(
-                draft.road ? roadLabel(draft.road) : '…',
-                draft.week ? formatShort(draft.week) : '…',
-              )}
-            </p>
-          </Banner>
+        {drafts.map(({ t, d: draft }) =>
+          draft ? (
+            <Banner
+              key={t}
+              icon={FilePen}
+              action={
+                <Link to={t === 'daily' ? '/entry/daily' : '/entry'} className={buttonClasses('secondary')}>
+                  {S.home.continueDraft}
+                </Link>
+              }
+            >
+              <p className="font-semibold">{t === 'daily' ? S.home.continueDaily : S.home.continueDraft}</p>
+              <p>
+                {(t === 'daily' ? S.home.dailyDraftLabel : S.home.draftLabel)(
+                  draft.road ? roadLabel(draft.road) : '…',
+                  draft.week ? formatShort(draft.week) : '…',
+                )}
+              </p>
+            </Banner>
+          ) : null,
         )}
 
         {summary.status === 'error' && !d ? (
