@@ -17,6 +17,7 @@ import { checkForUpdate, isInstalled } from '../pwa/update'
 import { useRoads } from '../common/useRoads'
 import { roadAccessLabel } from '../common/api'
 import { WeekEndCard } from './WeekEndCard'
+import { PushCard } from '../notifications/PushCard'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -62,6 +63,8 @@ export default function SettingsPage() {
         </Card>
 
         <WeekEndCard />
+
+        <PushCard />
 
         <Card title={S.settings.security} padded={false}>
           {/* The developer's PIN is not a Supabase password: it is changed in the developer dashboard. */}

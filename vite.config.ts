@@ -42,6 +42,8 @@ export default defineConfig({
         // Never serve API calls from the cache.
         navigateFallbackDenylist: [/^\/(rest|auth|functions)\//],
         cleanupOutdatedCaches: true,
+        // Phone notifications (push + tap to open the entry) – public/push-sw.js.
+        importScripts: ['push-sw.js'],
         clientsClaim: true,
         skipWaiting: true,
       },

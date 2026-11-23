@@ -332,3 +332,15 @@ rate snapshot unchanged after new rate.
   present on the same date in two entries when one is daily; rejected / superseded entries and an entry's own
   revision chain don't count; per-labourer advisory lock against races.
 - `dev_entries` filter key `type`; rows include `entry_type`.
+
+## v2.2.14 – Notifications (migration 0018, Edge Function send-push)
+- `notifications` (recipient, type, title, body, entry_id, actor, created_at, read_at, pushed_at): read own only;
+  `mark_notifications_read(ids|null)`. Created only by triggers: `statements_notify_sent` (deferred to commit, so the
+  total is known) → all active DGMs (role admin) for new / resent / revised entries; `statement_edits_notify` → DGMs;
+  `statements_notify_decided` → the sender for approved / rejected / labour_rejected / superseded. No self-notifications.
+  Rows older than 90 days are deleted as new ones arrive. In the `supabase_realtime` publication (RLS applies).
+- `push_subscriptions` (per user, per device; https endpoints): `save_push_subscription`, `delete_push_subscription`.
+- Push: trigger `notifications_push` → pg_net POST {id} to `app_settings.push_function_url` (send-push; set once
+  after deploy). `claim_push(id)` (service role) marks a notification pushed and returns the recipient's phones, so
+  each is pushed once; send-push deletes subscriptions answering 404/410. VAPID keys: Supabase secrets
+  VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT (scripts/setup-push.mjs); the app gets VITE_VAPID_PUBLIC_KEY.

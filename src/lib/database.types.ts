@@ -18,6 +18,78 @@ export type Database = {
   }
   public: {
     Tables: {
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: number
+          last_used_at: string | null
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: number
+          last_used_at?: string | null
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: number
+          last_used_at?: string | null
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          actor: string | null
+          body: string
+          created_at: string
+          entry_id: string | null
+          id: number
+          pushed_at: string | null
+          read_at: string | null
+          recipient: string
+          title: string
+          type: string
+        }
+        Insert: {
+          actor?: string | null
+          body?: string
+          created_at?: string
+          entry_id?: string | null
+          id?: number
+          pushed_at?: string | null
+          read_at?: string | null
+          recipient: string
+          title: string
+          type: string
+        }
+        Update: {
+          actor?: string | null
+          body?: string
+          created_at?: string
+          entry_id?: string | null
+          id?: number
+          pushed_at?: string | null
+          read_at?: string | null
+          recipient?: string
+          title?: string
+          type?: string
+        }
+        Relationships: []
+      }
       week_end_changes: {
         Row: {
           changed_at: string
@@ -44,18 +116,21 @@ export type Database = {
       }
       app_settings: {
         Row: {
+          push_function_url: string | null
           id: boolean
           updated_at: string | null
           updated_by: string | null
           week_end_day: number
         }
         Insert: {
+          push_function_url?: string | null
           id?: boolean
           updated_at?: string | null
           updated_by?: string | null
           week_end_day?: number
         }
         Update: {
+          push_function_url?: string | null
           id?: boolean
           updated_at?: string | null
           updated_by?: string | null
@@ -682,6 +757,9 @@ export type Database = {
       }
     }
     Functions: {
+      delete_push_subscription: { Args: { p_endpoint: string }; Returns: undefined }
+      save_push_subscription: { Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_user_agent?: string }; Returns: undefined }
+      mark_notifications_read: { Args: { p_ids?: number[] }; Returns: number }
       set_week_end_day: { Args: { p_day: number }; Returns: Json }
       entry_periods: { Args: { p_count?: number }; Returns: Json }
       add_road: {

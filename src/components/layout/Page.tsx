@@ -5,6 +5,7 @@ import { IconButton } from '../ui/IconButton'
 import { useTheme } from '../../hooks/useTheme'
 import { S } from '../../lib/strings'
 import { cn } from '../../lib/cn'
+import { NotificationBell } from '../../features/notifications/NotificationBell'
 
 interface Props {
   title: string
@@ -49,6 +50,7 @@ export function Page({ title, back, actions, children, bottomBar, wide, top, sub
           )}
           <h1 className={cn('flex-1 truncate text-lg font-semibold', !back && 'pl-2 md:pl-0')}>{title}</h1>
           {actions}
+          <NotificationBell />
           <IconButton label={S.nav.toggleTheme} onClick={toggle}>
             {resolved === 'dark' ? (
               <Sun className="size-5" aria-hidden="true" />

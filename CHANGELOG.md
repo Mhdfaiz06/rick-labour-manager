@@ -2,6 +2,18 @@
 
 One entry per version. Newest first.
 
+## 2.2.14 – 2026-11-23
+- **In-app notifications**: a bell with the unread count on every screen (live via Supabase Realtime, plus refresh
+  on focus), a Notifications page (newest first, unread highlighted, Review / View, mark all as read), kept 90 days.
+- DGMs are told about every entry sent for approval (new, resent, revised) and edits of pending entries, e.g.
+  "New weekly entry #12 – from Hafsal M – KK Road, ₹11,460". The supervisor who sent an entry is told when it is
+  approved (with the total), rejected (with the reason), labour rejected (which labourers and why) or superseded.
+  Nobody is notified about their own action. Created only by the database.
+- **Phone notifications (Web Push)**: switch on in Settings or from a one-time prompt on Home; shows title, text and a
+  Review / View button; tapping opens the entry (sign-in first if needed). Gone subscriptions are removed. iPhone
+  shows "Add to Home Screen" help instead of a switch that can't work. New Edge Function send-push (WebCrypto
+  encryption checked against RFC 8291); keys set up with scripts/setup-push.mjs (private key only in Supabase).
+
 ## 2.2.13 – 2026-11-23
 - **Road selector** (one component, used on Labourers and in the entry form): 1–3 roads are equal-width capsules
   filling the row; with 4 or more, each keeps the 3-road width and the row scrolls sideways (snap, momentum, hidden

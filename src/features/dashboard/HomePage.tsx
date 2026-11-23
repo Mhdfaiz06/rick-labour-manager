@@ -31,6 +31,7 @@ import { useRoads } from '../common/useRoads'
 import { roadAccessLabel, roadName } from '../common/api'
 import { hasContent, loadDraft } from '../entry/draft'
 import { InstallBanner } from '../pwa/InstallBanner'
+import { PushPrompt } from '../notifications/PushPrompt'
 import { dashboardSummary, myRejectedToFix, pendingQueue, recentStatements } from './api'
 
 const GREETING = { morning: S.home.morning, afternoon: S.home.afternoon, evening: S.home.evening }
@@ -110,6 +111,7 @@ export function HomePage() {
         </div>
 
         <InstallBanner />
+        <PushPrompt />
 
         {drafts.map(({ t, d: draft }) =>
           draft ? (

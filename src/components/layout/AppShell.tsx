@@ -13,6 +13,7 @@ import { useOnline } from '../../hooks/useOnline'
 import { supabase } from '../../lib/supabase'
 import { S } from '../../lib/strings'
 import { onStatementsChanged } from '../../lib/events'
+import { NotificationsProvider } from '../../features/notifications/NotificationsProvider'
 
 async function pendingCount(): Promise<number> {
   const { count } = await supabase
@@ -82,41 +83,43 @@ export function AppShell() {
   }, [isAdmin, online, location.pathname, changed])
 
   return (
-    <div className="flex min-h-screen-dvh max-w-full overflow-x-clip">
-      <a
-        href="#main"
-        className="sr-only z-50 rounded bg-primary px-3 py-2 text-primary-fg focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-      >
-        Skip to content
-      </a>
-      <SideNav
-        isAdmin={isAdmin}
-        isDeveloper={isDeveloper}
-        pendingCount={isAdmin ? pending : 0}
-        onSignOut={() => setSignOut(true)}
-      />
-      <div className="min-w-0 flex-1">
-        {!online && (
-          <div
-            role="status"
-            className="no-print sticky top-0 z-40 flex items-center justify-center gap-2 bg-warning px-4 py-1.5 text-sm font-semibold text-primary-fg dark:text-bg"
-          >
-            <WifiOff className="size-4" aria-hidden="true" />
-            {S.pwa.offline}
-          </div>
-        )}
-        <Outlet />
+    <NotificationsProvider>
+      <div className="flex min-h-screen-dvh max-w-full overflow-x-clip">
+        <a
+          href="#main"
+          className="sr-only z-50 rounded bg-primary px-3 py-2 text-primary-fg focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        >
+          Skip to content
+        </a>
+        <SideNav
+          isAdmin={isAdmin}
+          isDeveloper={isDeveloper}
+          pendingCount={isAdmin ? pending : 0}
+          onSignOut={() => setSignOut(true)}
+        />
+        <div className="min-w-0 flex-1">
+          {!online && (
+            <div
+              role="status"
+              className="no-print sticky top-0 z-40 flex items-center justify-center gap-2 bg-warning px-4 py-1.5 text-sm font-semibold text-primary-fg dark:text-bg"
+            >
+              <WifiOff className="size-4" aria-hidden="true" />
+              {S.pwa.offline}
+            </div>
+          )}
+          <Outlet />
+        </div>
+        <BottomNav pendingCount={isAdmin ? pending : 0} onMore={() => setMore(true)} moreActive={more} />
+        <MoreSheet
+          open={more}
+          onClose={() => setMore(false)}
+          isAdmin={isAdmin}
+          isDeveloper={isDeveloper}
+          onSignOut={() => setSignOut(true)}
+        />
+        <SignOutDialog open={signOut} onClose={() => setSignOut(false)} />
+        {tour && tour.length > 0 && <Tour steps={tour} onClose={closeTour} />}
       </div>
-      <BottomNav pendingCount={isAdmin ? pending : 0} onMore={() => setMore(true)} moreActive={more} />
-      <MoreSheet
-        open={more}
-        onClose={() => setMore(false)}
-        isAdmin={isAdmin}
-        isDeveloper={isDeveloper}
-        onSignOut={() => setSignOut(true)}
-      />
-      <SignOutDialog open={signOut} onClose={() => setSignOut(false)} />
-      {tour && tour.length > 0 && <Tour steps={tour} onClose={closeTour} />}
-    </div>
+    </NotificationsProvider>
   )
 }

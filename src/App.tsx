@@ -18,6 +18,7 @@ const PrintPage = lazy(() => import('./features/statements/PrintPage'))
 const LabourersPage = lazy(() => import('./features/labourers/LabourersPage'))
 const UsersPage = lazy(() => import('./features/admin/UsersPage'))
 const PlansPage = lazy(() => import('./features/admin/PlansPage'))
+const NotificationsPage = lazy(() => import('./features/notifications/NotificationsPage'))
 const RoadsPage = lazy(() => import('./features/admin/RoadsPage'))
 const ActivityPage = lazy(() => import('./features/admin/ActivityPage'))
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'))
@@ -54,6 +55,7 @@ export default function App() {
                     <Route index element={<HomePage />} />
                     <Route path="/entry" element={<EntryPage key="weekly" />} />
                     <Route path="/entry/daily" element={<EntryPage key="daily" type="daily" />} />
+                    <Route path="/notifications" element={<NotificationsPage />} />
                     <Route path="/statements" element={<StatementsPage />} />
                     <Route path="/statements/:id" element={<StatementDetailPage />} />
                     <Route path="/labourers" element={<LabourersPage />} />

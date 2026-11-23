@@ -203,6 +203,20 @@ changed from the app. Its activity is shown in the Activity log like everyone el
 
 ---
 
+## 9b. Notifications
+
+The **bell** at the top of every screen shows how many notifications you haven't read. Tap it to see them,
+newest first; tap **Review** (DGM) or **View** (supervisor) to open the entry, or **Mark all as read**.
+- **DGM:** told about every entry sent for approval (new, resent, revised) and every edit of a pending entry.
+- **Supervisor:** told when the DGM approves, rejects (with the reason) or rejects some labourers (which ones
+  and why – Edit & resend needed), and when an approved revision replaces an entry.
+Nobody is told about their own action. Notifications are kept for 90 days.
+
+**On the phone's notification panel:** Settings → **Phone notifications** → on (or tap **Turn on** on Home)
+and allow notifications. Tapping a notification opens the entry (sign in first if needed). iPhone: add the app
+to the Home Screen first (Share → Add to Home Screen) and open it from there. If you block notifications, the
+bell still works.
+
 ## 10. Settings
 
 **Working week (DGM):** Settings → **Week ends on** → choose Monday–Saturday → confirm. It applies from next week;
