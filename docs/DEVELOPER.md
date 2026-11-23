@@ -98,3 +98,17 @@ checks 63/63 + 40/40 pass (both suites roll back, data counts unchanged); anonym
 (`developer` and `admin-users` → 401, `developer_credentials` and `dev_*` RPCs → permission denied,
 `dev-login` → "Wrong mobile number or PIN."); app published. Developer account: created by the owner
 with `scripts/create-developer.mjs`.
+
+## Entries (v2.2.1)
+**Developer → Entries** lists every entry (statement) whatever its status, with filters for status, who sent
+it, week-ending dates and a search (`#12`, section, road or name).
+- **Delete one:** the bin on a row → the dialog shows the entry, how many labourer lines go with it, and any
+  revision / resubmission made from it (deleted too) → type `DELETE`.
+- **Delete all (filtered):** deletes every entry matching the filters (plus their revisions). The dialog shows
+  the exact count and a status breakdown → type `DELETE <count> ENTRIES`. With **no filter** set and approved
+  entries in the list, tick **Include approved entries** first. If the list changed after the dialog opened,
+  nothing is deleted.
+- Only the developer can delete (database functions `dev_delete_entry` / `dev_delete_entries_filtered`,
+  service role only, called by the `developer` function). Editing approved entries is still blocked for
+  everyone. Each deleted entry is copied in full (all lines) into the audit log (`dev.entry_deleted`; bulk
+  also writes `dev.entries_deleted` with the filter and count).

@@ -1,0 +1,105 @@
+-- pgTAP tests for v2.2.x: developer entry deletion, wage plans, edits, revisions,
+-- labourer rejection, extra work. Safe on the live database (everything is rolled
+-- back; filters are scoped to this file's own sections, which start with "T22-").
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+
+select plan(17);
+
+-- ------------------------------------------------------------------ fixtures
+insert into auth.users (id, email) values
+  ('a2000000-0000-0000-0000-000000000001', '919000000021@phone.rick.local'),
+  ('b2000000-0000-0000-0000-000000000001', '919000000022@phone.rick.local'),
+  ('c2000000-0000-0000-0000-000000000001', '919000000023@phone.rick.local');
+insert into public.profiles (id, full_name, phone, role, road_access, active) values
+  ('a2000000-0000-0000-0000-000000000001', 'T22 DGM',   '+919000000021', 'admin',      'ALL', true),
+  ('b2000000-0000-0000-0000-000000000001', 'T22 Sup',   '+919000000022', 'supervisor', 'KK',  true),
+  ('c2000000-0000-0000-0000-000000000001', 'T22 Other', '+919000000023', 'supervisor', 'ALL', true);
+insert into public.labourers (id, road_code, full_name) values
+  ('12000000-0000-0000-0000-000000000001', 'KK', 'T22 Lab One'),
+  ('12000000-0000-0000-0000-000000000002', 'KK', 'T22 Lab Two'),
+  ('12000000-0000-0000-0000-000000000003', 'KK', 'T22 Lab Three');
+
+insert into auth.users (id, email)
+  select 'f2000000-0000-0000-0000-000000000001', '910000009895@phone.rick.local'
+  where public.developer_id() is null;
+select public.dev_create_developer('f2000000-0000-0000-0000-000000000001', 'T22 Developer')
+  where public.developer_id() is null;
+select set_config('t.dev', public.developer_id()::text, true);
+
+-- Supervisor sends three entries; the DGM approves one and rejects one.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"b2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select set_config('t.e1', public.submit_statement($j${"road_code":"KK","week_ending":"2026-10-31","section":"T22-A",
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000001","days":{"mon":true,"tue":true}}]}$j$::jsonb)::text, true);
+select set_config('t.e2', public.submit_statement($j${"road_code":"KK","week_ending":"2026-10-31","section":"T22-B",
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true}}]}$j$::jsonb)::text, true);
+select set_config('t.e3', public.submit_statement($j${"road_code":"KK","week_ending":"2026-10-31","section":"T22-C",
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000003","days":{"fri":true}}]}$j$::jsonb)::text, true);
+select set_config('request.jwt.claims', '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select public.review_statement(current_setting('t.e1')::uuid, 'approved', null);
+select public.review_statement(current_setting('t.e2')::uuid, 'rejected', 'Wrong section');
+-- The rejected one is fixed and resent (a linked resubmission).
+select set_config('request.jwt.claims', '{"sub":"b2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select set_config('t.e4', public.submit_statement(format($j${"road_code":"KK","week_ending":"2026-10-31","section":"T22-B",
+  "resubmission_of":"%s",
+  "lines":[{"labourer_id":"12000000-0000-0000-0000-000000000002","days":{"mon":true,"tue":true}}]}$j$,
+  current_setting('t.e2'))::jsonb)::text, true);
+
+-- ================================================================== v2.2.1 developer: delete entries
+-- DGM (signed in) can't delete entries in any way.
+select set_config('request.jwt.claims', '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select throws_ok(format($$delete from public.statements where id = '%s'$$, current_setting('t.e3')),
+  '42501', null, 'v2.2.1: DGM cannot delete an entry directly');
+select throws_ok(format($$select public.dev_delete_entry('a2000000-0000-0000-0000-000000000001', '%s')$$, current_setting('t.e3')),
+  '42501', null, 'v2.2.1: DGM cannot call the developer delete');
+select throws_ok($$select public.dev_entries('{}'::jsonb, 50, 0)$$, '42501', null, 'v2.2.1: DGM cannot list via developer tools');
+reset role;
+
+select ok((select count(distinct entry_no) = 4 from public.statements
+           where id in (current_setting('t.e1')::uuid, current_setting('t.e2')::uuid,
+                        current_setting('t.e3')::uuid, current_setting('t.e4')::uuid)),
+  'v2.2.1: each entry gets its own number');
+select is((public.dev_entries('{"search":"T22-","status":"approved"}'::jsonb, 50, 0) ->> 'total')::int, 1,
+  'v2.2.1: list filters by status and search');
+select is((public.dev_entries('{"search":"T22-"}'::jsonb, 50, 0) -> 'by_status' ->> 'rejected')::int, 1,
+  'v2.2.1: list gives a status breakdown');
+select throws_ok(format($$select public.dev_delete_entries_filtered('%s', '{}', %s, false)$$, current_setting('t.dev'),
+                        public.dev_entries_filtered_impact('{}') ->> 'entries'),
+  'P0001', 'No filter is set and approved entries would be deleted. Tick "Include approved entries" to go ahead.',
+  'v2.2.1: delete-all without a filter needs "Include approved entries"');
+
+-- Final entries still can't be edited or deleted by anyone without the developer tool.
+select throws_ok(format($$update public.statements set section = 'X' where id = '%s'$$, current_setting('t.e1')),
+  'P0001', 'This statement is final and can''t be changed.', 'v2.2.1: approved entry still cannot be edited');
+select throws_ok(format($$delete from public.statements where id = '%s'$$, current_setting('t.e1')),
+  'P0001', 'This statement is final and can''t be changed.', 'v2.2.1: approved entry cannot be deleted without the developer tool');
+
+-- Single delete of an approved entry, with full data in the audit log.
+select is((public.dev_delete_entry(current_setting('t.dev')::uuid, current_setting('t.e1')::uuid) ->> 'deleted')::int, 1,
+  'v2.2.1: developer deletes an approved entry');
+select is((select count(*) from public.statement_lines where statement_id = current_setting('t.e1')::uuid), 0::bigint,
+  'v2.2.1: its lines are deleted too');
+select ok((select details -> 'old' -> 'lines' -> 0 ->> 'labourer_name' = 'T22 Lab One'
+             and details -> 'old' ->> 'status' = 'approved'
+           from public.audit_log where action = 'dev.entry_deleted' and entity_id = current_setting('t.e1')),
+  'v2.2.1: audit log keeps the full deleted entry');
+
+-- Deleting the rejected original also deletes the resubmission made from it.
+select is((public.dev_entry_detail(current_setting('t.e2')::uuid) -> 'impact' ->> 'linked')::int, 1,
+  'v2.2.1: impact lists the linked resubmission');
+select is((public.dev_delete_entry(current_setting('t.dev')::uuid, current_setting('t.e2')::uuid) ->> 'deleted')::int, 2,
+  'v2.2.1: deleting an original removes its resubmission too');
+
+-- Delete all (filtered): the confirmed count must match.
+select throws_ok(format($$select public.dev_delete_entries_filtered('%s', '{"search":"T22-"}', 99, false)$$, current_setting('t.dev')),
+  'P0001', 'The list changed since you opened it. Nothing was deleted. Please check and try again.',
+  'v2.2.1: bulk delete refuses when the count changed');
+select is((public.dev_delete_entries_filtered(current_setting('t.dev')::uuid, '{"search":"T22-"}', 1, false) ->> 'deleted')::int, 1,
+  'v2.2.1: bulk delete removes the filtered entries');
+select ok(exists (select 1 from public.audit_log where action = 'dev.entries_deleted' and (details ->> 'count')::int = 1),
+  'v2.2.1: bulk delete is logged');
+
+select * from finish();
+rollback;

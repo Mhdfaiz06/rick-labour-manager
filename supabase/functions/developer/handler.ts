@@ -41,6 +41,25 @@ function values(v: unknown): Record<string, unknown> {
   return v as Record<string, unknown>
 }
 
+function uuid(v: unknown): string {
+  const s = str(v)
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) {
+    throw new HttpError(400, 'That entry was not found.')
+  }
+  return s
+}
+
+/** Entry filter: only the known keys, as plain strings. */
+function filter(v: unknown): Record<string, string> {
+  const src = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
+  const out: Record<string, string> = {}
+  for (const k of ['status', 'submitted_by', 'from', 'to', 'search']) {
+    const s = str(src[k]).trim()
+    if (s) out[k] = s.slice(0, 120)
+  }
+  return out
+}
+
 interface Dependent {
   table: string
   column: string
@@ -124,6 +143,30 @@ export function makeHandler(deps: { createClient: typeof CreateClient; env: Env 
         case 'delete':
           await rpc(db, 'dev_delete', { p_actor: me.id, p_table: table(body.table), p_pk: str(body.pk) })
           return { ok: true }
+
+        // ---------------- entries (statements of any status)
+        case 'entries':
+          return rpc(db, 'dev_entries', {
+            p_filter: filter(body.filter),
+            p_limit: Number(body.limit ?? 50),
+            p_offset: Number(body.offset ?? 0),
+          })
+        case 'entry_detail':
+          return rpc(db, 'dev_entry_detail', { p_id: uuid(body.id) })
+        case 'entries_impact':
+          return rpc(db, 'dev_entries_filtered_impact', { p_filter: filter(body.filter) })
+        case 'entry_delete':
+          return rpc(db, 'dev_delete_entry', { p_actor: me.id, p_id: uuid(body.id) })
+        case 'entries_delete': {
+          const expected = Number(body.expected)
+          if (!Number.isInteger(expected) || expected < 1) throw new HttpError(400, 'Nothing to delete.')
+          return rpc(db, 'dev_delete_entries_filtered', {
+            p_actor: me.id,
+            p_filter: filter(body.filter),
+            p_expected: expected,
+            p_include_approved: body.include_approved === true,
+          })
+        }
 
         // ---------------- users (never the developer account)
         case 'users':

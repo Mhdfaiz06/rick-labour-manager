@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CheckCircle2, Clock, XCircle } from 'lucide-react'
+import { Archive, CheckCircle2, Clock, UserX, XCircle, type LucideIcon } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { S } from '../../lib/strings'
 
@@ -27,10 +27,17 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; 
   )
 }
 
+const STATUS: Record<string, [Tone, LucideIcon]> = {
+  pending: ['warning', Clock],
+  approved: ['accent', CheckCircle2],
+  rejected: ['danger', XCircle],
+  labour_rejected: ['danger', UserX],
+  superseded: ['neutral', Archive],
+}
+
 /** Status badge with icon + word (never colour alone). */
 export function StatusBadge({ status }: { status: string }) {
-  const tone: Tone = status === 'approved' ? 'accent' : status === 'rejected' ? 'danger' : 'warning'
-  const Icon = status === 'approved' ? CheckCircle2 : status === 'rejected' ? XCircle : Clock
+  const [tone, Icon] = STATUS[status] ?? STATUS.pending
   return (
     <Badge tone={tone}>
       <Icon className="size-3.5" aria-hidden="true" />

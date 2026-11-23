@@ -9,6 +9,7 @@ const TABS = [
   { to: '/developer', label: S.dev.tabs.overview, end: true },
   { to: '/developer/users', label: S.dev.tabs.users },
   { to: '/developer/data', label: S.dev.tabs.data },
+  { to: '/developer/entries', label: S.dev.tabs.entries },
   { to: '/developer/activity', label: S.dev.tabs.activity },
   { to: '/developer/audit', label: S.dev.tabs.audit },
   { to: '/developer/account', label: S.dev.tabs.account },

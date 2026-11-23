@@ -126,3 +126,53 @@ export async function profileOptions(): Promise<Option[]> {
   if (error) throw error
   return data.map((p) => ({ value: p.id, label: `${p.full_name} (${p.role})` }))
 }
+
+// ------------------------------------------------------------------ entries (any status)
+export interface EntryFilter {
+  status?: string
+  submitted_by?: string
+  from?: string // week ending, YYYY-MM-DD
+  to?: string
+  search?: string
+}
+export interface EntryRow {
+  id: string
+  entry_no: number
+  road_code: string
+  week_ending: string
+  section: string
+  supervisor_name: string
+  submitted_by: string
+  status: string
+  labourer_count: number
+  total_net: number
+  created_at: string
+  resubmission_of: string | null
+  resubmission_of_no: number | null
+}
+export interface EntryImpact {
+  entries: number
+  selected: number
+  linked: number
+  by_status: Record<string, number>
+  lines: number
+  revisions: { id: string; entry_no: number; status: string }[]
+  filtered?: boolean
+}
+export const ENTRY_PAGE = 50
+export const isFiltered = (f: EntryFilter) => Object.values(f).some((v) => !!v?.trim())
+
+export const listEntries = (filter: EntryFilter, offset: number) =>
+  dev<{ total: number; by_status: Record<string, number>; rows: EntryRow[] }>({
+    action: 'entries',
+    filter,
+    offset,
+    limit: ENTRY_PAGE,
+  })
+export const entryDetail = (id: string) =>
+  dev<{ entry: Row & { lines: Row[] }; impact: EntryImpact }>({ action: 'entry_detail', id })
+export const entriesImpact = (filter: EntryFilter) => dev<EntryImpact>({ action: 'entries_impact', filter })
+export const deleteEntry = (id: string) => dev<{ deleted: number }>({ action: 'entry_delete', id })
+export const deleteEntries = (filter: EntryFilter, expected: number, includeApproved: boolean) =>
+  dev<{ deleted: number }>({ action: 'entries_delete', filter, expected, include_approved: includeApproved })
+

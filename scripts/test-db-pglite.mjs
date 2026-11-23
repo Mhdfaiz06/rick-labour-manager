@@ -15,7 +15,7 @@ create schema auth; create schema extensions;
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
 create table auth.users (id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('request.jwt.claims', true)::json->>'sub','')::uuid $$;
+  select nullif(nullif(current_setting('request.jwt.claims', true), '')::json->>'sub','')::uuid $$;
 grant usage on schema auth, extensions to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 -- Supabase's default: everything in public granted to API roles.

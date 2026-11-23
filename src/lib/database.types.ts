@@ -275,6 +275,7 @@ export type Database = {
         Row: {
           basic_rate: number
           created_at: string
+          entry_no: number
           grass_rate: number
           id: string
           labourer_count: number
@@ -299,6 +300,7 @@ export type Database = {
         Insert: {
           basic_rate: number
           created_at?: string
+          entry_no?: number
           grass_rate: number
           id?: string
           labourer_count?: number
@@ -323,6 +325,7 @@ export type Database = {
         Update: {
           basic_rate?: number
           created_at?: string
+          entry_no?: number
           grass_rate?: number
           id?: string
           labourer_count?: number

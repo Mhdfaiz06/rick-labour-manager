@@ -227,3 +227,12 @@ rate snapshot unchanged after new rate.
   rejected statements stay final.
 - Edge Functions: `dev-login` (verify_jwt = false; PIN check + lockout, then session) and `developer`
   (caller must be the active developer). `admin-users` refuses to change the developer.
+
+## v2.2.1 – Developer entry deletion (migration 0008)
+- `statements.entry_no` (bigint, unique, automatic): the short number shown as "#12". Existing rows numbered by date.
+- `tg_statement_immutable` / `tg_line_guard_delete` allow DELETE only when the transaction-local flag
+  `rick.dev_delete` is on, which only `dev_delete_entry_set` sets. Updates of final statements stay blocked.
+- `entry_json(id)` (statement + lines as JSON), `entry_family(ids)` (entries + all revisions made from them).
+- Service-role only: `dev_entries(filter, limit, offset)`, `dev_entry_detail(id)`, `dev_entries_filtered_impact(filter)`,
+  `dev_delete_entry(actor, id)`, `dev_delete_entries_filtered(actor, filter, expected_count, include_approved)`.
+  Filter keys: status, submitted_by, from, to (week ending), search.
