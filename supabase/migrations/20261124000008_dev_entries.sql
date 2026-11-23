@@ -9,9 +9,13 @@
 
 -- ---------------------------------------------------------------- entry numbers
 alter table public.statements add column if not exists entry_no bigint;
+-- Number existing entries by date. Approved / rejected entries are final, so their triggers are
+-- paused for this one-off numbering only (nothing else about them changes).
+alter table public.statements disable trigger user;
 update public.statements s set entry_no = x.n
   from (select id, row_number() over (order by created_at, id) as n from public.statements) x
   where s.id = x.id and s.entry_no is null;
+alter table public.statements enable trigger user;
 alter table public.statements alter column entry_no set not null;
 do $$
 declare

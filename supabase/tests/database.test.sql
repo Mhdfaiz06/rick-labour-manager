@@ -21,6 +21,16 @@ insert into public.profiles (id, full_name, phone, role, road_access, active) va
   ('d0000000-0000-0000-0000-000000000001', 'VC Sup',        '+919000000004', 'supervisor', 'VC',  true),
   ('e0000000-0000-0000-0000-000000000001', 'Old Sup',       '+919000000005', 'supervisor', 'ALL', false);
 
+-- The wage examples below use ₹850 / ₹150. Make that the default plan for this test only
+-- (the live default may differ; everything here is rolled back).
+update public.wage_plans set is_default = false where is_default;
+with p as (
+  insert into public.wage_plans (name, active, is_default, created_by) values ('Test 850/150', true, true, null)
+  returning id)
+insert into public.wage_plan_components (plan_id, kind, code, name, rate, position)
+select id, 'basic', 'BW', 'Basic wage', 850, 0 from p
+union all select id, 'work', 'GC', 'Grass cutting', 150, 1 from p;
+
 insert into public.labourers (id, road_code, full_name) values
   ('11111111-0000-0000-0000-000000000001', 'KK', 'Ravi K'),
   ('11111111-0000-0000-0000-000000000002', 'KK', 'Suresh M'),
@@ -146,7 +156,8 @@ select lives_ok(format($$select public.review_statement('%s', 'rejected', 'Atten
   'admin rejects with reason');
 select throws_ok(format($$select public.review_statement('%s', 'approved', null)$$, current_setting('t.s1')),
   'P0001', 'This statement has already been reviewed.', 'rejected statement is final');
-select is((select count(*) from public.audit_log where action = 'statement.rejected'), 1::bigint, 'rejection is in the audit log');
+select is((select count(*) from public.audit_log where action = 'statement.rejected'
+                             and actor = 'a0000000-0000-0000-0000-000000000001'), 1::bigint, 'rejection is in the audit log');
 
 -- Rate change does not alter existing statements
 select lives_ok($$select public.create_wage_plan('{"is_default":true,"components":[
