@@ -9,6 +9,9 @@ What changed per version: see [CHANGELOG.md](../CHANGELOG.md).
   applied one by one, then all database test suites run on it: every migration applied, amounts unchanged
   (₹13,682 total / ₹8,482 approved before and after), 63 + 40 + 90 checks passed.
 
+## Deployed 2026-11-23
+All 8 migrations applied; `developer` function deployed; live checks 63 + 40 + 90 passed (rolled back); live totals unchanged (₹13,682 / ₹8,482 approved); anonymous access to new tables and functions refused; types regenerated from live; app published (version 2.2.9).
+
 ## Deploy steps (run by Claude Code after "yes, deploy 2.2.9")
 1. **Database** – applies migrations 0008–0015:
    `npx supabase db push --yes --db-url "<pooler url>"`

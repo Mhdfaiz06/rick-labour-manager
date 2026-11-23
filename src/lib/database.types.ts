@@ -18,102 +18,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      statement_edits: {
-        Row: {
-          at: string
-          changes: Json
-          edited_by: string | null
-          editor_name: string
-          id: number
-          statement_id: string
-        }
-        Insert: {
-          at?: string
-          changes: Json
-          edited_by?: string | null
-          editor_name: string
-          id?: number
-          statement_id: string
-        }
-        Update: {
-          at?: string
-          changes?: Json
-          edited_by?: string | null
-          editor_name?: string
-          id?: number
-          statement_id?: string
-        }
-        Relationships: []
-      }
-      wage_plan_components: {
-        Row: {
-          code: string
-          id: number
-          kind: string
-          name: string
-          plan_id: number
-          position: number
-          rate: number
-        }
-        Insert: {
-          code: string
-          id?: number
-          kind: string
-          name: string
-          plan_id: number
-          position?: number
-          rate: number
-        }
-        Update: {
-          code?: string
-          id?: number
-          kind?: string
-          name?: string
-          plan_id?: number
-          position?: number
-          rate?: number
-        }
-        Relationships: []
-      }
-      wage_plans: {
-        Row: {
-          active: boolean
-          created_at: string
-          created_by: string | null
-          description: string | null
-          id: number
-          is_default: boolean
-          name: string | null
-          updated_at: string
-          updated_by: string | null
-          version: number
-        }
-        Insert: {
-          active?: boolean
-          created_at?: string
-          created_by?: string | null
-          description?: string | null
-          id?: number
-          is_default?: boolean
-          name?: string | null
-          updated_at?: string
-          updated_by?: string | null
-          version?: number
-        }
-        Update: {
-          active?: boolean
-          created_at?: string
-          created_by?: string | null
-          description?: string | null
-          id?: number
-          is_default?: boolean
-          name?: string | null
-          updated_at?: string
-          updated_by?: string | null
-          version?: number
-        }
-        Relationships: []
-      }
       audit_log: {
         Row: {
           action: string
@@ -289,21 +193,57 @@ export type Database = {
         }
         Relationships: []
       }
+      statement_edits: {
+        Row: {
+          at: string
+          changes: Json
+          edited_by: string | null
+          editor_name: string
+          id: number
+          statement_id: string
+        }
+        Insert: {
+          at?: string
+          changes: Json
+          edited_by?: string | null
+          editor_name: string
+          id?: never
+          statement_id: string
+        }
+        Update: {
+          at?: string
+          changes?: Json
+          edited_by?: string | null
+          editor_name?: string
+          id?: never
+          statement_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "statement_edits_edited_by_fkey"
+            columns: ["edited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "statement_edits_statement_id_fkey"
+            columns: ["statement_id"]
+            isOneToOne: false
+            referencedRelation: "statements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       statement_lines: {
         Row: {
-          extra: number
-          extras: Json
-          reject_reason: string | null
-          rejected: boolean
-          breakdown: Json
-          plan_id: number | null
-          plan_overridden: boolean
-          plan_snapshot: Json | null
-          work: Json
           allowance: number
           basic: number
+          breakdown: Json
           days: number | null
           deduction: number
+          extra: number
+          extras: Json
           fri: boolean
           grass_days: number
           gross: number
@@ -312,27 +252,27 @@ export type Database = {
           labourer_name: string
           mon: boolean
           net: number
+          plan_id: number | null
+          plan_overridden: boolean
+          plan_snapshot: Json | null
           position: number
+          reject_reason: string | null
+          rejected: boolean
           sat: boolean
           statement_id: string
           thu: boolean
           tue: boolean
           wed: boolean
+          work: Json
         }
         Insert: {
-          extra?: number
-          extras?: Json
-          reject_reason?: string | null
-          rejected?: boolean
-          breakdown?: Json
-          plan_id?: number | null
-          plan_overridden?: boolean
-          plan_snapshot?: Json | null
-          work?: Json
           allowance?: number
           basic?: number
+          breakdown?: Json
           days?: number | null
           deduction?: number
+          extra?: number
+          extras?: Json
           fri?: boolean
           grass_days?: number
           gross?: number
@@ -341,27 +281,27 @@ export type Database = {
           labourer_name: string
           mon?: boolean
           net?: number
+          plan_id?: number | null
+          plan_overridden?: boolean
+          plan_snapshot?: Json | null
           position: number
+          reject_reason?: string | null
+          rejected?: boolean
           sat?: boolean
           statement_id: string
           thu?: boolean
           tue?: boolean
           wed?: boolean
+          work?: Json
         }
         Update: {
-          extra?: number
-          extras?: Json
-          reject_reason?: string | null
-          rejected?: boolean
-          breakdown?: Json
-          plan_id?: number | null
-          plan_overridden?: boolean
-          plan_snapshot?: Json | null
-          work?: Json
           allowance?: number
           basic?: number
+          breakdown?: Json
           days?: number | null
           deduction?: number
+          extra?: number
+          extras?: Json
           fri?: boolean
           grass_days?: number
           gross?: number
@@ -370,12 +310,18 @@ export type Database = {
           labourer_name?: string
           mon?: boolean
           net?: number
+          plan_id?: number | null
+          plan_overridden?: boolean
+          plan_snapshot?: Json | null
           position?: number
+          reject_reason?: string | null
+          rejected?: boolean
           sat?: boolean
           statement_id?: string
           thu?: boolean
           tue?: boolean
           wed?: boolean
+          work?: Json
         }
         Relationships: [
           {
@@ -383,6 +329,13 @@ export type Database = {
             columns: ["labourer_id"]
             isOneToOne: false
             referencedRelation: "labourers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "statement_lines_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wage_plans"
             referencedColumns: ["id"]
           },
           {
@@ -396,18 +349,15 @@ export type Database = {
       }
       statements: {
         Row: {
-          total_extra: number
-          edit_count: number
-          updated_at: string | null
-          version: number
-          plan_id: number | null
-          plan_snapshot: Json | null
           basic_rate: number
           created_at: string
+          edit_count: number
           entry_no: number
           grass_rate: number
           id: string
           labourer_count: number
+          plan_id: number | null
+          plan_snapshot: Json | null
           resubmission_of: string | null
           review_note: string | null
           reviewed_at: string | null
@@ -422,23 +372,23 @@ export type Database = {
           total_basic: number
           total_days: number
           total_deduction: number
+          total_extra: number
           total_grass_days: number
           total_net: number
+          updated_at: string | null
+          version: number
           week_ending: string
         }
         Insert: {
-          total_extra?: number
-          edit_count?: number
-          updated_at?: string | null
-          version?: number
-          plan_id?: number | null
-          plan_snapshot?: Json | null
           basic_rate: number
           created_at?: string
+          edit_count?: number
           entry_no?: number
           grass_rate: number
           id?: string
           labourer_count?: number
+          plan_id?: number | null
+          plan_snapshot?: Json | null
           resubmission_of?: string | null
           review_note?: string | null
           reviewed_at?: string | null
@@ -453,23 +403,23 @@ export type Database = {
           total_basic?: number
           total_days?: number
           total_deduction?: number
+          total_extra?: number
           total_grass_days?: number
           total_net?: number
+          updated_at?: string | null
+          version?: number
           week_ending: string
         }
         Update: {
-          total_extra?: number
-          edit_count?: number
-          updated_at?: string | null
-          version?: number
-          plan_id?: number | null
-          plan_snapshot?: Json | null
           basic_rate?: number
           created_at?: string
+          edit_count?: number
           entry_no?: number
           grass_rate?: number
           id?: string
           labourer_count?: number
+          plan_id?: number | null
+          plan_snapshot?: Json | null
           resubmission_of?: string | null
           review_note?: string | null
           reviewed_at?: string | null
@@ -484,11 +434,21 @@ export type Database = {
           total_basic?: number
           total_days?: number
           total_deduction?: number
+          total_extra?: number
           total_grass_days?: number
           total_net?: number
+          updated_at?: string | null
+          version?: number
           week_ending?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "statements_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wage_plans"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "statements_resubmission_of_fkey"
             columns: ["resubmission_of"]
@@ -513,6 +473,98 @@ export type Database = {
           {
             foreignKeyName: "statements_submitted_by_fkey"
             columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wage_plan_components: {
+        Row: {
+          code: string
+          id: number
+          kind: string
+          name: string
+          plan_id: number
+          position: number
+          rate: number
+        }
+        Insert: {
+          code: string
+          id?: never
+          kind: string
+          name: string
+          plan_id: number
+          position?: number
+          rate: number
+        }
+        Update: {
+          code?: string
+          id?: never
+          kind?: string
+          name?: string
+          plan_id?: number
+          position?: number
+          rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wage_plan_components_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "wage_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wage_plans: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: number
+          is_default: boolean
+          name: string | null
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: never
+          is_default?: boolean
+          name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: never
+          is_default?: boolean
+          name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wage_plans_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wage_plans_updated_by_fkey"
+            columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -573,13 +625,6 @@ export type Database = {
       }
     }
     Functions: {
-      review_statement: { Args: { p_id: string; p_decision: Database["public"]["Enums"]["stmt_status"]; p_note?: string; p_version?: number; p_rejected?: Json }; Returns: undefined }
-      update_statement: { Args: { p_id: string; p_version: number; p: Json }; Returns: number }
-      default_plan_id: { Args: never; Returns: number }
-      delete_wage_plan: { Args: { p_id: number }; Returns: undefined }
-      update_wage_plan: { Args: { p_id: number; p: Json }; Returns: undefined }
-      create_wage_plan: { Args: { p: Json }; Returns: number }
-      list_wage_plans: { Args: never; Returns: Json }
       add_road: {
         Args: { p_code: string; p_length_km?: number; p_name: string }
         Returns: undefined
@@ -589,7 +634,12 @@ export type Database = {
         Returns: undefined
       }
       can_access_road: { Args: { code: string }; Returns: boolean }
+      check_resubmission: {
+        Args: { p_me: string; p_original: string }
+        Returns: undefined
+      }
       clear_must_change_pin: { Args: never; Returns: undefined }
+      create_wage_plan: { Args: { p: Json }; Returns: number }
       current_profile: {
         Args: never
         Returns: {
@@ -611,7 +661,9 @@ export type Database = {
         }
       }
       dashboard_summary: { Args: never; Returns: Json }
+      default_plan_id: { Args: never; Returns: number }
       delete_road: { Args: { p_code: string }; Returns: undefined }
+      delete_wage_plan: { Args: { p_id: number }; Returns: undefined }
       dev_audit: {
         Args: {
           p_action: string
@@ -635,7 +687,33 @@ export type Database = {
         Args: { p_actor: string; p_pk: string; p_table: string }
         Returns: undefined
       }
+      dev_delete_entries_filtered: {
+        Args: {
+          p_actor: string
+          p_expected: number
+          p_filter: Json
+          p_include_approved?: boolean
+        }
+        Returns: Json
+      }
+      dev_delete_entry: {
+        Args: { p_actor: string; p_id: string }
+        Returns: Json
+      }
+      dev_delete_entry_set: {
+        Args: { p_actor: string; p_ids: string[]; p_via: string }
+        Returns: number
+      }
       dev_dependents: { Args: { p_pk: string; p_table: string }; Returns: Json }
+      dev_entries: {
+        Args: { p_filter: Json; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
+      dev_entries_filtered_impact: { Args: { p_filter: Json }; Returns: Json }
+      dev_entries_impact: { Args: { p_ids: string[] }; Returns: Json }
+      dev_entry_detail: { Args: { p_id: string }; Returns: Json }
+      dev_entry_ids: { Args: { p_filter: Json }; Returns: string[] }
+      dev_filter_applied: { Args: { p_filter: Json }; Returns: boolean }
       dev_fk_options: { Args: { p_table: string }; Returns: Json }
       dev_insert: {
         Args: { p_actor: string; p_table: string; p_values: Json }
@@ -678,9 +756,47 @@ export type Database = {
         Returns: Json
       }
       developer_id: { Args: never; Returns: string }
+      entry_diff: { Args: { a: Json; b: Json }; Returns: Json }
+      entry_family: { Args: { p_ids: string[] }; Returns: string[] }
+      entry_json: { Args: { p_id: string }; Returns: Json }
+      entry_plan: { Args: { p: Json }; Returns: number }
+      in_revision_chain: {
+        Args: { p_ancestor: string; p_start: string }
+        Returns: boolean
+      }
       is_active_user: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      line_compute: {
+        Args: {
+          p_days: number
+          p_deduction: number
+          p_extras: Json
+          p_name: string
+          p_snapshot: Json
+          p_work: Json
+        }
+        Returns: Json
+      }
+      line_words: { Args: { l: Json }; Returns: Json }
+      list_wage_plans: { Args: never; Returns: Json }
       log_sign_in: { Args: never; Returns: undefined }
+      plan_audit_view: { Args: { p_plan: number }; Returns: Json }
+      plan_auto_name: { Args: { p_plan: number }; Returns: string }
+      plan_for_rates: { Args: { p_bw: number; p_gc: number }; Returns: number }
+      plan_put_components: {
+        Args: { p_components: Json; p_plan: number }
+        Returns: undefined
+      }
+      plan_snapshot: { Args: { p_plan: number }; Returns: Json }
+      put_statement_lines: {
+        Args: {
+          p_entry_plan: number
+          p_id: string
+          p_lines: Json
+          p_road: string
+        }
+        Returns: undefined
+      }
       rate_for: {
         Args: { d: string }
         Returns: {
@@ -698,6 +814,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      review_statement: {
+        Args: {
+          p_decision: Database["public"]["Enums"]["stmt_status"]
+          p_id: string
+          p_note?: string
+          p_rejected?: Json
+          p_version?: number
+        }
+        Returns: undefined
+      }
       submit_statement: { Args: { p: Json }; Returns: string }
       today_ist: { Args: never; Returns: string }
       upcoming_saturday: { Args: { d?: string }; Returns: string }
@@ -705,6 +831,11 @@ export type Database = {
         Args: { p_code: string; p_length_km?: number; p_name: string }
         Returns: undefined
       }
+      update_statement: {
+        Args: { p: Json; p_id: string; p_version: number }
+        Returns: number
+      }
+      update_wage_plan: { Args: { p: Json; p_id: number }; Returns: undefined }
       write_audit: {
         Args: {
           p_action: string
@@ -716,7 +847,12 @@ export type Database = {
       }
     }
     Enums: {
-      stmt_status: "pending" | "approved" | "rejected" | "labour_rejected" | "superseded"
+      stmt_status:
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "labour_rejected"
+        | "superseded"
       user_role: "admin" | "supervisor" | "developer"
     }
     CompositeTypes: {
@@ -845,7 +981,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      stmt_status: ["pending", "approved", "rejected", "labour_rejected", "superseded"],
+      stmt_status: [
+        "pending",
+        "approved",
+        "rejected",
+        "labour_rejected",
+        "superseded",
+      ],
       user_role: ["admin", "supervisor", "developer"],
     },
   },
