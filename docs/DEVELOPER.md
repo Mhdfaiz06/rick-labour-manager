@@ -77,6 +77,7 @@ Developer:
 - [ ] My changes: everything above is listed, with old and new values under **Details**.
 - [ ] Account: change name (needs current PIN); change PIN (current + new twice); sign out and in with the new PIN.
 - [ ] Type a wrong PIN 5 times → "Too many wrong PINs. Try again in 15 minutes."
+- [ ] Entries (v2.2.1): delete one entry, then Delete all (filtered) – see docs/RELEASE_2.2.9.md.
 
 DGM:
 - [ ] Users shows "Developer (system) – protected" with no switch and no buttons.
