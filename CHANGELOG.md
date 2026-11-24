@@ -7,6 +7,8 @@ One entry per version. Newest first.
   project never pauses. The public key may run only the new `keepalive_ping()` function; it can't read any table.
 - Developer Overview shows **Last keep-alive ping** (red with a hint when older than 48 hours or never).
 - Replaces the cron-job.org ping (docs/DEPLOYMENT.md §4).
+- Deploy fixes: scripts/setup-push.mjs runs the project's Supabase CLI directly (no shell; --remote, --yes), so it
+  works on Windows without a terminal prompt; the Worker's reply says charset=utf-8 (the dash showed as “â€“”).
 
 ## 2.2.14 – 2026-11-23
 - **In-app notifications**: a bell with the unread count on every screen (live via Supabase Realtime, plus refresh

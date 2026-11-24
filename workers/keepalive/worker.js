@@ -25,9 +25,9 @@ export default {
   async fetch(_req, env) {
     try {
       const t = await ping(env)
-      return new Response(`Keep-alive OK – database pinged at ${t}\n`, { headers: { 'content-type': 'text/plain' } })
+      return new Response(`Keep-alive OK – database pinged at ${t}\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } })
     } catch (e) {
-      return new Response(`${e.message}\n`, { status: 502, headers: { 'content-type': 'text/plain' } })
+      return new Response(`${e.message}\n`, { status: 502, headers: { 'content-type': 'text/plain; charset=utf-8' } })
     }
   },
 }

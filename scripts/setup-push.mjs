@@ -4,13 +4,14 @@
 //
 // 1. Makes a new VAPID key pair on this computer.
 // 2. Stores it as Supabase Edge Function secrets (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT)
-//    with `npx supabase secrets set` – the private key is passed straight to the CLI and never shown.
+//    with the project's Supabase CLI (`supabase secrets set --yes`) – the private key is passed straight to the CLI and never shown.
 // 3. Writes the PUBLIC key into .env.production and .env.development.local (VITE_VAPID_PUBLIC_KEY);
 //    the app needs it to subscribe phones. Both files are git-ignored.
 // Running it again makes NEW keys: phones then have to switch notifications on again.
 // Needs: Node 22+, and the Supabase CLI logged in (`npx supabase login`).
 import { webcrypto } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
+import { createRequire } from 'node:module'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 
@@ -40,14 +41,16 @@ async function main() {
   const privateKey = (await webcrypto.subtle.exportKey('jwk', pair.privateKey)).d
 
   console.log('Storing the keys as Supabase secrets (the private key is not shown)…')
-  const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx'
+  // The project's own Supabase CLI, run by Node directly: no shell, no npx. --yes because the output is
+  // captured (to hide the private key), so the CLI can't ask for confirmation itself.
+  const cli = createRequire(import.meta.url).resolve('supabase/dist/supabase.js')
   const r = spawnSync(
-    npx,
-    ['supabase', 'secrets', 'set', `VAPID_PUBLIC_KEY=${publicKey}`, `VAPID_PRIVATE_KEY=${privateKey}`,
-      `VAPID_SUBJECT=${SUBJECT}`, '--project-ref', PROJECT_REF],
-    { stdio: ['inherit', 'pipe', 'pipe'], encoding: 'utf8', shell: process.platform === 'win32' },
+    process.execPath,
+    [cli, 'secrets', 'set', `VAPID_PUBLIC_KEY=${publicKey}`, `VAPID_PRIVATE_KEY=${privateKey}`,
+      `VAPID_SUBJECT=${SUBJECT}`, `--remote=${PROJECT_REF}`, '--yes'],
+    { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' },
   )
-  const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.replaceAll(privateKey, '***')
+  const out = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}`.replaceAll(privateKey, '***')
   if (r.status !== 0) {
     console.error(out.trim())
     console.error('Could not store the secrets. Is the Supabase CLI logged in? (npx supabase login). Nothing else was changed.')
