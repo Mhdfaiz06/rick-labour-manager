@@ -377,14 +377,14 @@ end
 $$;
 
 -- ---------------------------------------------------------------- marking
-create or replace function public.save_attendance(p_road text, p_date date, p_rows jsonb, p_version int default null)
+-- One sheet's rows, checked and cleaned (shared by save_attendance and the developer's edit):
+-- labourers of the road (inactive only if already on the sheet), each once; work types / extra work
+-- only when present; not also paid for that date in a manual entry.
+create or replace function public.att_clean_rows(p_road text, p_date date, p_rows jsonb, p_sheet bigint)
 returns jsonb
 language plpgsql security definer set search_path = public
 as $$
 declare
-  me public.profiles;
-  sh public.attendance_sheets;
-  b public.statements;
   r jsonb;
   e jsonb;
   v_lab public.labourers;
@@ -397,40 +397,9 @@ declare
   v_edesc text;
   v_eamt int;
   v_new jsonb := '[]'::jsonb;
-  v_before jsonb;
   c record;
   k text;
 begin
-  me := public.current_profile();
-  perform public.att_check_reader(p_road);
-  if me.role not in ('admin', 'supervisor') then
-    raise exception using errcode = 'P0001', message = 'Only supervisors and the DGM can mark attendance.';
-  end if;
-  if p_date is null then
-    raise exception using errcode = 'P0001', message = 'Please choose the date.';
-  end if;
-  if p_date > public.att_today() then
-    raise exception using errcode = 'P0001', message = 'You can''t mark attendance for a day that hasn''t come yet.';
-  end if;
-  if public.att_now() >= public.att_deadline(p_date) then
-    raise exception using errcode = 'P0001',
-      message = format('Attendance for %s was locked at 12:00 PM on %s.', public.att_day_label(p_date), public.att_day_label(p_date + 1));
-  end if;
-  -- Same lock as billing, so a bill can't take this day while it is being saved.
-  perform pg_advisory_xact_lock(hashtext('att-bill:' || p_road));
-  b := public.att_bill_for(p_road, p_date);
-  if b.id is not null then
-    raise exception using errcode = 'P0001',
-      message = format('%s is in bill #%s, so its attendance can''t be changed.', public.att_day_label(p_date), b.entry_no);
-  end if;
-  select * into sh from public.attendance_sheets where road_code = p_road and work_date = p_date for update;
-  if sh.id is not null and (p_version is null or p_version <> sh.version) then
-    raise exception using errcode = 'P0001',
-      message = format('%s already marked this day (at %s). Your changes were not saved – open it again to see theirs.',
-                       coalesce(sh.edited_by_name, sh.marked_by_name),
-                       to_char(coalesce(sh.edited_at, sh.marked_at) at time zone 'Asia/Kolkata', 'HH12:MI AM'));
-  end if;
-
   if p_rows is null or jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) = 0 then
     raise exception using errcode = 'P0001', message = 'Mark at least one labourer.';
   end if;
@@ -449,7 +418,7 @@ begin
     if v_lab.id is null or v_lab.road_code <> p_road then
       raise exception using errcode = 'P0001', message = format('A labourer is not on the %s list. Please reload.', p_road);
     end if;
-    if not v_lab.active and not exists (select 1 from public.attendance_rows x where x.sheet_id = sh.id and x.labourer_id = v_lab.id) then
+    if not v_lab.active and not exists (select 1 from public.attendance_rows x where x.sheet_id = p_sheet and x.labourer_id = v_lab.id) then
       raise exception using errcode = 'P0001',
         message = format('%s is marked inactive. Turn them back on in Labourers first.', v_lab.full_name);
     end if;
@@ -517,6 +486,52 @@ begin
     v_new := v_new || jsonb_build_object('labourer_id', v_lab.id, 'labourer_name', v_lab.full_name,
                                          'present', v_present, 'work', v_work, 'extras', v_extras);
   end loop;
+  return v_new;
+end
+$$;
+
+create or replace function public.save_attendance(p_road text, p_date date, p_rows jsonb, p_version int default null)
+returns jsonb
+language plpgsql security definer set search_path = public
+as $$
+declare
+  me public.profiles;
+  sh public.attendance_sheets;
+  b public.statements;
+  v_new jsonb;
+  v_before jsonb;
+begin
+  me := public.current_profile();
+  perform public.att_check_reader(p_road);
+  if me.role not in ('admin', 'supervisor') then
+    raise exception using errcode = 'P0001', message = 'Only supervisors and the DGM can mark attendance.';
+  end if;
+  if p_date is null then
+    raise exception using errcode = 'P0001', message = 'Please choose the date.';
+  end if;
+  if p_date > public.att_today() then
+    raise exception using errcode = 'P0001', message = 'You can''t mark attendance for a day that hasn''t come yet.';
+  end if;
+  if public.att_now() >= public.att_deadline(p_date) then
+    raise exception using errcode = 'P0001',
+      message = format('Attendance for %s was locked at 12:00 PM on %s.', public.att_day_label(p_date), public.att_day_label(p_date + 1));
+  end if;
+  -- Same lock as billing, so a bill can't take this day while it is being saved.
+  perform pg_advisory_xact_lock(hashtext('att-bill:' || p_road));
+  b := public.att_bill_for(p_road, p_date);
+  if b.id is not null then
+    raise exception using errcode = 'P0001',
+      message = format('%s is in bill #%s, so its attendance can''t be changed.', public.att_day_label(p_date), b.entry_no);
+  end if;
+  select * into sh from public.attendance_sheets where road_code = p_road and work_date = p_date for update;
+  if sh.id is not null and (p_version is null or p_version <> sh.version) then
+    raise exception using errcode = 'P0001',
+      message = format('%s already marked this day (at %s). Your changes were not saved – open it again to see theirs.',
+                       coalesce(sh.edited_by_name, sh.marked_by_name),
+                       to_char(coalesce(sh.edited_at, sh.marked_at) at time zone 'Asia/Kolkata', 'HH12:MI AM'));
+  end if;
+
+  v_new := public.att_clean_rows(p_road, p_date, p_rows, sh.id);
 
   if sh.id is null then
     insert into public.attendance_sheets (road_code, work_date, marked_by, marked_by_name, contributors)
@@ -1486,6 +1501,7 @@ revoke all on function public.att_now(), public.att_today(), public.att_deadline
   public.get_attendance(text, date), public.att_billing_period(text, date), public.attendance_home(),
   public.attendance_week(text, date), public.save_attendance(text, date, jsonb, int), public.att_section(date, date),
   public.att_build_lines(text, date, date, jsonb, bigint, boolean), public.create_attendance_bill(jsonb),
+  public.att_clean_rows(text, date, jsonb, bigint),
   public.attendance_bill_preview(text, date, uuid), public.tg_att_line_check(), public.tg_att_bill_no_overlap()
   from public, anon, authenticated;
 grant execute on function public.get_attendance(text, date), public.attendance_home(),

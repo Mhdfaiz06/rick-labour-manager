@@ -181,3 +181,53 @@ export const deleteEntry = (id: string) => dev<{ deleted: number }>({ action: 'e
 export const deleteEntries = (filter: EntryFilter, expected: number, includeApproved: boolean) =>
   dev<{ deleted: number }>({ action: 'entries_delete', filter, expected, include_approved: includeApproved })
 
+
+// ------------------------------------------------------------------ attendance (god mode)
+export interface AttFilter {
+  road?: string
+  from?: string
+  to?: string
+  status?: 'billed' | 'unbilled'
+  search?: string
+}
+
+export interface DevAttRow {
+  id: number
+  road_code: string
+  work_date: string
+  version: number
+  marked_by_name: string
+  marked_at: string
+  edited_by_name: string | null
+  edited_at: string | null
+  present: number
+  labourers: number
+  bill: { id: string; entry_no: number; status: string } | null
+  released: { entry_no: number; status: string; reason: string; at: string }[]
+}
+
+export interface DevAttDetail extends DevAttRow {
+  sheet: import('../attendance/api').Sheet
+  road_labourers: { id: string; full_name: string; active: boolean }[]
+  plan: import('../attendance/api').PlanInfo | null
+  bills: { id: string; entry_no: number; status: string; period_start: string; period_end: string }[]
+}
+
+export const ATT_PAGE = 50
+
+export const listAttendance = (filter: AttFilter, limit = ATT_PAGE) =>
+  dev<{ total: number; billed: number; rows: DevAttRow[] }>({ action: 'attendance', filter, limit })
+export const attendanceDetail = (id: number) =>
+  dev<DevAttDetail>({ action: 'attendance_detail', id })
+export const saveAttendanceDev = (id: number, version: number, rows: import('../attendance/api').AttRow[]) =>
+  dev<DevAttRow>({
+    action: 'attendance_save',
+    id,
+    version,
+    rows: rows.map((r) => ({ labourer_id: r.labourer_id, present: r.present, work: r.present ? r.work : {}, extras: r.present ? r.extras : [] })),
+  })
+export const deleteAttendance = (id: number) => dev<{ deleted: number }>({ action: 'attendance_delete', id })
+export const deleteAttendanceFiltered = (filter: AttFilter, expected: number) =>
+  dev<{ deleted: number }>({ action: 'attendance_delete_filtered', filter, expected })
+export const releaseDays = (statementId: string, dates: string[], reason: string) =>
+  dev<{ released: number }>({ action: 'attendance_release', statement_id: statementId, dates, reason })

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { ChevronRight, GraduationCap, LogOut } from 'lucide-react'
 import { requestTour } from '../../features/tour/tourState'
 import { Modal } from '../ui/Modal'
-import { ADMIN_NAV, DEVELOPER_NAV, SETTINGS_NAV, type NavItem } from './nav'
+import { ADMIN_NAV, ATTENDANCE_NAV, DEVELOPER_NAV, SETTINGS_NAV, type NavItem } from './nav'
 import { S } from '../../lib/strings'
 
 interface Props {
@@ -46,6 +46,7 @@ export function MoreSheet({ open, onClose, isAdmin, isDeveloper, onSignOut }: Pr
         </>
       )}
       <ul className="mb-2">
+        <Row item={ATTENDANCE_NAV} onClose={onClose} />
         <Row item={SETTINGS_NAV} onClose={onClose} />
         <li>
           <button

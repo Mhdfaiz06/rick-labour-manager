@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom'
 import { GraduationCap, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { requestTour } from '../../features/tour/tourState'
 import { cn } from '../../lib/cn'
-import { ADMIN_NAV, DEVELOPER_NAV, MAIN_NAV, SETTINGS_NAV, type NavItem } from './nav'
+import { ADMIN_NAV, ATTENDANCE_NAV, DEVELOPER_NAV, MAIN_NAV, SETTINGS_NAV, type NavItem } from './nav'
 import { S } from '../../lib/strings'
 import { readStore, writeStore } from '../../lib/storage'
 import { Logo } from './Logo'
@@ -86,7 +86,10 @@ export function SideNav({ isAdmin, isDeveloper, pendingCount, onSignOut }: Props
         </button>
       </div>
 
-      <ul className="flex flex-col gap-1">{MAIN_NAV.map(link)}</ul>
+      <ul className="flex flex-col gap-1">
+        {MAIN_NAV.map(link)}
+        {link(ATTENDANCE_NAV)}
+      </ul>
 
       {isAdmin && (
         <>

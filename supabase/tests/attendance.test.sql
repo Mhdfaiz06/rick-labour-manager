@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(62);
+select plan(74);
 
 insert into auth.users (id, email) values
   ('a6000000-0000-0000-0000-000000000001', '919000000061@phone.rick.local'),
@@ -251,6 +251,44 @@ select public.save_attendance('VC', '2026-11-09', (select jsonb_agg(jsonb_build_
 select set_config('t.vc', public.create_attendance_bill('{"road_code":"VC","week_ending":"2026-11-14"}')::text, true);
 select is((select labourer_count from public.statements where id = current_setting('t.vc')::uuid), 11,
   'an attendance bill can have more than 10 labourers');
+
+-- ------------------------------------------------------------------ history (More → Attendance)
+select pg_temp.as_user('b6000000-0000-0000-0000-000000000001');
+select ok((select bool_and(x ->> 'road_code' = 'KK') and count(*) > 0
+           from jsonb_array_elements(public.attendance_history(null, '2026-10-25', '2026-11-14') -> 'rows') x),
+  'history: a KK supervisor gets only KK rows');
+select is((select x ->> 'bill_status' from jsonb_array_elements(public.attendance_history('KK', '2026-10-26', '2026-10-26') -> 'rows') x
+           where x ->> 'labourer_name' = 'T26 Anil'), 'pending', 'history rows carry the bill number and status');
+select throws_ok($$select public.attendance_history('KK', '2026-01-01', '2026-12-31')$$,
+  'P0001', 'Choose up to 3 months at a time.', 'history is limited to 3 months at a time');
+select throws_ok($$select public.dev_attendance('{}'::jsonb)$$, '42501', null, 'developer functions are not open to app users');
+
+-- ------------------------------------------------------------------ developer god mode (service role)
+reset role;
+select set_config('t.fri', (select id::text from public.attendance_sheets where road_code = 'KK' and work_date = '2026-10-30'), true);
+select throws_ok(format($q$select public.dev_attendance_save('a6000000-0000-0000-0000-000000000001', %s, 1,
+  pg_temp.rows('A B'))$q$, current_setting('t.fri')),
+  'P0001', 'Fri 30 Oct is in APPROVED bill #' || (select entry_no from public.statements where id = current_setting('t.b2r')::uuid)
+           || '. Release the day from the bill first.', 'even the developer can''t change a day in an approved bill');
+select throws_ok(format($q$select public.dev_attendance_delete('a6000000-0000-0000-0000-000000000001', %s)$q$, current_setting('t.fri')),
+  'P0001', null, '… or delete it');
+select is((public.dev_release_days('a6000000-0000-0000-0000-000000000001', current_setting('t.b2r')::uuid,
+           array['2026-10-30'::date], 'Wrong labourer marked') ->> 'released')::int, 1, 'the developer releases the day (with a reason)');
+select is((public.dev_attendance_save('a6000000-0000-0000-0000-000000000001', current_setting('t.fri')::bigint, 1,
+           pg_temp.rows('A B')) ->> 'present')::int, 2, '… then changes it, ignoring the deadline');
+select ok(exists (select 1 from public.audit_log where action = 'dev.attendance_edited' and entity_id = current_setting('t.fri')
+                    and details -> 'old' is not null and details -> 'new' is not null)
+          and exists (select 1 from public.audit_log where action = 'dev.attendance_released'),
+  'developer changes are in the audit log (old and new, release with reason)');
+set local role authenticated;
+select pg_temp.as_user('b6000000-0000-0000-0000-000000000001');
+select throws_ok($$select public.create_attendance_bill('{"road_code":"KK","week_ending":"2026-10-31"}')$$,
+  'P0001', 'Nothing to bill for this week.', 'a released day of an approved bill is not billed (and paid) again');
+reset role;
+select throws_ok($$select public.dev_attendance_delete_filtered('a6000000-0000-0000-0000-000000000001', '{"road":"KK","from":"2026-10-30","to":"2026-10-30"}', 5)$$,
+  'P0001', 'The list changed since you opened it. Nothing was deleted. Please check and try again.', 'delete all needs the right count');
+select is((public.dev_attendance_delete_filtered('a6000000-0000-0000-0000-000000000001', '{"road":"KK","from":"2026-10-30","to":"2026-10-30"}', 1)
+           ->> 'deleted')::int, 1, 'a released day can be deleted (filtered)');
 
 -- Audit
 reset role;

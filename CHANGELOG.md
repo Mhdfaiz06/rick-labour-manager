@@ -2,6 +2,19 @@
 
 One entry per version. Newest first.
 
+## 2.3.3 – 2026-11-25
+- **More → Attendance** (everyone, own roads only): week by week with ‹ ›, road (2+ roads), labourer and status
+  (marked / billed / unbilled) filters. **By week**: the weekday cards per road (tap for the day's details).
+  **By labourer**: a labourer × day table with present days, work-type days and extras (scrolls sideways inside
+  its box on phones). **CSV**: one row per labourer per date (road, date, present, work types, extras, billed
+  entry #, entry status). New `attendance_history` (max 3 months per request).
+- **Developer → Attendance** (god mode): every sheet on every road with filters; change a sheet without the
+  deadline; delete one or all filtered sheets (type DELETE / DELETE n SHEETS); **release days** from a bill
+  (reason + type RELEASE, strong warning for approved bills). A day in an approved bill can't be changed until
+  released, a day in any bill can't be deleted until released, and releasing never changes a bill's money
+  (labourers already paid can't be billed again for those days). Every change is in the audit log with old and
+  new values. The data browser shows the attendance tables (read-only there).
+
 ## 2.3.2 – 2026-11-25
 - **Live attendance** screen (Home → Live attendance): road selector (2+ roads), "Week ending Sat 28 Nov" with
   ‹ › to earlier weeks, **Today | This week** tabs. Shows the money earned so far this week (estimate with the

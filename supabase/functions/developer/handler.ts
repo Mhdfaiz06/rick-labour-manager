@@ -100,6 +100,13 @@ async function deleteUser(db: SupabaseClient, me: Profile, body: Record<string, 
   return { ok: true }
 }
 
+/** An attendance sheet id (a positive whole number). */
+function sheetId(v: unknown): number {
+  const n = Number(v)
+  if (!Number.isInteger(n) || n < 1) throw new HttpError(400, 'Bad sheet id.')
+  return n
+}
+
 export function makeHandler(deps: { createClient: typeof CreateClient; env: Env }) {
   const { env } = deps
   return (req: Request) =>
@@ -165,6 +172,41 @@ export function makeHandler(deps: { createClient: typeof CreateClient; env: Env 
             p_filter: filter(body.filter),
             p_expected: expected,
             p_include_approved: body.include_approved === true,
+          })
+        }
+
+        // ---------------- attendance (any road, ignoring the editing deadline; every change audited)
+        case 'attendance':
+          return rpc(db, 'dev_attendance', {
+            p_filter: filter(body.filter),
+            p_limit: Number(body.limit ?? 50),
+            p_offset: Number(body.offset ?? 0),
+          })
+        case 'attendance_detail':
+          return rpc(db, 'dev_attendance_detail', { p_id: sheetId(body.id) })
+        case 'attendance_save':
+          if (!Array.isArray(body.rows)) throw new HttpError(400, 'Rows are missing.')
+          return rpc(db, 'dev_attendance_save', {
+            p_actor: me.id,
+            p_id: sheetId(body.id),
+            p_version: Number(body.version),
+            p_rows: body.rows,
+          })
+        case 'attendance_delete':
+          return rpc(db, 'dev_attendance_delete', { p_actor: me.id, p_id: sheetId(body.id) })
+        case 'attendance_delete_filtered': {
+          const expected = Number(body.expected)
+          if (!Number.isInteger(expected) || expected < 1) throw new HttpError(400, 'Nothing to delete.')
+          return rpc(db, 'dev_attendance_delete_filtered', { p_actor: me.id, p_filter: filter(body.filter), p_expected: expected })
+        }
+        case 'attendance_release': {
+          const dates = Array.isArray(body.dates) ? body.dates.map(str) : []
+          if (!dates.length || !dates.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new HttpError(400, 'Choose the days to release.')
+          return rpc(db, 'dev_release_days', {
+            p_actor: me.id,
+            p_statement: uuid(body.statement_id),
+            p_dates: dates,
+            p_reason: str(body.reason),
           })
         }
 

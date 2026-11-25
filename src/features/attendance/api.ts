@@ -193,3 +193,24 @@ export const createBill = (p: BillInput) => rpc<string>('create_attendance_bill'
 /** Change a pending bill (lines are rebuilt from the attendance by the server). */
 export const updateBill = (id: string, version: number, p: BillInput) =>
   rpc<number>('update_statement', { p_id: id, p_version: version, p: p as unknown as Json })
+
+// ------------------------------------------------------------------ history (More → Attendance)
+export interface HistoryRow {
+  road_code: string
+  date: string
+  labourer_id: string
+  labourer_name: string
+  present: boolean
+  work: Record<string, boolean>
+  extras_total: number
+  bill_no: number | null
+  bill_status: string | null
+}
+
+export const attendanceHistory = (road: string | null, from: string, to: string, labourer?: string | null) =>
+  rpc<{ from: string; to: string; rows: HistoryRow[] }>('attendance_history', {
+    p_road: road,
+    p_from: from,
+    p_to: to,
+    ...(labourer ? { p_labourer: labourer } : {}),
+  })

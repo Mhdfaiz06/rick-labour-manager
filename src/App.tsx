@@ -22,6 +22,7 @@ const NotificationsPage = lazy(() => import('./features/notifications/Notificati
 const MarkAttendancePage = lazy(() => import('./features/attendance/MarkAttendancePage'))
 const LiveAttendancePage = lazy(() => import('./features/attendance/LiveAttendancePage'))
 const BillingPage = lazy(() => import('./features/attendance/BillingPage'))
+const AttendanceHistoryPage = lazy(() => import('./features/attendance/AttendanceHistoryPage'))
 const RoadsPage = lazy(() => import('./features/admin/RoadsPage'))
 const ActivityPage = lazy(() => import('./features/admin/ActivityPage'))
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'))
@@ -31,6 +32,7 @@ const DevOverviewPage = lazy(() => import('./features/developer/OverviewPage'))
 const DevUsersPage = lazy(() => import('./features/developer/DevUsersPage'))
 const DevDataPage = lazy(() => import('./features/developer/DataPage'))
 const DevEntriesPage = lazy(() => import('./features/developer/EntriesPage'))
+const DevAttendancePage = lazy(() => import('./features/developer/DevAttendancePage'))
 const DevActivityPage = lazy(() => import('./features/developer/DevActivityPage'))
 const DevAuditPage = lazy(() => import('./features/developer/DevAuditPage'))
 const DevAccountPage = lazy(() => import('./features/developer/AccountPage'))
@@ -62,6 +64,7 @@ export default function App() {
                     <Route path="/attendance/mark" element={<MarkAttendancePage />} />
                     <Route path="/attendance/live" element={<LiveAttendancePage />} />
                     <Route path="/attendance/bill" element={<BillingPage />} />
+                    <Route path="/attendance" element={<AttendanceHistoryPage />} />
                     <Route path="/statements" element={<StatementsPage />} />
                     <Route path="/statements/:id" element={<StatementDetailPage />} />
                     <Route path="/labourers" element={<LabourersPage />} />
@@ -81,6 +84,7 @@ export default function App() {
                         <Route path="data" element={<DevDataPage />} />
                         <Route path="data/:table" element={<DevDataPage />} />
                         <Route path="entries" element={<DevEntriesPage />} />
+                        <Route path="attendance" element={<DevAttendancePage />} />
                         <Route path="activity" element={<DevActivityPage />} />
                         <Route path="audit" element={<DevAuditPage />} />
                         <Route path="account" element={<DevAccountPage />} />
