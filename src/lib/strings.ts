@@ -546,6 +546,16 @@ export const S = {
     doneBodyDesktop: 'You can watch this tour again any time from Tutorial in the menu on the left.',
   },
 
+  att: {
+    mark: 'Mark attendance',
+    live: 'Live attendance',
+    marked: 'Marked',
+    todaySub: (day: string) => `Today, ${day}`,
+    weekSub: (marked: number, unbilled: number) =>
+      `This week: ${marked} ${marked === 1 ? 'day' : 'days'} marked · ${unbilled} unbilled`,
+    weekSubLoading: 'This week',
+  },
+
   notifications: {
     title: 'Notifications',
     bellUnread: (n: number) => `Notifications, ${n} unread`,

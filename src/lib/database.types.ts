@@ -18,6 +18,102 @@ export type Database = {
   }
   public: {
     Tables: {
+      attendance_released: {
+        Row: {
+          reason: string | null
+          released_at: string
+          released_by: string | null
+          road_code: string
+          statement_id: string
+          work_date: string
+        }
+        Insert: {
+          reason?: string | null
+          released_at?: string
+          released_by?: string | null
+          road_code: string
+          statement_id: string
+          work_date: string
+        }
+        Update: {
+          reason?: string | null
+          released_at?: string
+          released_by?: string | null
+          road_code?: string
+          statement_id?: string
+          work_date?: string
+        }
+        Relationships: []
+      }
+      attendance_rows: {
+        Row: {
+          extras: Json
+          labourer_id: string
+          labourer_name: string
+          present: boolean
+          sheet_id: number
+          work: Json
+        }
+        Insert: {
+          extras?: Json
+          labourer_id: string
+          labourer_name: string
+          present: boolean
+          sheet_id: number
+          work?: Json
+        }
+        Update: {
+          extras?: Json
+          labourer_id?: string
+          labourer_name?: string
+          present?: boolean
+          sheet_id?: number
+          work?: Json
+        }
+        Relationships: []
+      }
+      attendance_sheets: {
+        Row: {
+          contributors: string[]
+          edited_at: string | null
+          edited_by: string | null
+          edited_by_name: string | null
+          id: number
+          marked_at: string
+          marked_by: string | null
+          marked_by_name: string
+          road_code: string
+          version: number
+          work_date: string
+        }
+        Insert: {
+          contributors?: string[]
+          edited_at?: string | null
+          edited_by?: string | null
+          edited_by_name?: string | null
+          id?: number
+          marked_at?: string
+          marked_by?: string | null
+          marked_by_name: string
+          road_code: string
+          version?: number
+          work_date: string
+        }
+        Update: {
+          contributors?: string[]
+          edited_at?: string | null
+          edited_by?: string | null
+          edited_by_name?: string | null
+          id?: number
+          marked_at?: string
+          marked_by?: string | null
+          marked_by_name?: string
+          road_code?: string
+          version?: number
+          work_date?: string
+        }
+        Relationships: []
+      }
       keepalive: {
         Row: {
           id: boolean
@@ -372,6 +468,7 @@ export type Database = {
       }
       statement_lines: {
         Row: {
+          added_day: string | null
           sun: boolean
           allowance: number
           basic: number
@@ -402,6 +499,7 @@ export type Database = {
           work: Json
         }
         Insert: {
+          added_day?: string | null
           sun?: boolean
           allowance?: number
           basic?: number
@@ -432,6 +530,7 @@ export type Database = {
           work?: Json
         }
         Update: {
+          added_day?: string | null
           sun?: boolean
           allowance?: number
           basic?: number
@@ -487,6 +586,7 @@ export type Database = {
       }
       statements: {
         Row: {
+          source: string
           entry_type: string
           period_end: string
           period_start: string
@@ -521,6 +621,7 @@ export type Database = {
           week_ending: string
         }
         Insert: {
+          source?: string
           entry_type?: string
           period_end?: string
           period_start?: string
@@ -555,6 +656,7 @@ export type Database = {
           week_ending: string
         }
         Update: {
+          source?: string
           entry_type?: string
           period_end?: string
           period_start?: string
@@ -772,6 +874,12 @@ export type Database = {
       }
     }
     Functions: {
+      attendance_bill_preview: { Args: { p_road: string; p_week_end: string; p_entry?: string }; Returns: Json }
+      create_attendance_bill: { Args: { p: Json }; Returns: string }
+      save_attendance: { Args: { p_road: string; p_date: string; p_rows: Json; p_version?: number }; Returns: Json }
+      attendance_week: { Args: { p_road: string; p_week_end?: string }; Returns: Json }
+      attendance_home: { Args: never; Returns: Json }
+      get_attendance: { Args: { p_road: string; p_date?: string }; Returns: Json }
       keepalive_ping: { Args: never; Returns: string }
       delete_push_subscription: { Args: { p_endpoint: string }; Returns: undefined }
       save_push_subscription: { Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_user_agent?: string }; Returns: undefined }

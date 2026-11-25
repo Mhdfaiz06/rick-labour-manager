@@ -106,6 +106,11 @@ export function dayName(d: ISODate): string {
   return DAYS[isoDow(d) - 1]
 }
 
+/** '2026-11-25' → 'Wed 25 Nov' */
+export function formatDay(d: ISODate): string {
+  return `${dayName(d)} ${formatShort(d)}`
+}
+
 const dateTimeFormatter = new Intl.DateTimeFormat('en-IN', {
   timeZone: TZ,
   day: 'numeric',

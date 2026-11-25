@@ -2,6 +2,19 @@
 
 One entry per version. Newest first.
 
+## 2.3.0 – 2026-11-25
+- **Live attendance – data model** (migration 0020): attendance sheets (one per road per day, shared by the road's
+  supervisors) with present / work types / extra work per labourer; editable on the day and until 12:00 noon IST
+  the next day; who marked and who last edited, with times. All writes through the server (`save_attendance`).
+- **Billing from attendance** (`create_attendance_bill`): the unbilled marked days of a road's week (up to today)
+  become a normal weekly entry (source "attendance", same approval flow). Partial weeks can be billed more than
+  once under the same week-ending name; billed days are locked; a rejected bill releases its days; revisions keep
+  them. At most one added day per labourer. Only the supervisor who took the attendance can bill.
+- A labourer present in attendance can't also be paid for that date in a manual daily or weekly entry (and the
+  other way round).
+- **Home**: green **Mark attendance** ("Today, Wed 25 Nov", "Marked ✓" when done) and blue **Live attendance**
+  ("This week: n days marked · n unbilled").
+
 ## 2.2.15 – 2026-11-23
 - **Keep-alive**: a Cloudflare Worker (rick-keepalive, daily at 02:30 IST) pings the database so the free Supabase
   project never pauses. The public key may run only the new `keepalive_ping()` function; it can't read any table.
