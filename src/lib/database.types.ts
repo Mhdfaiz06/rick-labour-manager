@@ -18,6 +18,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      reports: {
+        Row: {
+          id: string
+          report_no: number
+          user_id: string
+          user_name: string
+          user_role: string
+          category: string
+          description: string
+          app_version: string
+          page: string
+          entry_id: string | null
+          device: string
+          screenshot_path: string | null
+          status: string
+          dev_read_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          report_no?: number
+          user_id: string
+          user_name: string
+          user_role: string
+          category: string
+          description: string
+          app_version?: string
+          page?: string
+          entry_id?: string | null
+          device?: string
+          screenshot_path?: string | null
+          status?: string
+          dev_read_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          report_no?: number
+          user_id?: string
+          user_name?: string
+          user_role?: string
+          category?: string
+          description?: string
+          app_version?: string
+          page?: string
+          entry_id?: string | null
+          device?: string
+          screenshot_path?: string | null
+          status?: string
+          dev_read_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       attendance_released: {
         Row: {
           reason: string | null
@@ -164,6 +221,7 @@ export type Database = {
       }
       notifications: {
         Row: {
+          report_id: string | null
           actor: string | null
           body: string
           created_at: string
@@ -176,6 +234,7 @@ export type Database = {
           type: string
         }
         Insert: {
+          report_id?: string | null
           actor?: string | null
           body?: string
           created_at?: string
@@ -188,6 +247,7 @@ export type Database = {
           type: string
         }
         Update: {
+          report_id?: string | null
           actor?: string | null
           body?: string
           created_at?: string
@@ -874,6 +934,10 @@ export type Database = {
       }
     }
     Functions: {
+      report_category_label: { Args: { p: string }; Returns: string }
+      is_developer: { Args: never; Returns: boolean }
+      attach_report_screenshot: { Args: { p_report: string }; Returns: string }
+      send_report: { Args: { p_category: string; p_description: string; p_app_version?: string; p_page?: string; p_device?: string; p_entry?: string }; Returns: Json }
       attendance_bill_preview: { Args: { p_road: string; p_week_end: string; p_entry?: string }; Returns: Json }
       create_attendance_bill: { Args: { p: Json }; Returns: string }
       save_attendance: { Args: { p_road: string; p_date: string; p_rows: Json; p_version?: number }; Returns: Json }

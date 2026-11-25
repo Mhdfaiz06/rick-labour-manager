@@ -377,3 +377,17 @@ rate snapshot unchanged after new rate.
   `dev_attendance_save` (no deadline; not for a day in an approved bill), `dev_attendance_delete` /
   `_delete_filtered` (not for billed days), `dev_release_days` (`attendance_released`; never changes a bill's money).
   All audited with old and new values.
+
+## v2.4.1 – Problem reports (migration 0023)
+- `reports`: `report_no` (shown as #12), sender (`user_id`, name and role as they were), `category` (bug / data /
+  login / suggestion / other), `description` (10–4,000 letters), `app_version`, `page` (path only), `entry_id`
+  (only if the sender may see that entry), `device`, `screenshot_path`, `status` (new / in_progress / resolved /
+  wont_fix), `dev_read_at`. RLS: the sender reads their own; the developer (`is_developer()`) reads all; the DGM
+  only their own. No direct writes for app users.
+- `send_report(...)`: checks, max **10 per user per IST day**, stores the server time (`att_now()`), and notifies the
+  developer (`notifications.type = 'report.new'`, new column `notifications.report_id`; not for their own report).
+- Screenshots: private Storage bucket **report-shots** (created by the migration: 5 MB, `image/jpeg` only). Path
+  `<user id>/<report id>.jpg`. Policies on `storage.objects`: upload only that exact path, for your own report that
+  has no screenshot yet; read your own folder or (developer) everything; no update / delete for users.
+  `attach_report_screenshot(report)` links it once the file exists. The block is skipped where Storage isn't
+  installed (local test databases).

@@ -26,6 +26,9 @@ const AttendanceHistoryPage = lazy(() => import('./features/attendance/Attendanc
 const RoadsPage = lazy(() => import('./features/admin/RoadsPage'))
 const ActivityPage = lazy(() => import('./features/admin/ActivityPage'))
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'))
+const HelpPage = lazy(() => import('./features/help/HelpPage'))
+const ReportPage = lazy(() => import('./features/help/ReportPage'))
+const MyReportsPage = lazy(() => import('./features/help/MyReportsPage'))
 // Developer (system) dashboard: only ever downloaded by the developer.
 const DevLayout = lazy(() => import('./features/developer/DevLayout'))
 const DevOverviewPage = lazy(() => import('./features/developer/OverviewPage'))
@@ -69,6 +72,9 @@ export default function App() {
                     <Route path="/statements/:id" element={<StatementDetailPage />} />
                     <Route path="/labourers" element={<LabourersPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/help" element={<HelpPage />} />
+                    <Route path="/help/report" element={<ReportPage />} />
+                    <Route path="/help/reports" element={<MyReportsPage />} />
                     <Route element={<RequireAdmin />}>
                       <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
                       <Route path="/admin/users" element={<UsersPage />} />

@@ -1,4 +1,4 @@
-import { CalendarCheck, ClipboardList, Home, PlusCircle, Settings, Users, Wallet, History, HardHat, Route, ShieldAlert, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, ClipboardList, Home, LifeBuoy, PlusCircle, Settings, Users, Wallet, History, HardHat, Route, ShieldAlert, type LucideIcon } from 'lucide-react'
 import { S } from '../../lib/strings'
 
 export interface NavItem {
@@ -29,5 +29,8 @@ export const DEVELOPER_NAV: NavItem = { to: '/developer', label: S.nav.developer
 
 /** Attendance history (everyone). */
 export const ATTENDANCE_NAV: NavItem = { to: '/attendance', label: S.nav.attendance, icon: CalendarCheck, end: true }
+
+/** Help: guides, Report a problem, My reports (everyone). */
+export const HELP_NAV: NavItem = { to: '/help', label: S.nav.help, icon: LifeBuoy }
 
 export const SETTINGS_NAV: NavItem = { to: '/settings', label: S.nav.settings, icon: Settings, tour: 'nav-settings' }

@@ -279,4 +279,23 @@ The app looks for a new version by itself: when you open it, when you come back 
   open it again.
 - More (bottom of the list) and Settings show your version and **Up to date ✓**, or **Update available → Update now**.
   **Check for updates** looks right away.
-- Found a problem after updating? Email **faiz6dev@gmail.com**.
+- Found a problem after updating? Report it in **More → Help**, or email **faiz6dev@gmail.com**.
+
+---
+
+## 12. Help and reporting a problem
+
+**More → Help** (side menu on a computer) has:
+- **How to…** – short guides: marking attendance, billing the week, daily vs weekly entries, edit & resend, and
+  notifications on iPhone. Tap a title to open it.
+- **App version** with **Check for updates**, and the developer's email (tap it to write an email).
+- **Report a problem**:
+  1. Choose what kind of problem it is (Bug, Wrong amount or data, Can't log in, Suggestion, Other).
+  2. Write what happened (at least 10 letters): what you did, what you expected, what you saw.
+  3. Optional: **Add a screenshot** (take one first with your phone's buttons). It is made smaller on the phone.
+  4. Check **Sent with your report**: app version, the screen you came from, your phone and browser, date and
+     time, your name. Nothing secret (no PIN or password) is ever sent.
+  5. Tap **Send in app** – "Report sent. Thank you!". Or **Send by email**: your email app opens with everything
+     filled in; attach the screenshot to the email yourself.
+  You can send up to 10 reports a day.
+- **My reports** – what you sent, newest first, with its status (New, In progress, Resolved, Won't fix).

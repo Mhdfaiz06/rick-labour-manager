@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
-import { releaseNoteFor, type VersionInfo } from './src/features/pwa/version'
+import { releaseNoteFor, type VersionInfo } from './src/features/pwa/version.ts'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 // Fails the build when this version has no release notes (see release-notes.json).

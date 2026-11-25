@@ -49,6 +49,7 @@ export const S = {
   } as Record<string, string>,
 
   nav: {
+    help: 'Help',
     home: 'Home',
     newEntry: 'New entry',
     daily: 'Daily',
@@ -497,6 +498,98 @@ export const S = {
     installHelp:
       'In Chrome, tap the ⋮ menu (top right), then "Add to Home screen" or "Install app". The app will then open like any other app.',
     signOut: 'Sign out',
+  },
+
+  help: {
+    title: 'Help',
+    guidesTitle: 'How to…',
+    guides: [
+      {
+        title: 'Mark attendance',
+        steps: [
+          'Home → green **Mark attendance**. One sheet per road per day, shared by everyone on that road.',
+          'Tap **Present** or **Absent** for each labourer (or **Mark all present**). For present labourers, switch on the work done (e.g. Grass cutting) and add extra work if any.',
+          'Drag **Slide to mark attendance** to the right. Done.',
+          'You can change a day until 12:00 noon the next day. No signal? It says "Not synced" and is sent by itself later.',
+        ],
+      },
+      {
+        title: 'Bill the week',
+        steps: [
+          'Home → blue **Live attendance**. It shows each day of the week and the money earned so far.',
+          '**Slide to enter weekly billing** (only the supervisor who took the attendance can).',
+          'Days come from the attendance. You may add ONE day per labourer, an advance, and choose the wage plan.',
+          'Check the total and tap **Send for approval**. The DGM sees it like any weekly entry.',
+        ],
+      },
+      {
+        title: 'Daily or weekly entry?',
+        steps: [
+          '**Daily entry** (+ Daily entry on Home): one day – today or one of the 4 days before. Everyone you add was present that day.',
+          '**Weekly entry** (+ Weekly entry): a whole week – tick the days each labourer worked.',
+          'A labourer can be in only one entry for a day. The app tells you which entry they are already in.',
+        ],
+      },
+      {
+        title: 'Edit & resend',
+        steps: [
+          'While an entry is **Pending**: Statements → open it → **Edit** → change it → **Save changes**.',
+          'If the DGM rejects it (or some labourers): open it from Home → **Edit & resend**. Everything is filled in, with the DGM\'s reasons in red.',
+          'Fix it and tap **Send for approval**. It goes as a new entry linked to the old one.',
+        ],
+      },
+      {
+        title: 'Notifications on iPhone',
+        steps: [
+          'Open the app in **Safari** → **Share** → **Add to Home Screen** → **Add**.',
+          'Open the app from its new icon on the Home Screen (not from Safari).',
+          'Settings → **Phone notifications** → turn on → **Allow**.',
+          'On Android: Settings → Phone notifications → turn on, or tap **Turn on** on Home.',
+        ],
+      },
+    ] as { title: string; steps: string[] }[],
+    appTitle: 'App version',
+    contactTitle: 'Contact',
+    emailDeveloper: 'Email the developer:',
+    report: 'Report a problem',
+    reportHint: 'Something wrong or confusing? Tell the developer – it takes a minute.',
+    myReports: 'My reports',
+    myReportsHint: 'What you sent and the answers.',
+    // Report form
+    reportTitle: 'Report a problem',
+    category: 'What kind of problem?',
+    description: 'What happened?',
+    descriptionHint: 'What you did, what you expected, what you saw. At least 10 letters.',
+    descriptionShort: 'Write at least 10 letters.',
+    descriptionCount: (n: number, max: number) => `${n} / ${max}`,
+    screenshot: 'Screenshot (optional)',
+    screenshotHint: 'A picture of the screen helps. It is made smaller on your phone before sending (5 MB at most).',
+    addScreenshot: 'Add a screenshot',
+    removeScreenshot: 'Remove screenshot',
+    screenshotAlt: 'Screenshot to send',
+    screenshotOf: (n: number) => `Screenshot sent with report #${n}`,
+    screenshotBad: "That file isn't a picture the phone can read. Choose a screenshot or photo.",
+    screenshotTooBig: 'That picture is too large (even after shrinking). Choose a smaller one.',
+    preparing: 'Preparing picture…',
+    attached: 'Sent with your report',
+    attachedNote: 'This is sent with the report. No PIN, password or key is ever included.',
+    infoVersion: 'App version',
+    infoPage: 'Page',
+    infoDevice: 'Device',
+    infoWhen: 'Date and time (IST)',
+    infoUser: 'You',
+    sendInApp: 'Send in app',
+    sendByEmail: 'Send by email',
+    emailNote: 'Email opens your email app with everything filled in. Attach the screenshot to the email yourself.',
+    sent: 'Report sent. Thank you!',
+    sentNoShot: 'Report sent, but the screenshot could not be uploaded.',
+    sending: 'Sending…',
+    // My reports
+    noReports: "You haven't sent any reports.",
+    reportNo: (n: number) => `Report #${n}`,
+    status: { new: 'New', in_progress: 'In progress', resolved: 'Resolved', wont_fix: "Won't fix" } as Record<string, string>,
+    viewScreenshot: 'View screenshot',
+    sentOn: (when: string) => `Sent ${when}`,
   },
 
   pwa: {

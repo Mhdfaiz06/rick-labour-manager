@@ -154,3 +154,10 @@ sends it SKIP_WAITING and the page reloads once (guarded against reload loops). 
 still on an app older than 2.4.0 switch by itself (those apps have no popup): a new worker takes over at once when the
 marker cache `rick-sw-protocol-2` is missing. Code: `src/features/pwa/` (`appUpdate.ts`, `UpdatePrompt.tsx`,
 `WhatsNew.tsx`, `unsavedWork.ts`). A form opts in to "don't interrupt" with `useUnsavedWork(dirty, { hasDraft })`.
+
+## Problem reports (v2.4.1)
+
+Users send reports from **More → Help → Report a problem** (table `reports`, screenshots in the private Storage
+bucket `report-shots`). Each new report notifies the developer account (bell + phone). Users see their own in
+**Help → My reports**. Nobody else – not even the DGM – can read another person's report or screenshot. Limits: 10
+reports per user per day, screenshots ≤ 5 MB (shrunk on the phone to ≤ 1600 px JPEG first).

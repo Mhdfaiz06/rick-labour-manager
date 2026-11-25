@@ -16,6 +16,7 @@ import { onStatementsChanged } from '../../lib/events'
 import { NotificationsProvider } from '../../features/notifications/NotificationsProvider'
 import { UpdateBanner } from '../../features/pwa/UpdateBanner'
 import { WhatsNew } from '../../features/pwa/WhatsNew'
+import { useTrackLastPage } from '../../features/help/lastPage'
 
 async function pendingCount(): Promise<number> {
   const { count } = await supabase
@@ -37,6 +38,7 @@ export function AppShell() {
   const [pending, setPending] = useState(0)
   const [changed, setChanged] = useState(0)
   const [tour, setTour] = useState<TourStep[] | null>(null)
+  useTrackLastPage()
 
   // Guided tour: only steps whose element is on screen (phone and computer layouts differ).
   const startTour = useCallback(() => {

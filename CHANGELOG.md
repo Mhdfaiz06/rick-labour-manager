@@ -2,6 +2,21 @@
 
 One entry per version. Newest first.
 
+## 2.4.1 – 2026-11-25
+- **More → Help** (also in the side menu): short how-to guides (mark attendance, bill the week, daily vs weekly
+  entries, edit & resend, notifications on iPhone), app version with **Check for updates**, the developer's email.
+- **Report a problem**: category, description (≥ 10 letters), optional screenshot (shrunk on the phone, ≤ 5 MB),
+  and the attached information shown before sending (app version, the screen you came from, device and browser,
+  IST date and time, your name and role – never a PIN, token or key). **Send in app** saves it and notifies the
+  developer (bell + phone); **Send by email** opens the email app with the subject
+  "RICK Labour Manager – <category> – v<version>" and everything filled in.
+- **Help → My reports**: your reports with their status.
+- Server: migration 0023 (`reports`, `send_report` with 10 a day per user, `attach_report_screenshot`,
+  `notifications.report_id`) and the private Storage bucket `report-shots` with its policies. Only the sender and
+  the developer can read a report or its screenshot.
+- Tests: 37 database checks (reports, rate limit, Storage policies), 31 direct-API checks (incl. 5 MB / JPEG limits
+  and signed links), unit tests for the attached info, the email link and image sizing.
+
 ## 2.4.0 – 2026-11-25
 - Automatic update notice: the app checks `/version.json` on open, on return to the foreground, every 30 minutes,
   when it comes back online and when a new version has downloaded (failed checks are silent). **Update available**
