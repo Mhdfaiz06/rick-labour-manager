@@ -1,5 +1,15 @@
 {
   "_help": "Release notes shown to users in the update popup and the What's new card. Add the new version at the top before every release: 1-5 short points in plain language (max 140 characters each). Set required: true, or raise min_supported_version, only when a database change breaks older app versions. The build fails if package.json's version has no notes here.",
+  "2.4.2": {
+    "notes": [
+      "The app now tells you when a new version is ready and updates with one tap – your unsaved work is kept.",
+      "New: More → Help, with short how-to guides for attendance, billing, entries and iPhone notifications.",
+      "Report a problem from the app (with a screenshot) or by email, and see the answers in Help → My reports.",
+      "You get a notification when the developer replies to your report."
+    ],
+    "required": false,
+    "min_supported_version": "2.3.0"
+  },
   "2.4.1": {
     "notes": [
       "New: More → Help, with short how-to guides for attendance, billing, entries and iPhone notifications.",

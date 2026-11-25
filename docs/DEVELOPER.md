@@ -161,3 +161,12 @@ Users send reports from **More → Help → Report a problem** (table `reports`,
 bucket `report-shots`). Each new report notifies the developer account (bell + phone). Users see their own in
 **Help → My reports**. Nobody else – not even the DGM – can read another person's report or screenshot. Limits: 10
 reports per user per day, screenshots ≤ 5 MB (shrunk on the phone to ≤ 1600 px JPEG first).
+
+**Developer → Reports** (v2.4.2) is the inbox: newest first, a dot and bold text for unread ones, and the unread count
+on the Reports tab, on More → Developer and on the More button (phone) / side menu. Filter by status (chips), and
+under **More filters** by category, sender, app version and dates; search by text, name, page or #number.
+Opening a report marks it read and shows everything that was sent, the screenshot (a link valid for 10 minutes;
+tap it for full size), and a link to the entry if the user came from one. Set the status (New → In progress →
+Resolved / Won't fix), write a **reply** (the sender gets "Reply to your report #12" in the app and on the phone, and
+reads it in Help → My reports), or **Delete report** (with its replies and screenshot file). Every status change,
+reply and deletion is in the audit log (My changes).

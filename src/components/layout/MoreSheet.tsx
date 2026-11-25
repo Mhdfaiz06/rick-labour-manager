@@ -5,6 +5,7 @@ import { Modal } from '../ui/Modal'
 import { ADMIN_NAV, ATTENDANCE_NAV, DEVELOPER_NAV, HELP_NAV, SETTINGS_NAV, type NavItem } from './nav'
 import { S } from '../../lib/strings'
 import { VersionStatus } from '../../features/pwa/VersionStatus'
+import { useUnreadReports } from '../../features/developer/reportsBadge'
 
 interface Props {
   open: boolean
@@ -14,7 +15,7 @@ interface Props {
   onSignOut: () => void
 }
 
-function Row({ item, onClose }: { item: NavItem; onClose: () => void }) {
+function Row({ item, onClose, badge = 0 }: { item: NavItem; onClose: () => void; badge?: number }) {
   return (
     <li>
       <Link
@@ -24,6 +25,12 @@ function Row({ item, onClose }: { item: NavItem; onClose: () => void }) {
       >
         <item.icon className="size-5 text-primary" aria-hidden="true" />
         <span className="flex-1 font-medium">{item.label}</span>
+        {badge > 0 && (
+          <span className="min-w-6 rounded-full bg-danger px-1.5 text-center text-xs leading-6 font-bold text-primary-fg">
+            {badge}
+            <span className="sr-only"> {S.devReports.unreadSr}</span>
+          </span>
+        )}
         <ChevronRight className="size-5 text-muted" aria-hidden="true" />
       </Link>
     </li>
@@ -31,6 +38,7 @@ function Row({ item, onClose }: { item: NavItem; onClose: () => void }) {
 }
 
 export function MoreSheet({ open, onClose, isAdmin, isDeveloper, onSignOut }: Props) {
+  const unreadReports = useUnreadReports()
   return (
     <Modal open={open} onClose={onClose} title={S.nav.more} variant="sheet">
       {isAdmin && (
@@ -42,7 +50,7 @@ export function MoreSheet({ open, onClose, isAdmin, isDeveloper, onSignOut }: Pr
             {ADMIN_NAV.map((n) => (
               <Row key={n.to} item={n} onClose={onClose} />
             ))}
-            {isDeveloper && <Row item={DEVELOPER_NAV} onClose={onClose} />}
+            {isDeveloper && <Row item={DEVELOPER_NAV} onClose={onClose} badge={unreadReports} />}
           </ul>
         </>
       )}

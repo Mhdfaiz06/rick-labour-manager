@@ -2,6 +2,21 @@
 
 One entry per version. Newest first.
 
+## 2.4.2 – 2026-11-25
+- **Developer → Reports**: every problem report, newest first, unread ones marked, with the unread count on the
+  Reports tab, More → Developer, the More button and the side menu. Status chips, **More filters** (category,
+  sender, app version, dates) and search (text, name, page or #number).
+- Report detail: all fields and the attached information, the screenshot (signed link), a link to the related
+  entry. Status New → In progress → Resolved / Won't fix. **Reply**: stored in a thread; the sender gets "Reply to
+  your report #N" (bell + phone) that opens **Help → My reports**, where replies now show under each report.
+  **Delete report** (confirm) removes it, its replies and its screenshot file. Status changes, replies and
+  deletions are in the audit log.
+- Server: migration 0024 (`report_messages` with RLS – the sender and the developer only; `dev_reports`,
+  `dev_report_detail`, `dev_report_open`, `dev_report_set_status`, `dev_report_reply`, `dev_report_delete`), new
+  developer Edge Function actions, and report links in `send-push`. Reports and replies appear read-only in the
+  developer data browser.
+- Tests: 31 more database checks (inbox, thread privacy, audit), 23 more direct-API checks (54 in all for 2.4.x).
+
 ## 2.4.1 – 2026-11-25
 - **More → Help** (also in the side menu): short how-to guides (mark attendance, bill the week, daily vs weekly
   entries, edit & resend, notifications on iPhone), app version with **Check for updates**, the developer's email.

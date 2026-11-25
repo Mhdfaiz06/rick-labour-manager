@@ -16,7 +16,7 @@ export interface PushEnv extends Env {
 }
 
 interface Claimed {
-  notification: { id: number; type: string; title: string; body: string; entry_id: string | null }
+  notification: { id: number; type: string; title: string; body: string; entry_id: string | null; report_id?: string | null }
   subscriptions: { endpoint: string; p256dh: string; auth: string }[]
 }
 
@@ -44,10 +44,14 @@ export function makeHandler(deps: { createClient: typeof CreateClient; env: Push
         body: n.body,
         url: n.entry_id
           ? `/statements/${n.entry_id}`
-          : n.type.startsWith('attendance.')
-            ? '/attendance/live?tab=week'
-            : '/notifications',
-        action: REVIEW.has(n.type) ? 'Review' : 'View',
+          : n.type === 'report.new' && n.report_id
+            ? `/developer/reports/${n.report_id}`
+            : n.type === 'report.reply' && n.report_id
+              ? `/help/reports?r=${n.report_id}`
+              : n.type.startsWith('attendance.')
+                ? '/attendance/live?tab=week'
+                : '/notifications',
+        action: REVIEW.has(n.type) ? 'Review' : n.type === 'report.new' ? 'Open' : 'View',
         tag: `rick-${n.id}`,
       }
       const vapid: Vapid = {

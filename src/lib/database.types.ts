@@ -18,6 +18,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      report_messages: {
+        Row: {
+          id: number
+          report_id: string
+          author: string | null
+          body: string
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          report_id: string
+          author?: string | null
+          body: string
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          report_id?: string
+          author?: string | null
+          body?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
           id: string

@@ -7,6 +7,8 @@ export interface AppNotification {
   title: string
   body: string
   entry_id: string | null
+  /** Problem reports (v2.4.1+): a new report (developer) or a reply to mine. */
+  report_id: string | null
   created_at: string
   read_at: string | null
 }
@@ -15,14 +17,18 @@ export interface AppNotification {
 export const isReviewType = (t: string) =>
   t === 'entry.submitted' || t === 'entry.resubmitted' || t === 'entry.revised' || t === 'entry.edited'
 
-/** Where a notification leads: its entry, or Live attendance for attendance reminders. */
-export const notificationLink = (n: Pick<AppNotification, 'type' | 'entry_id'>): string | null =>
-  n.entry_id ? `/statements/${n.entry_id}` : n.type.startsWith('attendance.') ? '/attendance/live?tab=week' : null
+/** Where a notification leads: its entry, a report, or Live attendance for attendance reminders. */
+export function notificationLink(n: Pick<AppNotification, 'type' | 'entry_id' | 'report_id'>): string | null {
+  if (n.entry_id) return `/statements/${n.entry_id}`
+  if (n.type === 'report.new' && n.report_id) return `/developer/reports/${n.report_id}`
+  if (n.type === 'report.reply' && n.report_id) return `/help/reports?r=${n.report_id}`
+  return n.type.startsWith('attendance.') ? '/attendance/live?tab=week' : null
+}
 
 export async function listNotifications(limit = 60): Promise<AppNotification[]> {
   const { data, error } = await supabase
     .from('notifications')
-    .select('id, type, title, body, entry_id, created_at, read_at')
+    .select('id, type, title, body, entry_id, report_id, created_at, read_at')
     .order('created_at', { ascending: false })
     .limit(limit)
   if (error) throw error

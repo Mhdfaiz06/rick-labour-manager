@@ -231,3 +231,57 @@ export const deleteAttendanceFiltered = (filter: AttFilter, expected: number) =>
   dev<{ deleted: number }>({ action: 'attendance_delete_filtered', filter, expected })
 export const releaseDays = (statementId: string, dates: string[], reason: string) =>
   dev<{ released: number }>({ action: 'attendance_release', statement_id: statementId, dates, reason })
+
+// ------------------------------------------------------------------ problem reports (v2.4.2)
+export interface ReportFilter {
+  status?: string
+  category?: string
+  user_id?: string
+  version?: string
+  from?: string
+  to?: string
+  search?: string
+}
+export interface DevReportRow {
+  id: string
+  report_no: number
+  user_id: string
+  user_name: string
+  user_role: string
+  category: string
+  /** First 200 letters. */
+  description: string
+  app_version: string
+  page: string
+  status: import('../help/reportInfo').ReportStatus
+  has_screenshot: boolean
+  dev_read_at: string | null
+  created_at: string
+  updated_at: string
+  replies: number
+}
+export interface DevReportList {
+  rows: DevReportRow[]
+  total: number
+  unread: number
+  users: { id: string; name: string }[]
+  versions: string[]
+}
+export interface DevReportDetail {
+  report: Omit<DevReportRow, 'has_screenshot' | 'replies'> & {
+    device: string
+    entry_id: string | null
+    entry_no: number | null
+    screenshot_path: string | null
+    user_phone: string | null
+    user_active: boolean | null
+  }
+  messages: { id: number; body: string; created_at: string; author: string | null; author_name: string | null }[]
+  screenshot_url: string | null
+}
+export const REPORT_PAGE = 50
+export const listReports = (filter: ReportFilter, limit = REPORT_PAGE) => dev<DevReportList>({ action: 'reports', filter, limit })
+export const reportDetail = (id: string) => dev<DevReportDetail>({ action: 'report_detail', id })
+export const setReportStatus = (id: string, status: string) => dev<{ status: string }>({ action: 'report_status', id, status })
+export const replyToReport = (id: string, body: string) => dev<{ message_id: number }>({ action: 'report_reply', id, body })
+export const deleteReport = (id: string) => dev<{ deleted: number }>({ action: 'report_delete', id })

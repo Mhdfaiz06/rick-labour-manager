@@ -298,4 +298,6 @@ The app looks for a new version by itself: when you open it, when you come back 
   5. Tap **Send in app** – "Report sent. Thank you!". Or **Send by email**: your email app opens with everything
      filled in; attach the screenshot to the email yourself.
   You can send up to 10 reports a day.
-- **My reports** – what you sent, newest first, with its status (New, In progress, Resolved, Won't fix).
+- **My reports** – what you sent, newest first, with its status (New, In progress, Resolved, Won't fix) and the
+  developer's replies. When the developer replies you get a notification "Reply to your report #12" – tap it to
+  open My reports at that report.

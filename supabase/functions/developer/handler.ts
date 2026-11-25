@@ -100,6 +100,20 @@ async function deleteUser(db: SupabaseClient, me: Profile, body: Record<string, 
   return { ok: true }
 }
 
+const REPORT_BUCKET = 'report-shots'
+
+/** Report inbox filter: only the known keys, as short plain strings. */
+function reportFilter(v: unknown): Record<string, string> {
+  const src = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
+  const out: Record<string, string> = {}
+  for (const k of ['status', 'category', 'user_id', 'version', 'from', 'to', 'search']) {
+    const s = str(src[k]).trim()
+    if (s) out[k] = s.slice(0, 120)
+  }
+  for (const k of ['from', 'to']) if (out[k] && !/^\d{4}-\d{2}-\d{2}$/.test(out[k])) throw new HttpError(400, 'Bad date.')
+  return out
+}
+
 /** An attendance sheet id (a positive whole number). */
 function sheetId(v: unknown): number {
   const n = Number(v)
@@ -208,6 +222,40 @@ export function makeHandler(deps: { createClient: typeof CreateClient; env: Env 
             p_dates: dates,
             p_reason: str(body.reason),
           })
+        }
+
+        // ---------------- problem reports (v2.4.2)
+        case 'reports':
+          return rpc(db, 'dev_reports', {
+            p_filter: reportFilter(body.filter),
+            p_limit: Math.min(Math.max(Number(body.limit) || 50, 1), 200),
+            p_offset: Math.max(Number(body.offset) || 0, 0),
+          })
+        case 'report_detail': {
+          const id = uuid(body.id)
+          await rpc(db, 'dev_report_open', { p_id: id })
+          const detail = await rpc<{ report: { screenshot_path: string | null } } | null>(db, 'dev_report_detail', { p_id: id })
+          if (!detail) throw new HttpError(404, 'That report was not found.')
+          // A link to the screenshot, valid for 10 minutes (the bucket is private).
+          let screenshot_url: string | null = null
+          if (detail.report.screenshot_path) {
+            const s = await db.storage.from(REPORT_BUCKET).createSignedUrl(detail.report.screenshot_path, 600)
+            screenshot_url = s.data?.signedUrl ?? null
+          }
+          return { ...detail, screenshot_url }
+        }
+        case 'report_status':
+          return rpc(db, 'dev_report_set_status', { p_actor: me.id, p_id: uuid(body.id), p_status: str(body.status) })
+        case 'report_reply':
+          return rpc(db, 'dev_report_reply', { p_actor: me.id, p_id: uuid(body.id), p_body: str(body.body) })
+        case 'report_delete': {
+          const out = await rpc<{ deleted: number; screenshot_path: string | null }>(db, 'dev_report_delete', {
+            p_actor: me.id,
+            p_id: uuid(body.id),
+          })
+          // The report (and its audit entry) is gone/written; remove the screenshot file too.
+          if (out.screenshot_path) await db.storage.from(REPORT_BUCKET).remove([out.screenshot_path])
+          return { deleted: out.deleted }
         }
 
         // ---------------- users (never the developer account)

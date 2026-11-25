@@ -17,6 +17,7 @@ import { NotificationsProvider } from '../../features/notifications/Notification
 import { UpdateBanner } from '../../features/pwa/UpdateBanner'
 import { WhatsNew } from '../../features/pwa/WhatsNew'
 import { useTrackLastPage } from '../../features/help/lastPage'
+import { refreshUnreadReports } from '../../features/developer/reportsBadge'
 
 async function pendingCount(): Promise<number> {
   const { count } = await supabase
@@ -72,6 +73,11 @@ export function AppShell() {
   }, [navigate, startTour])
 
   useEffect(() => onStatementsChanged(() => setChanged((n) => n + 1)), [])
+
+  // Developer: unread problem reports (badge on More → Developer), refreshed on every screen change.
+  useEffect(() => {
+    if (isDeveloper && online) void refreshUnreadReports()
+  }, [isDeveloper, online, location.pathname])
 
   // Admin: pending badge on Statements, refreshed on every screen change.
   useEffect(() => {

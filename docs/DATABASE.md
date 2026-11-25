@@ -391,3 +391,12 @@ rate snapshot unchanged after new rate.
   has no screenshot yet; read your own folder or (developer) everything; no update / delete for users.
   `attach_report_screenshot(report)` links it once the file exists. The block is skipped where Storage isn't
   installed (local test databases).
+
+## v2.4.2 – Developer report inbox (migration 0024)
+- `report_messages` (the reply thread): read by the report's sender and the developer; no direct writes.
+- Developer functions (service role, via the developer Edge Function): `dev_reports(filter, limit, offset)` (status,
+  category, user, version, IST date range, search text / name / page / #number; with unread count, users, versions),
+  `dev_report_detail`, `dev_report_open` (marks read), `dev_report_set_status`, `dev_report_reply` (notifies the
+  sender: `report.reply`), `dev_report_delete` (thread and notifications go with it; the Edge Function removes the
+  screenshot file). Status changes, replies and deletions are in `audit_log` (old and new values; a deletion keeps
+  the whole report and thread).

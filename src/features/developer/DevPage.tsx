@@ -4,6 +4,7 @@ import { TriangleAlert } from 'lucide-react'
 import { Page } from '../../components/layout/Page'
 import { cn } from '../../lib/cn'
 import { S } from '../../lib/strings'
+import { useUnreadReports } from './reportsBadge'
 
 const TABS = [
   { to: '/developer', label: S.dev.tabs.overview, end: true },
@@ -11,6 +12,7 @@ const TABS = [
   { to: '/developer/data', label: S.dev.tabs.data },
   { to: '/developer/entries', label: S.dev.tabs.entries },
   { to: '/developer/attendance', label: S.dev.tabs.attendance },
+  { to: '/developer/reports', label: S.dev.tabs.reports },
   { to: '/developer/activity', label: S.dev.tabs.activity },
   { to: '/developer/audit', label: S.dev.tabs.audit },
   { to: '/developer/account', label: S.dev.tabs.account },
@@ -26,6 +28,7 @@ export function DevPage({
   actions?: ReactNode
   children: ReactNode
 }) {
+  const unread = useUnreadReports()
   return (
     <Page
       title={title}
@@ -56,6 +59,12 @@ export function DevPage({
                   }
                 >
                   {t.label}
+                  {t.to === '/developer/reports' && unread > 0 && (
+                    <span className="ml-1.5 min-w-5 rounded-full bg-danger px-1.5 text-center text-xs leading-5 font-bold text-primary-fg">
+                      {unread}
+                      <span className="sr-only"> {S.devReports.unreadSr}</span>
+                    </span>
+                  )}
                 </NavLink>
               </li>
             ))}

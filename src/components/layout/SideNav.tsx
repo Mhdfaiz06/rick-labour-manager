@@ -7,6 +7,7 @@ import { ADMIN_NAV, ATTENDANCE_NAV, DEVELOPER_NAV, HELP_NAV, MAIN_NAV, SETTINGS_
 import { S } from '../../lib/strings'
 import { readStore, writeStore } from '../../lib/storage'
 import { Logo } from './Logo'
+import { useUnreadReports } from '../../features/developer/reportsBadge'
 
 interface Props {
   isAdmin: boolean
@@ -20,6 +21,7 @@ const KEY = 'rick.sidenavCollapsed'
 /** Desktop / tablet navigation (≥ 768px). Collapsible; state remembered on this device. */
 export function SideNav({ isAdmin, isDeveloper, pendingCount, onSignOut }: Props) {
   const [collapsed, setCollapsed] = useState(() => readStore(KEY) === '1')
+  const unreadReports = useUnreadReports()
   const toggle = () => {
     writeStore(KEY, collapsed ? null : '1')
     setCollapsed(!collapsed)
@@ -50,6 +52,17 @@ export function SideNav({ isAdmin, isDeveloper, pendingCount, onSignOut }: Props
           >
             {pendingCount}
             <span className="sr-only"> pending</span>
+          </span>
+        )}
+        {n.to === '/developer' && isDeveloper && unreadReports > 0 && (
+          <span
+            className={cn(
+              'min-w-6 rounded-full bg-danger px-1.5 text-center text-xs leading-6 font-bold text-primary-fg',
+              collapsed && 'sr-only',
+            )}
+          >
+            {unreadReports}
+            <span className="sr-only"> {S.devReports.unreadSr}</span>
           </span>
         )}
       </NavLink>

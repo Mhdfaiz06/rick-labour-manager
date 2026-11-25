@@ -37,6 +37,8 @@ const DevDataPage = lazy(() => import('./features/developer/DataPage'))
 const DevEntriesPage = lazy(() => import('./features/developer/EntriesPage'))
 const DevAttendancePage = lazy(() => import('./features/developer/DevAttendancePage'))
 const DevActivityPage = lazy(() => import('./features/developer/DevActivityPage'))
+const DevReportsPage = lazy(() => import('./features/developer/DevReportsPage'))
+const DevReportPage = lazy(() => import('./features/developer/DevReportPage'))
 const DevAuditPage = lazy(() => import('./features/developer/DevAuditPage'))
 const DevAccountPage = lazy(() => import('./features/developer/AccountPage'))
 const UiDemoPage = import.meta.env.DEV ? lazy(() => import('./features/dev/UiDemoPage')) : null
@@ -91,6 +93,8 @@ export default function App() {
                         <Route path="data/:table" element={<DevDataPage />} />
                         <Route path="entries" element={<DevEntriesPage />} />
                         <Route path="attendance" element={<DevAttendancePage />} />
+                        <Route path="reports" element={<DevReportsPage />} />
+                        <Route path="reports/:id" element={<DevReportPage />} />
                         <Route path="activity" element={<DevActivityPage />} />
                         <Route path="audit" element={<DevAuditPage />} />
                         <Route path="account" element={<DevAccountPage />} />

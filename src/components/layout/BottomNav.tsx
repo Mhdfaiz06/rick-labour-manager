@@ -6,6 +6,7 @@ import { Menu } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { MAIN_NAV } from './nav'
 import { S } from '../../lib/strings'
+import { useUnreadReports } from '../../features/developer/reportsBadge'
 
 interface Props {
   pendingCount: number
@@ -15,6 +16,8 @@ interface Props {
 
 /** Phone navigation: Home · New entry (centre) · Statements · Labourers · More */
 export function BottomNav({ pendingCount, onMore, moreActive }: Props) {
+  // The developer's unread problem reports (0 for everyone else).
+  const unreadReports = useUnreadReports()
   const [home, entry, statements, labourers] = MAIN_NAV
   // Its real height (incl. the phone's safe area) for the action bar that sits right on top of it.
   const ref = useRef<HTMLElement>(null)
@@ -70,6 +73,13 @@ export function BottomNav({ pendingCount, onMore, moreActive }: Props) {
         >
           <Menu className="size-6" aria-hidden="true" />
           <span>{S.nav.more}</span>
+          {unreadReports > 0 && (
+            <span className="absolute top-1.5 left-1/2 ml-2 min-w-5 rounded-full bg-danger px-1.5 text-center text-[0.7rem] leading-5 font-bold text-primary-fg">
+              <span className="sr-only">, </span>
+              {unreadReports > 99 ? '99+' : unreadReports}
+              <span className="sr-only"> {S.devReports.unreadSr}</span>
+            </span>
+          )}
         </button>
       </div>
     </nav>

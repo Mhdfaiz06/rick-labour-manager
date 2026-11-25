@@ -15,6 +15,8 @@ export interface MyReport {
   screenshot_path: string | null
   created_at: string
   updated_at: string
+  /** The developer's replies (v2.4.2), oldest first. */
+  replies: { id: number; body: string; created_at: string }[]
 }
 
 export async function sendReport(input: {
@@ -61,5 +63,13 @@ export async function listMyReports(userId: string): Promise<MyReport[]> {
     .order('created_at', { ascending: false })
     .limit(100)
   if (error) throw error
-  return data as MyReport[]
+  const ids = data.map((r) => r.id)
+  const msgs = ids.length
+    ? await supabase.from('report_messages').select('id, report_id, body, created_at').in('report_id', ids).order('created_at')
+    : { data: [], error: null }
+  if (msgs.error) throw msgs.error
+  return data.map((r) => ({
+    ...(r as Omit<MyReport, 'replies'>),
+    replies: (msgs.data ?? []).filter((m) => m.report_id === r.id).map(({ id, body, created_at }) => ({ id, body, created_at })),
+  }))
 }
