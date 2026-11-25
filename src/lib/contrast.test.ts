@@ -80,6 +80,10 @@ describe.each(Object.entries(themes))('%s theme', (_name, { tokens: t, badgeAlph
     expect(ratio(rgb(t['primary-fg']), rgb(t.danger))).toBeGreaterThanOrEqual(4.5)
   })
 
+  it('"Not synced" pill text on warning ≥ 4.5:1', () => {
+    expect(ratio(rgb(t['primary-fg']), rgb(t.warning))).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('accent button text on accent ≥ 4.5:1', () => {
     expect(ratio(rgb(t['primary-fg']), rgb(t.accent))).toBeGreaterThanOrEqual(4.5)
   })

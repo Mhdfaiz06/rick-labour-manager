@@ -2,6 +2,18 @@
 
 One entry per version. Newest first.
 
+## 2.3.1 – 2026-11-25
+- **Mark attendance** screen (Home → Mark attendance): date and "Editable until … 12:00 PM" pinned under the title,
+  road selector only for users with 2+ roads (last choice remembered). Every active labourer of the road in
+  alphabetical order, search above 10 labourers, **Mark all present**. Each card: a large Present / Absent toggle,
+  the plan's work types (e.g. Grass cutting) and **+ Extra work** (yellow EXTRA items) when present; absent cards
+  are dimmed. Live counter "Present 12 / 15 · GC 4 · Extras ₹300".
+- New **slide to confirm** control in the pinned footer ("Slide to mark / update attendance"): springs back
+  before 85%, check mark + vibration at the end; keyboard and screen-reader users get a normal button; no
+  spring with reduced motion.
+- Never loses a sheet: every change is kept on the phone; if sending fails it shows **Not synced** (also on Home)
+  and sends again automatically when back online. After the deadline or once billed the sheet opens read-only.
+
 ## 2.3.0 – 2026-11-25
 - **Live attendance – data model** (migration 0020): attendance sheets (one per road per day, shared by the road's
   supervisors) with present / work types / extra work per labourer; editable on the day and until 12:00 noon IST

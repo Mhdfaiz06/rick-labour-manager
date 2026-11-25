@@ -19,6 +19,18 @@ function asErrorLike(e: unknown): ErrorLike {
   return {}
 }
 
+/** The request didn't reach the server (no connection, timeout) – worth keeping the data and retrying. */
+export function isNetworkError(e: unknown): boolean {
+  if (isOffline()) return true
+  const err = asErrorLike(e)
+  const msg = err.message ?? ''
+  return (
+    (err.name === 'TypeError' && /fetch|network|load failed/i.test(msg)) ||
+    /failed to fetch|networkerror|load failed|fetch failed/i.test(msg) ||
+    err.name === 'FunctionsFetchError'
+  )
+}
+
 export function isOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false
 }

@@ -9,6 +9,8 @@ import { NotificationBell } from '../../features/notifications/NotificationBell'
 
 interface Props {
   title: string
+  /** Shown instead of the title on phones when the full title would not fit. */
+  shortTitle?: string
   /** Show a back arrow; string = where to go, true = browser back. */
   back?: string | boolean
   actions?: ReactNode
@@ -22,7 +24,7 @@ interface Props {
 }
 
 /** Screen wrapper: sticky top bar (title, back, theme toggle) + content column. */
-export function Page({ title, back, actions, children, bottomBar, wide, top, sub }: Props) {
+export function Page({ title, shortTitle, back, actions, children, bottomBar, wide, top, sub }: Props) {
   const navigate = useNavigate()
   const { resolved, toggle } = useTheme()
 
@@ -48,7 +50,16 @@ export function Page({ title, back, actions, children, bottomBar, wide, top, sub
               <ArrowLeft className="size-5" aria-hidden="true" />
             </IconButton>
           )}
-          <h1 className={cn('flex-1 truncate text-lg font-semibold', !back && 'pl-2 md:pl-0')}>{title}</h1>
+          <h1 className={cn('flex-1 truncate text-lg font-semibold', !back && 'pl-2 md:pl-0')}>
+            {shortTitle ? (
+              <>
+                <span className="sm:hidden">{shortTitle}</span>
+                <span className="hidden sm:inline">{title}</span>
+              </>
+            ) : (
+              title
+            )}
+          </h1>
           {actions}
           <NotificationBell />
           <IconButton label={S.nav.toggleTheme} onClick={toggle}>

@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
-import { CalendarDays, Check, ListChecks } from 'lucide-react'
+import { CalendarDays, Check, CloudOff, ListChecks } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAsync } from '../../hooks/useAsync'
 import { useClock, useOnResume } from '../../hooks/useClock'
 import { formatDay } from '../../lib/dates'
 import { cn } from '../../lib/cn'
 import { S } from '../../lib/strings'
+import { useProfile } from '../../hooks/useAuth'
 import { attendanceHome } from './api'
+import { pendingAttDrafts } from './attDraft'
 
 function LongButton({
   to,
@@ -15,6 +17,7 @@ function LongButton({
   sub,
   tone,
   badge,
+  warn,
 }: {
   to: string
   icon: LucideIcon
@@ -22,6 +25,7 @@ function LongButton({
   sub: string
   tone: 'green' | 'blue'
   badge?: string
+  warn?: string
 }) {
   return (
     <Link
@@ -37,7 +41,13 @@ function LongButton({
         <span className="block text-lg leading-tight font-semibold">{title}</span>
         <span className="block truncate text-sm opacity-90">{sub}</span>
       </span>
-      {badge && (
+      {warn && (
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning px-2 py-0.5 text-sm font-semibold text-primary-fg">
+          <CloudOff className="size-4" aria-hidden="true" />
+          {warn}
+        </span>
+      )}
+      {!warn && badge && (
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-fg/20 px-2 py-0.5 text-sm font-semibold">
           <Check className="size-4" aria-hidden="true" />
           {badge}
@@ -50,6 +60,8 @@ function LongButton({
 /** Home: "Mark attendance" (green) and "Live attendance" (blue). */
 export function AttendanceButtons() {
   const clock = useClock()
+  const profile = useProfile()
+  const unsynced = pendingAttDrafts(profile.id).length > 0
   const q = useAsync(attendanceHome, [clock.today])
   useOnResume(q.reload)
   const h = q.data
@@ -67,6 +79,7 @@ export function AttendanceButtons() {
         title={S.att.mark}
         sub={S.att.todaySub(formatDay(h?.today ?? clock.today))}
         badge={allMarked ? S.att.marked : undefined}
+        warn={unsynced ? S.att.notSynced : undefined}
       />
       <LongButton
         to="/attendance/live"
