@@ -2,6 +2,27 @@
 
 One entry per version. Newest first.
 
+## 2.3.2 – 2026-11-25
+- **Live attendance** screen (Home → Live attendance): road selector (2+ roads), "Week ending Sat 28 Nov" with
+  ‹ › to earlier weeks, **Today | This week** tabs. Shows the money earned so far this week (estimate with the
+  default plan), how many days are unbilled and their amount, this week's bills, and a yellow banner for older
+  weeks that are not billed yet (Bill now). Today: the sheet read-only with **Edit** until the deadline. This week:
+  one card per day with present / work / extras / ₹ and a status (Not marked, Marked, Locked, #14 Pending …);
+  tapping a day opens its details in a bottom sheet (Back closes it first).
+- **Slide to enter weekly billing** (pinned; disabled with the reason, e.g. "Nothing to bill", or for anyone
+  other than the supervisor who took the attendance) → **Weekly billing**: the period ("Bill for Thu 26 – Sat
+  28 Nov", earlier bills named), plan for the bill and per labourer, the week's day chips (attendance days fixed,
+  days outside the bill crossed out, ONE dashed day per labourer can be added, shown as "+1 day added at
+  billing"), work types on the added day, extras from the attendance, advance, net, a summary and **Send for
+  approval**. Bills reopen in the same screen for **Edit** (pending) and **Edit & resend** (rejected).
+- DGM: attendance bills show **From attendance**, the days they cover and the added days highlighted; the
+  notification reads "New weekly bill #15 from attendance – from … – KK Road, ₹x".
+- **Reminders** (migration 0021, pg_cron in the database): on the week-ending day at 6 PM and the next day at
+  10 AM, supervisors with unbilled attendance get "You have unbilled attendance for week ending 28 Nov"
+  (in-app and on the phone; tapping opens Live attendance).
+- Fix found in testing: an attendance bill for a whole road (more than 10 labourers) was refused by an old
+  limit on entry lines.
+
 ## 2.3.1 – 2026-11-25
 - **Mark attendance** screen (Home → Mark attendance): date and "Editable until … 12:00 PM" pinned under the title,
   road selector only for users with 2+ roads (last choice remembered). Every active labourer of the road in

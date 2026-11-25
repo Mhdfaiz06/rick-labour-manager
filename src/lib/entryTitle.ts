@@ -4,6 +4,7 @@ import { S } from './strings'
 
 interface EntryLike {
   entry_type?: string | null
+  source?: string | null
   week_ending: string
 }
 
@@ -15,4 +16,8 @@ export function entryTitle(s: EntryLike, short = false): string {
 }
 
 /** Where the edit / resend form for this entry lives. */
-export const entryFormPath = (s: EntryLike) => (isDaily(s) ? '/entry/daily' : '/entry')
+export const entryFormPath = (s: EntryLike) =>
+  s.source === 'attendance' ? '/attendance/bill' : isDaily(s) ? '/entry/daily' : '/entry'
+
+/** A bill made from Live attendance. */
+export const isAttendanceBill = (s: EntryLike) => s.source === 'attendance'

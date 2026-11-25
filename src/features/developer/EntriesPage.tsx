@@ -214,7 +214,7 @@ export default function EntriesPage() {
                       )}
                     </div>
                     <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm break-words">
-                      <TypeBadge type={e.entry_type} />
+                      <TypeBadge type={e.entry_type} source={e.source} />
                       {e.road_code} · {entryTitle(e, true)} · {e.section}
                     </p>
                     <p className="text-sm text-muted">

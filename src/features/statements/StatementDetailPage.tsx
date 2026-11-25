@@ -30,6 +30,7 @@ import { ReviewDialog } from './ReviewDialog'
 import { EditHistory } from './EditHistory'
 import { EntryLink } from './EntryLink'
 import { TypeBadge } from './TypeBadge'
+import { formatDay } from '../../lib/dates'
 import { entryFormPath, entryTitle, isDaily } from '../../lib/entryTitle'
 import { ActionBar } from '../../components/layout/ActionBar'
 
@@ -111,7 +112,7 @@ export default function StatementDetailPage() {
               </h2>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <StatusBadge status={s.status} />
-                <TypeBadge type={s.entry_type} />
+                <TypeBadge type={s.entry_type} source={s.source} />
               </div>
             </div>
             {s.total_extra > 0 && (
@@ -122,8 +123,19 @@ export default function StatementDetailPage() {
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted">{S.statements.road}</dt>
               <dd className="font-medium">{roadName(roads.all, s.road_code)}</dd>
-              <dt className="text-muted">{S.statements.section}</dt>
-              <dd className="font-medium break-words">{s.section}</dd>
+              {s.source === 'attendance' ? (
+                <>
+                  <dt className="text-muted">{S.statements.covers}</dt>
+                  <dd className="font-medium">
+                    {formatDay(s.period_start)} – {formatDay(s.period_end)}
+                  </dd>
+                </>
+              ) : (
+                <>
+                  <dt className="text-muted">{S.statements.section}</dt>
+                  <dd className="font-medium break-words">{s.section}</dd>
+                </>
+              )}
               <dt className="text-muted">{S.statements.supervisor}</dt>
               <dd className="font-medium">{s.supervisor_name}</dd>
               <dt className="text-muted">{S.entry.planUsed}</dt>

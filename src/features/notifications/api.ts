@@ -15,6 +15,10 @@ export interface AppNotification {
 export const isReviewType = (t: string) =>
   t === 'entry.submitted' || t === 'entry.resubmitted' || t === 'entry.revised' || t === 'entry.edited'
 
+/** Where a notification leads: its entry, or Live attendance for attendance reminders. */
+export const notificationLink = (n: Pick<AppNotification, 'type' | 'entry_id'>): string | null =>
+  n.entry_id ? `/statements/${n.entry_id}` : n.type.startsWith('attendance.') ? '/attendance/live?tab=week' : null
+
 export async function listNotifications(limit = 60): Promise<AppNotification[]> {
   const { data, error } = await supabase
     .from('notifications')

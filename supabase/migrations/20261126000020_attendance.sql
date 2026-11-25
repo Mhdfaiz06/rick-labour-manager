@@ -97,6 +97,9 @@ alter table public.statements add constraint statements_period_ok
   check (period_start <= period_end and period_end - period_start <= 6
          and (period_end = week_ending
               or (source = 'attendance' and period_end < week_ending and week_ending - period_start <= 6)));
+-- Attendance bills can list a whole road (manual entries are still limited to 10 in put_statement_lines).
+alter table public.statement_lines drop constraint statement_lines_position_check;
+alter table public.statement_lines add constraint statement_lines_position_check check (position between 1 and 300);
 -- The one day a labourer was added at billing (not in the attendance), if any.
 alter table public.statement_lines add column added_day date;
 
@@ -287,7 +290,8 @@ begin
 end
 $$;
 
--- One week of one road: each day, the money so far, bills, what can be billed, older unbilled weeks.
+-- One week of one road (p_week_end: any day of it; not later than this week): each day, the money so far,
+-- bills, what can be billed, older unbilled weeks.
 create or replace function public.attendance_week(p_road text, p_week_end date default null)
 returns jsonb
 language plpgsql stable security definer set search_path = public
@@ -302,10 +306,8 @@ declare
   v_reason text;
 begin
   perform public.att_check_reader(p_road);
-  select * into w from public.period_for(coalesce(p_week_end, v_today));
-  if p_week_end is not null and w.period_end <> p_week_end then
-    raise exception using errcode = 'P0001', message = 'That date is not a week-ending day.';
-  end if;
+  -- Any day of a week opens that week (the arrows send the day before / after the shown week).
+  select * into w from public.period_for(least(coalesce(p_week_end, v_today), (select period_end from public.period_for(v_today))));
 
   select coalesce(jsonb_agg(public.att_day_info(p_road, d::date) || jsonb_build_object(
       'marked', sh.id is not null,
@@ -1411,6 +1413,30 @@ begin
     raise exception using errcode = 'P0001',
       message = 'Every labourer needs at least one attendance day. Remove anyone who did not work.';
   end if;
+end
+$$;
+
+create or replace function public.dev_entries(p_filter jsonb, p_limit int default 50, p_offset int default 0)
+returns jsonb
+language plpgsql stable security definer set search_path = public
+as $$
+declare
+  v_ids uuid[];
+begin
+  select coalesce(array_agg(i), '{}') into v_ids from public.dev_entry_ids(p_filter) i;
+  p_limit := least(greatest(coalesce(p_limit, 50), 1), 200);
+  p_offset := greatest(coalesce(p_offset, 0), 0);
+  return jsonb_build_object(
+    'total', cardinality(v_ids),
+    'by_status', (select coalesce(jsonb_object_agg(status, n), '{}') from
+                    (select status::text, count(*) n from public.statements where id = any (v_ids) group by status) x),
+    'rows', (select coalesce(jsonb_agg(r order by r.created_at desc, r.entry_no desc), '[]') from (
+               select s.id, s.entry_no, s.entry_type, s.source, s.road_code, s.week_ending, s.section, s.supervisor_name, s.submitted_by,
+                      s.status, s.labourer_count, s.total_net, s.created_at, s.resubmission_of,
+                      (select o.entry_no from public.statements o where o.id = s.resubmission_of) as resubmission_of_no
+               from public.statements s where s.id = any (v_ids)
+               order by s.created_at desc, s.entry_no desc
+               limit p_limit offset p_offset) r));
 end
 $$;
 

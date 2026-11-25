@@ -190,7 +190,7 @@ export default function StatementsPage() {
                         <StatusBadge status={s.status} />
                       </div>
                       <p className="flex items-center gap-1.5 text-sm text-muted">
-                        <TypeBadge type={s.entry_type} />
+                        <TypeBadge type={s.entry_type} source={s.source} />
                         <span className="truncate">
                           {roadName(roads.all, s.road_code)} · {s.section}
                         </span>
@@ -234,7 +234,7 @@ export default function StatementsPage() {
                       </td>
                       <td className="px-3 py-2.5">
                         <span className="flex items-center gap-1.5">
-                          <TypeBadge type={s.entry_type} />
+                          <TypeBadge type={s.entry_type} source={s.source} />
                           {roadName(roads.all, s.road_code)}
                         </span>
                       </td>

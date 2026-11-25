@@ -142,6 +142,7 @@ export interface EntryRow {
   id: string
   entry_no: number
   entry_type: string
+  source?: string
   road_code: string
   week_ending: string
   section: string

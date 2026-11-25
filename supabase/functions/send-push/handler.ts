@@ -42,7 +42,11 @@ export function makeHandler(deps: { createClient: typeof CreateClient; env: Push
       const payload = {
         title: n.title,
         body: n.body,
-        url: n.entry_id ? `/statements/${n.entry_id}` : '/notifications',
+        url: n.entry_id
+          ? `/statements/${n.entry_id}`
+          : n.type.startsWith('attendance.')
+            ? '/attendance/live?tab=week'
+            : '/notifications',
         action: REVIEW.has(n.type) ? 'Review' : 'View',
         tag: `rick-${n.id}`,
       }

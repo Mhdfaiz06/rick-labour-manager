@@ -11,7 +11,7 @@ import { formatDateTime } from '../../lib/dates'
 import { friendlyError } from '../../lib/errors'
 import { cn } from '../../lib/cn'
 import { S } from '../../lib/strings'
-import { isReviewType, listNotifications, markRead, type AppNotification } from './api'
+import { isReviewType, listNotifications, markRead, notificationLink, type AppNotification } from './api'
 import { useNotifications } from './NotificationsProvider'
 import { PushCard } from './PushCard'
 
@@ -27,7 +27,8 @@ export default function NotificationsPage() {
       await markRead([n.id]).catch(() => {})
       ctx?.refresh()
     }
-    if (n.entry_id) navigate(`/statements/${n.entry_id}`)
+    const to = notificationLink(n)
+    if (to) navigate(to)
   }
   const readOne = async (n: AppNotification) => {
     if (n.read_at) return
@@ -89,7 +90,7 @@ export default function NotificationsPage() {
                   {n.body && <p className="text-sm break-words text-muted">{n.body}</p>}
                   <p className="mt-0.5 text-xs text-muted">{formatDateTime(n.created_at)}</p>
                 </div>
-                {n.entry_id && (
+                {notificationLink(n) && (
                   <Button
                     variant={n.read_at ? 'secondary' : 'primary'}
                     className="shrink-0"

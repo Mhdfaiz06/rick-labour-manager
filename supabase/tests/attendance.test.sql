@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(56);
+select plan(62);
 
 insert into auth.users (id, email) values
   ('a6000000-0000-0000-0000-000000000001', '919000000061@phone.rick.local'),
@@ -224,8 +224,33 @@ select ok((select (w ->> 'week_end') = '2026-11-07' and (w ->> 'unbilled_days'):
            from (select public.attendance_week('KK') w) x), 'the new week starts after Saturday, with its own unbilled days');
 select is((public.attendance_week('KK', '2026-10-31') -> 'billing' ->> 'period_end'), null,
   'the previous week (fully billed) has nothing left to bill');
-select throws_ok($$select public.attendance_week('KK', '2026-11-05')$$,
-  'P0001', 'That date is not a week-ending day.', 'weeks are named by their week-ending day');
+select is(public.attendance_week('KK', '2026-10-27') ->> 'week_end', '2026-10-31',
+  'any day opens its week, named by the week-ending day');
+
+-- ------------------------------------------------------------------ reminders (pg_cron runs these daily)
+reset role;
+select pg_temp.at('2026-11-06 18:00+05:30');
+select is(public.attendance_reminders('evening'), 0, 'no reminder on a day that is not the week-ending day');
+select pg_temp.at('2026-11-07 18:00+05:30');
+select is(public.attendance_reminders('evening'), 1, 'Saturday 6 PM: one supervisor has unbilled attendance');
+select is((select title from public.notifications where recipient = 'b6000000-0000-0000-0000-000000000001'
+             and type = 'attendance.unbilled' order by id desc limit 1),
+  'You have unbilled attendance for week ending 07 Nov', '… the one who took it is reminded');
+select ok(not exists (select 1 from public.notifications where recipient = 'b6000000-0000-0000-0000-000000000002'
+                        and type = 'attendance.unbilled'), '… not a supervisor who didn''t take it');
+select pg_temp.at('2026-11-08 10:00+05:30');
+select is((select count(*)::int from (select public.attendance_reminders('morning')) x), 1, 'Sunday 10 AM: reminded again');
+
+-- A bill for a whole road (more than 10 labourers).
+insert into public.labourers (road_code, full_name) select 'VC', 'T26 VC ' || g from generate_series(1, 11) g;
+set local role authenticated;
+select pg_temp.as_user('b6000000-0000-0000-0000-000000000003');
+select pg_temp.at('2026-11-09 17:00+05:30');
+select public.save_attendance('VC', '2026-11-09', (select jsonb_agg(jsonb_build_object('labourer_id', id, 'present', true))
+                                                   from public.labourers where full_name like 'T26 VC %'));
+select set_config('t.vc', public.create_attendance_bill('{"road_code":"VC","week_ending":"2026-11-14"}')::text, true);
+select is((select labourer_count from public.statements where id = current_setting('t.vc')::uuid), 11,
+  'an attendance bill can have more than 10 labourers');
 
 -- Audit
 reset role;

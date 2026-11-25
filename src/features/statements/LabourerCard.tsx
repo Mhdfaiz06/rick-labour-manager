@@ -98,12 +98,22 @@ export function LabourerCard({
               <span
                 key={d}
                 aria-hidden="true"
-                className={`rounded px-1.5 text-xs font-semibold ${l[dayKeyOf(d)] ? 'bg-primary text-primary-fg' : 'bg-surface-2 text-muted line-through'}`}
+                className={`rounded px-1.5 text-xs font-semibold ${
+                  d === l.added_day
+                    ? 'bg-extra text-extra-fg ring-1 ring-extra-fg/40'
+                    : l[dayKeyOf(d)]
+                      ? 'bg-primary text-primary-fg'
+                      : 'bg-surface-2 text-muted line-through'
+                }`}
               >
                 {dayName(d)}
+                {d === l.added_day && ' +1'}
               </span>
             ))}
           </p>
+          )}
+          {!daily && l.added_day && (
+            <p className="mt-1 text-sm font-semibold text-warning">{S.att.addedAtBilling(`${dayName(l.added_day)} ${Number(l.added_day.slice(8))}`)}</p>
           )}
           <p className="tabular mt-1 text-sm text-muted">
             {[daily ? '' : S.entry.days(l.days ?? 0), daily ? '' : workSummary(l.breakdown), `${S.statements.deductionShort} ${formatRupees(l.deduction)}`]
