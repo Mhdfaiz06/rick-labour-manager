@@ -2,6 +2,10 @@
 
 One entry per version. Newest first.
 
+## 2.4.3 – 2026-11-25
+- Test release to check the update notice on real phones (manual checklist step 2). No changes to the app,
+  the database or the server functions.
+
 ## 2.4.2 – 2026-11-25
 - **Developer → Reports**: every problem report, newest first, unread ones marked, with the unread count on the
   Reports tab, More → Developer, the More button and the side menu. Status chips, **More filters** (category,
