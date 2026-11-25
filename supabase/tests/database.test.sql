@@ -132,8 +132,8 @@ reset role;
 -- ------------------------------------------------------------------ VC supervisor
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"d0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
-select is((select count(*) from public.statements), 0::bigint, 'VC supervisor cannot see KK statements');
-select is((select count(*) from public.statement_lines), 0::bigint, 'VC supervisor cannot see KK statement lines');
+select is((select count(*) from public.statements where road_code = 'KK'), 0::bigint, 'VC supervisor cannot see KK statements');
+select is((select count(*) from public.statement_lines where statement_id = current_setting('t.s1')::uuid), 0::bigint, 'VC supervisor cannot see KK statement lines');
 reset role;
 
 -- ------------------------------------------------------------------ deactivated user

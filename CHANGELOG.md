@@ -13,6 +13,8 @@ One entry per version. Newest first.
   All attendance screens pass axe (WCAG 2.1 AA) at 360 / 390 / 412 px in light and dark, no sideways scrolling.
 - Guided tour: a step for the attendance buttons on Home.
 - Docs: USER_GUIDE (3c Live attendance), DATABASE (0020–0022), DEVELOPER (Attendance), DEPLOYMENT (pg_cron jobs).
+- Tests: two road-access checks in `database.test.sql` counted every statement, so they failed on the live database
+  once a real VC entry existed. They now check only the test's KK entry (the access rule itself was correct).
 
 ## 2.3.3 – 2026-11-25
 - **More → Attendance** (everyone, own roads only): week by week with ‹ ›, road (2+ roads), labourer and status
