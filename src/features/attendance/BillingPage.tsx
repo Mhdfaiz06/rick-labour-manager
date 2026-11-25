@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Info, Send } from 'lucide-react'
 import { Page } from '../../components/layout/Page'
@@ -23,6 +23,9 @@ import { listWagePlans } from '../common/api'
 import { billPreview, createBill, updateBill, type BillPreview } from './api'
 import { BillCard } from './BillCard'
 import { billLine, emptyChoice, type BillChoice } from './billing'
+import { clearBillDraft, loadBillDraft, mergeBillChoices, saveBillDraft, type BillDraftKey } from './billDraft'
+import { useProfile } from '../../hooks/useAuth'
+import { useUnsavedWork } from '../pwa/unsavedWork'
 
 type Mode = 'new' | 'edit' | 'resend'
 
@@ -84,12 +87,33 @@ function initialChoices(p: BillPreview, mode: Mode): Record<string, BillChoice> 
 function Bill({ p, plans, mode }: { p: BillPreview; plans: WagePlan[]; mode: Mode }) {
   const toast = useToast()
   const navigate = useNavigate()
+  const profile = useProfile()
   const active = plans.filter((x) => x.active)
+  const draftKey: BillDraftKey = {
+    uid: profile.id,
+    road: p.road_code,
+    periodStart: p.period_start as string,
+    periodEnd: p.period_end as string,
+    entryId: p.entry?.id ?? null,
+    entryVersion: p.entry?.version ?? null,
+  }
+  const [saved] = useState(() => loadBillDraft(draftKey))
   const [planId, setPlanId] = useState<number | null>(
-    p.entry?.plan_id ?? p.default_plan_id ?? active.find((x) => x.is_default)?.id ?? active[0]?.id ?? null,
+    (saved?.planId && active.some((x) => x.id === saved.planId) ? saved.planId : null) ??
+      p.entry?.plan_id ?? p.default_plan_id ?? active.find((x) => x.is_default)?.id ?? active[0]?.id ?? null,
   )
-  const [choices, setChoices] = useState(() => initialChoices(p, mode))
+  const [choices, setChoices] = useState(() => mergeBillChoices(initialChoices(p, mode), saved?.choices))
+  const [touched, setTouched] = useState(!!saved)
   const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState(false)
+  const dirty = touched && !sent
+
+  // Kept on the phone until sent; the update popup waits meanwhile.
+  useEffect(() => {
+    if (dirty) saveBillDraft(draftKey, { planId, choices })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- draftKey is rebuilt every render from p
+  }, [dirty, planId, choices])
+  useUnsavedWork(dirty, { hasDraft: true, flush: () => saveBillDraft(draftKey, { planId, choices }) })
   const billPlan = plans.find((x) => x.id === planId) ?? null
   const planOf = (c: BillChoice): PlanSnapshot | null => (c.planId ? (plans.find((x) => x.id === c.planId) ?? billPlan) : billPlan)
   const period = { start: p.period_start as string, end: p.period_end as string }
@@ -112,7 +136,10 @@ function Bill({ p, plans, mode }: { p: BillPreview; plans: WagePlan[]; mode: Mod
     [included, choices, planId, plans],
   )
 
-  const set = (id: string, patch: Partial<BillChoice>) => setChoices((cs) => ({ ...cs, [id]: { ...cs[id], ...patch } }))
+  const set = (id: string, patch: Partial<BillChoice>) => {
+    setTouched(true)
+    setChoices((cs) => ({ ...cs, [id]: { ...cs[id], ...patch } }))
+  }
 
   const send = async () => {
     if (!planId) return
@@ -142,6 +169,8 @@ function Bill({ p, plans, mode }: { p: BillPreview; plans: WagePlan[]; mode: Mod
         )
         toast.success(S.att.billSent)
       }
+      setSent(true)
+      clearBillDraft(draftKey)
       notifyStatementsChanged()
       navigate(`/statements/${id}`, { replace: true })
     } catch (e) {
@@ -170,7 +199,10 @@ function Bill({ p, plans, mode }: { p: BillPreview; plans: WagePlan[]; mode: Mod
             label={S.entry.plan}
             value={planId ? String(planId) : ''}
             hint={billPlan ? planSpec(billPlan) : undefined}
-            onChange={(e) => setPlanId(e.target.value ? Number(e.target.value) : null)}
+            onChange={(e) => {
+              setTouched(true)
+              setPlanId(e.target.value ? Number(e.target.value) : null)
+            }}
             options={active.map((x) => ({
               value: String(x.id),
               label: x.is_default ? `${planOptionLabel(x)} ${S.plans.defaultMark}` : planOptionLabel(x),

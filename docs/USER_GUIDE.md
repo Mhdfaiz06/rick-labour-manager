@@ -15,7 +15,7 @@ This guide is for supervisors and the DGM. No technical knowledge is needed.
 
 > **[Screenshot placeholder: Chrome ⋮ menu with "Add to Home screen"]**
 
-The app updates itself. You never need to reinstall it.
+The app updates itself. You never need to reinstall it or clear anything (see section 11).
 
 ---
 
@@ -260,4 +260,23 @@ change it.
 
 
 More → Settings: change your PIN, choose **Light / Dark / System** theme, choose **Large** text,
-**Check for update**, and **Sign out**.
+**Check for updates**, and **Sign out**.
+
+---
+
+## 11. Updating the app
+
+The app looks for a new version by itself: when you open it, when you come back to it, and every 30 minutes.
+
+- **Update available** pops up with the new version number and what's new. Tap **Update now**: the app reloads
+  in a few seconds. Tap **Later** to finish what you are doing – it asks again the next time you open the app.
+- If you are in the middle of a form (an entry, marking attendance, a bill), the app never interrupts you. A blue
+  strip at the top says **Update available: finish and save first**; the popup comes after you save or leave.
+- **Update needed** (no Later button) appears only when the old version can no longer work with the server. Your
+  unfinished entry, attendance or bill is kept on the phone and is there again after the update.
+- After updating, **Updated to 2.4.x** shows once with what changed.
+- If the app still shows the old version after **Update now**: close it fully (swipe it away from recent apps) and
+  open it again.
+- More (bottom of the list) and Settings show your version and **Up to date ✓**, or **Update available → Update now**.
+  **Check for updates** looks right away.
+- Found a problem after updating? Email **faiz6dev@gmail.com**.

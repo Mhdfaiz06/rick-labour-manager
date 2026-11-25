@@ -3,21 +3,52 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'node:fs'
+import type { Plugin } from 'vite'
+import { releaseNoteFor, type VersionInfo } from './src/features/pwa/version'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+// Fails the build when this version has no release notes (see release-notes.json).
+const release = releaseNoteFor(JSON.parse(readFileSync(new URL('./release-notes.json', import.meta.url), 'utf8')), pkg.version)
+
+/** /version.json: what the running apps compare themselves with to notice an update (never cached). */
+function versionManifest(): Plugin {
+  const info: VersionInfo = {
+    version: pkg.version,
+    // eslint-disable-next-line no-restricted-syntax -- a release timestamp, not a business date
+    released_at: new Date().toISOString(),
+    required: release.required,
+    min_supported_version: release.min_supported_version,
+    notes: release.notes,
+  }
+  const json = JSON.stringify(info, null, 2) + '\n'
+  return {
+    name: 'rick-version-manifest',
+    configureServer(server) {
+      server.middlewares.use('/version.json', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json')
+        res.setHeader('Cache-Control', 'no-cache')
+        res.end(json)
+      })
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: json })
+    },
+  }
+}
 
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
-    // Build time (UTC) – only used to notice that a new version loaded.
-    // eslint-disable-next-line no-restricted-syntax -- a timestamp, not a business date
-    __BUILD_ID__: JSON.stringify(new Date().toISOString().slice(0, 19)),
+    // This version's release notes, shown once after updating ("What's new") – works offline.
+    __RELEASE_NOTES__: JSON.stringify(release.notes),
   },
   plugins: [
     react(),
     tailwindcss(),
+    versionManifest(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // The app asks before switching to a new version (update popup, src/features/pwa/appUpdate.ts).
+      registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
@@ -42,10 +73,13 @@ export default defineConfig({
         // Never serve API calls from the cache.
         navigateFallbackDenylist: [/^\/(rest|auth|functions)\//],
         cleanupOutdatedCaches: true,
-        // Phone notifications (push + tap to open the entry) – public/push-sw.js.
-        importScripts: ['push-sw.js'],
+        // public/sw-update.js: a phone still on an app older than 2.4.0 switches to the new version by
+        // itself (those apps have no update popup). public/push-sw.js: phone notifications.
+        importScripts: ['sw-update.js', 'push-sw.js'],
         clientsClaim: true,
-        skipWaiting: true,
+        // A new version waits until the user taps "Update now" (the page sends SKIP_WAITING) or every
+        // window of the old version is closed.
+        skipWaiting: false,
       },
     }),
   ],

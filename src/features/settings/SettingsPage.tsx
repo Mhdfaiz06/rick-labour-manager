@@ -10,10 +10,10 @@ import { SignOutDialog } from '../../components/layout/SignOutDialog'
 import { useProfile } from '../../hooks/useAuth'
 import { useTheme } from '../../hooks/useTheme'
 import { formatPhone } from '../../lib/phone'
-import { friendlyError } from '../../lib/errors'
 import { S } from '../../lib/strings'
 import type { TextSize, ThemeChoice } from '../../lib/theme'
-import { checkForUpdate, isInstalled } from '../pwa/update'
+import { isInstalled } from '../pwa/update'
+import { RUNNING_VERSION, checkForUpdates, showUpdate, useAppUpdate } from '../pwa/appUpdate'
 import { useRoads } from '../common/useRoads'
 import { roadAccessLabel } from '../common/api'
 import { WeekEndCard } from './WeekEndCard'
@@ -33,19 +33,16 @@ export default function SettingsPage() {
   const roads = useRoads()
   const { theme, setTheme, textSize, setTextSize } = useTheme()
   const toast = useToast()
-  const [checking, setChecking] = useState(false)
   const [signOut, setSignOut] = useState(false)
+  const appUpdate = useAppUpdate()
+  const checking = appUpdate.checking
 
+  // Kept for manual use; the app also checks by itself (open, foreground, every 30 minutes).
   const update = async () => {
-    setChecking(true)
-    try {
-      const found = await checkForUpdate()
-      toast.info(found ? S.settings.updating : S.settings.upToDate)
-    } catch (e) {
-      toast.error(friendlyError(e))
-    } finally {
-      setChecking(false)
-    }
+    const s = await checkForUpdates('manual')
+    if (s.available) showUpdate()
+    else if (s.checkedAt && Date.now() - s.checkedAt < 15_000) toast.success(S.pwa.latest)
+    else toast.error(S.pwa.checkFailed)
   }
 
   return (
@@ -112,11 +109,24 @@ export default function SettingsPage() {
 
         <Card title={S.settings.app}>
           <dl className="mb-3 divide-y divide-border">
-            <Row label={S.settings.version}>{__APP_VERSION__}</Row>
+            <Row label={S.settings.version}>
+              <span className="tabular">{RUNNING_VERSION}</span>
+              {appUpdate.available ? (
+                <span className="block text-sm font-semibold text-primary">{S.pwa.updateAvailableShort}</span>
+              ) : (
+                appUpdate.checkedAt && <span className="block text-sm font-semibold text-accent">{S.pwa.upToDate} ✓</span>
+              )}
+            </Row>
           </dl>
-          <Button variant="secondary" block loading={checking} icon={<RefreshCw className="size-4" aria-hidden="true" />} onClick={() => void update()}>
-            {checking ? S.settings.checking : S.settings.checkUpdate}
-          </Button>
+          {appUpdate.available ? (
+            <Button block icon={<RefreshCw className="size-4" aria-hidden="true" />} onClick={showUpdate}>
+              {S.pwa.updateNow}
+            </Button>
+          ) : (
+            <Button variant="secondary" block loading={checking} icon={<RefreshCw className="size-4" aria-hidden="true" />} onClick={() => void update()}>
+              {checking ? S.settings.checking : S.settings.checkUpdate}
+            </Button>
+          )}
           {!isInstalled() && (
             <div className="mt-4 flex gap-3 rounded-lg bg-surface-2 p-3 text-sm">
               <Download className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />

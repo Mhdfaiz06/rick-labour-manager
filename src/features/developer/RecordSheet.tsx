@@ -22,6 +22,7 @@ import {
 import { collectChanges, display, kindOf, toInput, type Change } from './format'
 import { ChangesDialog } from './ChangesDialog'
 import { DeleteDialog } from './DeleteDialog'
+import { useUnsavedWork } from '../pwa/unsavedWork'
 
 interface Props {
   info: TableInfo
@@ -110,6 +111,7 @@ function Field({
 
 /** View / add / edit one record. Every save shows old → new first; every delete needs DELETE typed. */
 export function RecordSheet({ info, row, fkOptions, onClose, onSaved }: Props) {
+  useUnsavedWork(true, { hasDraft: false })
   const toast = useToast()
   const viewOnly = !!info.readonly
   const [form, setForm] = useState<Record<string, string>>(() =>

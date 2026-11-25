@@ -57,8 +57,9 @@ it prints. Close the terminal afterwards so the key isn't left in the session.
    sub-domains). If Cloudflare gave a different address, set it once:
    `npx supabase secrets set ALLOWED_ORIGINS=https://<your-address>`
 
-To publish an update later: `npm run build` then the same `wrangler pages deploy` command.
-Installed phones update automatically.
+To publish an update later, follow **How to release an update** in [DEVELOPER.md](DEVELOPER.md): bump the
+version, write the release notes, `npm run build`, the same `wrangler pages deploy` command, then check
+`https://rick-labour.pages.dev/version.json`. Phones see the update popup on their next open.
 
 ## 4. Keep-alive (prevents the free Supabase project pausing)
 A free Supabase project pauses after about a week without activity. The Cloudflare Worker **rick-keepalive**

@@ -5,15 +5,25 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-# The service worker and its manifest must never be cached, so phones see new deploys.
+# Always revalidated, so phones notice new deploys at once: the page, the service worker and the
+# scripts it loads, the web manifest and /version.json (what the update popup compares with).
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
 /sw.js
+  Cache-Control: no-cache
+/sw-update.js
+  Cache-Control: no-cache
+/push-sw.js
   Cache-Control: no-cache
 /registerSW.js
   Cache-Control: no-cache
 /manifest.webmanifest
   Cache-Control: no-cache
-/index.html
+/version.json
   Cache-Control: no-cache
+  Content-Type: application/json; charset=utf-8
 
 # Hashed build files never change.
 /assets/*

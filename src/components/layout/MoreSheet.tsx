@@ -4,6 +4,7 @@ import { requestTour } from '../../features/tour/tourState'
 import { Modal } from '../ui/Modal'
 import { ADMIN_NAV, ATTENDANCE_NAV, DEVELOPER_NAV, SETTINGS_NAV, type NavItem } from './nav'
 import { S } from '../../lib/strings'
+import { VersionStatus } from '../../features/pwa/VersionStatus'
 
 interface Props {
   open: boolean
@@ -74,9 +75,7 @@ export function MoreSheet({ open, onClose, isAdmin, isDeveloper, onSignOut }: Pr
         <LogOut className="size-5" aria-hidden="true" />
         {S.nav.signOut}
       </button>
-      <p className="mt-2 text-center text-xs text-muted">
-        {S.settings.version} {__APP_VERSION__}
-      </p>
+      <VersionStatus className="mt-2" onUpdate={onClose} />
     </Modal>
   )
 }

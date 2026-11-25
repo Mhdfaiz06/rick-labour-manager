@@ -125,3 +125,32 @@ who marked it.
   released first.
 - Everything is in the audit log (`dev.attendance_edited`, `dev.attendance_released`, `dev.attendance_deleted`)
   with old and new values.
+
+## How to release an update (v2.4.0)
+
+Phones compare their own version with `/version.json` on every open, on return to the foreground and every 30
+minutes, and show **Update available** with your release notes.
+
+1. **Bump the version** in `package.json` (`npm version 2.4.3 --no-git-tag-version`). Use a higher number for
+   every release: the popup only appears for a newer version (2.4.10 is newer than 2.4.9).
+2. **Write the release notes** at the top of `release-notes.json`: 1–5 short points in plain language (≤ 140
+   characters each). The build fails if the new version has no notes.
+   ```json
+   "2.4.3": { "notes": ["Billing shows the advance for each labourer."], "required": false, "min_supported_version": "2.3.0" }
+   ```
+3. **Required update?** Only if a database change breaks older apps: set `"required": true` (every older app must
+   update), or raise `"min_supported_version"` to the oldest version that still works. Those apps get a popup with no
+   Later button. Unsaved entries, attendance and bills are kept on the phone and come back after the update.
+4. **Build and deploy**: `npm run build`, then `npx wrangler pages deploy dist --project-name rick-labour --branch main`
+   (plus any migrations / functions first, as in DEPLOYMENT.md).
+5. **Check** `https://rick-labour.pages.dev/version.json` shows the new version, then open the app on a phone: the
+   popup appears (or, on a phone with an app older than 2.4.0, the app reloads into the new version by itself).
+
+How it works: `vite.config.ts` writes `dist/version.json` from package.json + release-notes.json and embeds the
+version and notes in the app. `public/_headers` serves `/`, index.html, sw.js, sw-update.js, push-sw.js and
+version.json with `no-cache`; hashed files in `/assets` are cached for a year. The service worker
+(vite-plugin-pwa, `registerType: 'prompt'`) downloads a new version in the background and waits; **Update now**
+sends it SKIP_WAITING and the page reloads once (guarded against reload loops). `public/sw-update.js` lets a phone
+still on an app older than 2.4.0 switch by itself (those apps have no popup): a new worker takes over at once when the
+marker cache `rick-sw-protocol-2` is missing. Code: `src/features/pwa/` (`appUpdate.ts`, `UpdatePrompt.tsx`,
+`WhatsNew.tsx`, `unsavedWork.ts`). A form opts in to "don't interrupt" with `useUnsavedWork(dirty, { hasDraft })`.

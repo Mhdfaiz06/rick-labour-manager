@@ -23,6 +23,7 @@ import { getAttendance, saveAttendance, type AttendanceDay, type AttRow } from '
 import { AttCard } from './AttCard'
 import { clearAttDraft, loadAttDraft, saveAttDraft } from './attDraft'
 import { useAttendanceRoad } from './useAttendanceRoad'
+import { useUnsavedWork } from '../pwa/unsavedWork'
 
 const SEARCH_FROM = 10 // labourers
 
@@ -103,6 +104,12 @@ function Sheet({ day }: { day: AttendanceDay }) {
   const saving = useRef(false)
   const works = useMemo(() => (day.plan?.components ?? []).filter((c) => c.kind === 'work'), [day.plan])
   const readOnly = !day.editable
+
+  // The update popup waits while there are changes not saved on the server (they are in the draft).
+  useUnsavedWork(dirty && !readOnly, {
+    hasDraft: true,
+    flush: () => saveAttDraft(profile.id, { road: day.road_code, date: day.date, version: serverVersion, rows, pending: notSynced }),
+  })
 
   // Keep every change on the phone until it is saved.
   useEffect(() => {

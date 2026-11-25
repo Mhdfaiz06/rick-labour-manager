@@ -44,6 +44,7 @@ import { LabourerPicker } from './LabourerPicker'
 import { ActionBar } from '../../components/layout/ActionBar'
 import { NetTotal } from './NetTotal'
 import { SentScreen } from './SentScreen'
+import { useUnsavedWork } from '../pwa/unsavedWork'
 
 /** Weekly (/entry) or daily (/entry/daily) entry form. Each type keeps its own draft on the phone. */
 export default function EntryPage({ type = 'weekly' }: { type?: EntryType }) {
@@ -105,9 +106,12 @@ export default function EntryPage({ type = 'weekly' }: { type?: EntryType }) {
   const labourers = useAsync(() => (road ? listLabourers(road) : Promise.resolve([])), [road])
 
   // Save on every change (only once something has been typed).
+  const unsaved = !sentId && (hasContent(stored) || !!stored.resubmissionOf || !!stored.editOf)
   useEffect(() => {
-    if (!sentId && (hasContent(stored) || stored.resubmissionOf || stored.editOf)) saveDraft(uid, stored)
-  }, [stored, uid, sentId])
+    if (unsaved) saveDraft(uid, stored)
+  }, [stored, uid, unsaved])
+  // The update popup waits while this form has unsaved changes (they are kept in the draft).
+  useUnsavedWork(unsaved, { hasDraft: true, flush: () => saveDraft(uid, stored) })
 
   // Load the statement into the draft (unless this draft already is that statement).
   const sourceLoaded = sourceMode === 'resend' ? stored.resubmissionOf === sourceId : stored.editOf === sourceId

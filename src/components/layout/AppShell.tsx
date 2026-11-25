@@ -14,6 +14,8 @@ import { supabase } from '../../lib/supabase'
 import { S } from '../../lib/strings'
 import { onStatementsChanged } from '../../lib/events'
 import { NotificationsProvider } from '../../features/notifications/NotificationsProvider'
+import { UpdateBanner } from '../../features/pwa/UpdateBanner'
+import { WhatsNew } from '../../features/pwa/WhatsNew'
 
 async function pendingCount(): Promise<number> {
   const { count } = await supabase
@@ -107,6 +109,7 @@ export function AppShell() {
               {S.pwa.offline}
             </div>
           )}
+          <UpdateBanner />
           <Outlet />
         </div>
         <BottomNav pendingCount={isAdmin ? pending : 0} onMore={() => setMore(true)} moreActive={more} />
@@ -119,6 +122,7 @@ export function AppShell() {
         />
         <SignOutDialog open={signOut} onClose={() => setSignOut(false)} />
         {tour && tour.length > 0 && <Tour steps={tour} onClose={closeTour} />}
+        {!tour && <WhatsNew />}
       </div>
     </NotificationsProvider>
   )

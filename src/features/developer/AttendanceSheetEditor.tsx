@@ -14,12 +14,14 @@ import { S } from '../../lib/strings'
 import { AttCard } from '../attendance/AttCard'
 import type { AttRow } from '../attendance/api'
 import { attendanceDetail, releaseDays, saveAttendanceDev, type DevAttDetail } from './api'
+import { useUnsavedWork } from '../pwa/unsavedWork'
 
 /**
  * Developer: change one attendance sheet (no deadline). A day in an APPROVED bill must be released first –
  * releasing lets the attendance change; it never changes the bill's money.
  */
 export function AttendanceSheetEditor({ id, onClose, onSaved }: { id: number; onClose: () => void; onSaved: () => void }) {
+  useUnsavedWork(true, { hasDraft: false })
   const q = useAsync(() => attendanceDetail(id), [id])
   return (
     <Modal open onClose={onClose} variant="sheet" title={q.data ? `${q.data.road_code} · ${formatDay(q.data.work_date)}` : S.devAtt.sheet}>

@@ -14,13 +14,17 @@ interface Props {
   variant?: 'center' | 'sheet'
   /** Prevent closing with Esc/backdrop (e.g. while saving). */
   locked?: boolean
+  /** No close button (a dialog that must be answered, e.g. a required update). */
+  hideClose?: boolean
+  /** Element id for the title (when two dialogs can be open at once). */
+  titleId?: string
 }
 
 /**
  * Accessible modal built on the native <dialog> element:
  * focus is trapped, Esc closes, background is inert.
  */
-export function Modal({ open, onClose, title, children, footer, variant = 'center', locked = false }: Props) {
+export function Modal({ open, onClose, title, children, footer, variant = 'center', locked = false, hideClose = false, titleId = 'modal-title' }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -34,10 +38,18 @@ export function Modal({ open, onClose, title, children, footer, variant = 'cente
   return (
     <dialog
       ref={ref}
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault()
         if (!locked) onClose()
+      }}
+      // Chrome may close a dialog on Esc / Android back even when "cancel" is prevented (no recent user
+      // tap). If it closed while it should stay open: a locked dialog opens again, others report the close.
+      onClose={() => {
+        const d = ref.current
+        if (!d || !open || d.open) return
+        if (locked) d.showModal()
+        else onClose()
       }}
       onClick={(e) => {
         if (e.target === ref.current && !locked) onClose()
@@ -53,12 +65,14 @@ export function Modal({ open, onClose, title, children, footer, variant = 'cente
       {open && (
         <>
           <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
-            <h2 id="modal-title" className="text-lg font-semibold">
+            <h2 id={titleId} className="text-lg font-semibold">
               {title}
             </h2>
-            <IconButton label={S.common.close} onClick={onClose} disabled={locked}>
-              <X className="size-5" aria-hidden="true" />
-            </IconButton>
+            {!hideClose && (
+              <IconButton label={S.common.close} onClick={onClose} disabled={locked}>
+                <X className="size-5" aria-hidden="true" />
+              </IconButton>
+            )}
           </header>
           <div className="flex-1 overflow-y-auto px-4 py-4">{children}</div>
           {footer && <footer className="flex gap-2 border-t border-border px-4 py-3 pb-safe">{footer}</footer>}

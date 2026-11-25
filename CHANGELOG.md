@@ -2,6 +2,24 @@
 
 One entry per version. Newest first.
 
+## 2.4.0 – 2026-11-25
+- Automatic update notice: the app checks `/version.json` on open, on return to the foreground, every 30 minutes,
+  when it comes back online and when a new version has downloaded (failed checks are silent). **Update available**
+  shows the new version, what's new, how to update and where to report problems; **Update now** switches to the
+  downloaded version and reloads once; **Later** waits until the app is opened again. Required updates
+  (`required` / `min_supported_version`) can't be dismissed.
+- Never over unsaved work: on an entry, attendance, billing or developer edit form with changes, a small "finish and
+  save first" strip shows instead. A required update first saves entry / attendance / billing drafts (billing now
+  keeps a draft on the phone too).
+- **Updated to 2.4.0** card once after each update. More and Settings show the version with **Up to date ✓** or
+  **Update available → Update now**; Settings keeps its **Check for updates** button.
+- Release notes live in `release-notes.json`; the build writes `/version.json` and fails without notes for the
+  version. `_headers`: `/`, version.json, push-sw.js and sw-update.js are never cached.
+- Phones on 2.3.4 or older move to 2.4.0 by themselves on their next open (about 5 seconds, one automatic reload),
+  then see the What's new card. Push notifications and subscriptions are unchanged.
+- Fixes: Chrome could close a dialog that must stay open (Esc / back with no recent tap); locked dialogs now reopen.
+  A screen whose code was replaced by a deploy reloads once instead of failing.
+
 ## 2.3.4 – 2026-11-25
 - Tests: 77 database checks for attendance (deadline Tue 11:59 vs 12:00, road access incl. the API tables,
   one shared sheet with version check, partial-week billing with the same name and no overlap, locked days,

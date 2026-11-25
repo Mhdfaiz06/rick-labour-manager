@@ -1,6 +1,9 @@
 // All user-facing text lives here so a Malayalam version can be added later.
 // Keep it short and plain. Functions are used where a value is inserted.
 
+/** Where users report problems (update popup, What's new, Help). */
+export const SUPPORT_EMAIL = 'faiz6dev@gmail.com'
+
 export const S = {
   appName: 'RICK Labour Manager',
   appFullName: 'RICK Package B Labour Manager',
@@ -498,6 +501,29 @@ export const S = {
 
   pwa: {
     updated: 'App updated.',
+    updateTitle: 'Update available',
+    updateRequiredTitle: 'Update needed',
+    versionLine: (latest: string, mine: string) => `Version ${latest} (you have ${mine})`,
+    requiredBody: 'This version of the app is too old to keep working with the server. Update to continue.',
+    whatsNewTitle: "What's new",
+    updateHow:
+      'Tap Update now. The app will reload. If you added the app to your home screen and it still shows the old version, close it fully and open it again.',
+    reportBefore: 'Found a problem after updating? Report it in More → Help, or email ',
+    reportAfter: '.',
+    updateNow: 'Update now',
+    later: 'Later',
+    updatingNow: 'Updating…',
+    updateOffline: "You're offline. Connect to the internet and tap Update now again.",
+    banner: 'Update available: finish and save first.',
+    bannerRequired: 'An update is needed: save or close this form, then update.',
+    updatedTo: (v: string) => `Updated to ${v}`,
+    gotIt: 'Got it',
+    upToDate: 'Up to date',
+    updateAvailableShort: 'Update available',
+    checkUpdates: 'Check for updates',
+    checking: 'Checking…',
+    latest: 'You have the latest version.',
+    checkFailed: "Couldn't check for updates. Check your internet connection.",
     offline: "You're offline – changes are saved on this phone.",
     installTitle: 'Install this app',
     installBody: 'Chrome menu ⋮ → "Add to Home screen". It opens faster and works like an app.',

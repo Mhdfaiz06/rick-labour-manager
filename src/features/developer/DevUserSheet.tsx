@@ -11,6 +11,7 @@ import { roadAccessLabel } from '../common/api'
 import { ChangesDialog } from './ChangesDialog'
 import { createDevUser, updateDevUser, type DevUser } from './api'
 import type { Change } from './format'
+import { useUnsavedWork } from '../pwa/unsavedWork'
 
 interface Props {
   user: DevUser | null // null = add
@@ -21,6 +22,7 @@ interface Props {
 
 /** Add or edit any user except the developer. Every save shows old → new first. */
 export function DevUserSheet({ user, onClose, onCreated, onSaved }: Props) {
+  useUnsavedWork(true, { hasDraft: false })
   const roads = useRoads()
   const [name, setName] = useState(user?.full_name ?? '')
   const [phone, setPhone] = useState(user ? user.phone.slice(3) : '')
