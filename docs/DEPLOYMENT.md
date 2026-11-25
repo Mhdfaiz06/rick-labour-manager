@@ -81,6 +81,12 @@ Cloudflare emails the account if a scheduled run fails.
 If the project ever pauses anyway: sign in to supabase.com → project → **Restore**. Data is kept.
 (The older cron-job.org job can be deleted once the Worker has run for a few days.)
 
+### Attendance reminders (pg_cron)
+Migration 0021 switches on **pg_cron** in the database and adds two jobs (no other setup):
+`rick-attendance-evening` (12:30 UTC = 6 PM IST) and `rick-attendance-morning` (04:30 UTC = 10 AM IST).
+Check them: Supabase dashboard → Integrations → Cron → Jobs (or SQL: `select jobname, schedule from cron.job;`
+and the last runs: `select status, start_time from cron.job_run_details order by start_time desc limit 5;`).
+
 ## 5. Roll-out
 1. DGM opens the link in Chrome, signs in with the temporary PIN, sets their own PIN.
 2. Chrome menu ⋮ → **Add to Home screen**.

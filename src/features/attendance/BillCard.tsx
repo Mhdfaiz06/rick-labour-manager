@@ -96,7 +96,7 @@ export function BillCard({ lab, choice, plan, billPlanId, plans, week, period, t
                 common,
                 state === 'present' && 'bg-accent font-bold text-primary-fg',
                 state === 'off' && 'bg-surface-2 text-muted',
-                state === 'outside' && 'bg-surface-2 text-muted line-through opacity-60',
+                state === 'outside' && 'border border-dashed border-border text-muted line-through',
               )}
             >
               <span>{dayName(date)}</span>

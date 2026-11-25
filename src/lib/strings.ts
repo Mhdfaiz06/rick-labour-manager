@@ -517,6 +517,11 @@ export const S = {
     newEntryTitle: 'Daily or weekly entry',
     newEntryBody:
       'Daily entry: one day (today or the 4 days before). Weekly entry: a whole week – tap the days each labourer worked. Add your labourers, then send it for approval.',
+    attendanceTitle: 'Attendance',
+    attendanceBody:
+      'Green: mark today’s attendance (until 12:00 noon tomorrow). Blue: see the week, what it has earned, and slide to bill it for approval.',
+    attendanceBodyAdmin:
+      'Supervisors mark attendance here every day and bill it from Live attendance. Bills come to you like any weekly entry, marked “From attendance”.',
     navEntryTitle: 'Always one tap away',
     navEntryBody: 'Tap + from any screen, then choose Daily or Weekly.',
     statsTitle: 'Your week at a glance',

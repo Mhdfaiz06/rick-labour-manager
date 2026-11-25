@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(74);
+select plan(77);
 
 insert into auth.users (id, email) values
   ('a6000000-0000-0000-0000-000000000001', '919000000061@phone.rick.local'),
@@ -248,9 +248,25 @@ select pg_temp.as_user('b6000000-0000-0000-0000-000000000003');
 select pg_temp.at('2026-11-09 17:00+05:30');
 select public.save_attendance('VC', '2026-11-09', (select jsonb_agg(jsonb_build_object('labourer_id', id, 'present', true))
                                                    from public.labourers where full_name like 'T26 VC %'));
+select throws_ok(format($q$select public.create_attendance_bill('{"road_code":"VC","week_ending":"2026-11-14",
+  "lines":[{"labourer_id":"%s","added_day":"2026-11-10"}]}')$q$,
+  (select id from public.labourers where full_name = 'T26 VC 1')),
+  'P0001', 'T26 VC 1: Tue 10 Nov is outside this bill (Sun 08 Nov – Mon 09 Nov).',
+  'a future day can''t be added (a bill never goes past today''s last marked day)');
 select set_config('t.vc', public.create_attendance_bill('{"road_code":"VC","week_ending":"2026-11-14"}')::text, true);
 select is((select labourer_count from public.statements where id = current_setting('t.vc')::uuid), 11,
   'an attendance bill can have more than 10 labourers');
+
+-- ------------------------------------------------------------------ week-ending day setting
+-- From Mon 16 Nov the week ends on Wednesday: a changeover week Sun 15 – Wed 18, then Thu – Wed.
+reset role;
+insert into public.week_end_changes (effective_from, week_end_day) values ('2026-11-15', 3);
+set local role authenticated;
+select pg_temp.as_user('b6000000-0000-0000-0000-000000000001');
+select pg_temp.at('2026-11-20 10:00+05:30');
+select ok((select w ->> 'week_start' = '2026-11-19' and w ->> 'week_end' = '2026-11-25'
+           from (select public.attendance_week('KK') w) x), 'attendance weeks follow the week-ending day setting (Thu – Wed)');
+select is((public.attendance_week('KK', '2026-11-16') ->> 'week_start'), '2026-11-15', '… with the short changeover week before it');
 
 -- ------------------------------------------------------------------ history (More → Attendance)
 select pg_temp.as_user('b6000000-0000-0000-0000-000000000001');

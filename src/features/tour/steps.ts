@@ -13,6 +13,7 @@ export function tourSteps(isAdmin: boolean, phone: boolean): TourStep[] {
   return [
     { title: t.welcomeTitle, body: t.welcomeBody },
     { target: 'home-new-entry', title: t.newEntryTitle, body: t.newEntryBody },
+    { target: 'home-attendance', title: t.attendanceTitle, body: isAdmin ? t.attendanceBodyAdmin : t.attendanceBody },
     { target: 'nav-entry', title: t.navEntryTitle, body: t.navEntryBody },
     { target: 'home-stats', title: t.statsTitle, body: t.statsBody },
     isAdmin

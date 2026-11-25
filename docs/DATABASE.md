@@ -350,3 +350,30 @@ rate snapshot unchanged after new rate.
 - `keepalive_ping()` (security definer): stamps and returns now(). Executable by **anon** (and service_role) only –
   called daily by the Cloudflare Worker rick-keepalive with the publishable key.
 - `dev_stats()` adds `last_keepalive` (developer Overview, red after 48 h).
+
+## v2.3.x – Live attendance (migrations 0020–0022)
+- `attendance_sheets` (one per road per date: version, marked/edited by + times, `contributors`) and
+  `attendance_rows` (per labourer: present, `work` {"GC": true}, `extras` [{name, description, amount}]).
+  RLS: read for users who can access the road; no direct writes (only the functions below).
+- Clock: `att_now()` / `att_today()` (IST, from the server; tests pin `rick.now`). Deadline `att_deadline(d)` =
+  12:00 IST on d + 1. `save_attendance(road, date, rows, version)`: today, or yesterday before noon; not while
+  billed; version check (no silent overwrite); checks through `att_clean_rows` (labourers of the road, work types
+  that exist, extras rules, not also in a manual entry that date). Audited (`attendance.marked` / `edited`, old/new).
+- Bills: `statements.source = 'attendance'` with their own `period_start..period_end` (part of a week, named by the
+  week-ending date; `statements_period_ok` allows this only for attendance). `create_attendance_bill(p)` takes the
+  unbilled marked days (`att_billing_period`), only for a supervisor in the sheets' `contributors`, and builds the
+  lines from the attendance (`att_build_lines`): the phone sends only plans, deductions, one `added_day` (+ its work
+  types) and, on resends, `exclude`. `update_statement` / `submit_statement` (resend) go through the same builder.
+  Safety triggers: `statement_lines_att_check` (≤ 1 added day, not in the future, work days ≤ attendance; sets
+  `statement_lines.added_day`) and `statements_att_no_overlap`. Up to 300 lines per attendance bill.
+- A day is billed while a pending / approved / labour-rejected attendance bill covers it (`att_bill_for`, newest in
+  a revision chain); rejected bills release their days by themselves. Manual entries can't pay a day a labourer is
+  present in attendance, and the other way round (`statement_lines_no_double_day`, `att_clean_rows`).
+- Reading: `get_attendance`, `attendance_home`, `attendance_week` (days, money earned with the default plan, bills,
+  billing period + who may bill, older unbilled weeks), `attendance_bill_preview`, `attendance_history` (≤ 3 months).
+- Reminders (0021): `attendance_reminders('evening' | 'morning')` via **pg_cron** jobs `rick-attendance-evening`
+  (12:30 UTC) and `rick-attendance-morning` (04:30 UTC); the function checks the day itself.
+- Developer (0022, service role via the developer Edge Function): `dev_attendance`, `dev_attendance_detail`,
+  `dev_attendance_save` (no deadline; not for a day in an approved bill), `dev_attendance_delete` /
+  `_delete_filtered` (not for billed days), `dev_release_days` (`attendance_released`; never changes a bill's money).
+  All audited with old and new values.

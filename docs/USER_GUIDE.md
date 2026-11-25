@@ -98,6 +98,37 @@ Tap **+ Daily entry** on Home, or the round **+** at the bottom → **Daily**.
 A labourer can't be in two daily entries for the same date, or in a daily entry for a day they are already
 marked present in a weekly entry (and the other way round). The app tells you which entry they are in.
 
+## 3c. Live attendance (supervisors)
+Mark who came to work every day, then bill the week from it – no need to type the week again.
+
+**Mark attendance** (green button on Home):
+- One sheet per road per day, shared by everyone on that road – a second supervisor sees what is already
+  marked and can change it. "Last changed by …" shows who did it last.
+- Tap **Present** or **Absent** for each labourer (or **Mark all present**). When present: switch on the work
+  types done (e.g. Grass cutting) and add **Extra work** if any. The counter at the bottom shows
+  "Present 12 / 15 · GC 4 · Extras ₹300".
+- **Slide to mark attendance** (drag the round button to the right; keyboard: Enter). Done.
+- You can change a day until **12:00 noon the next day** (Monday until Tuesday 12:00). After that, or once the
+  day is billed, it is read-only.
+- No signal? The sheet stays on your phone ("Not synced") and is sent automatically when you are back online.
+
+**Live attendance** (blue button on Home):
+- "Week ending Sat 28 Nov", with ‹ › for earlier weeks. **Today** shows today's sheet; **This week** shows each
+  day (Not marked / Marked / Locked / Billed #14 …) – tap a day to see its labourers.
+- The top card shows the money earned so far this week (an estimate with the default wage plan) and what is
+  not billed yet. Weeks before that are not billed yet show a yellow **Bill now**.
+- **Slide to enter weekly billing** (only the supervisor who took the attendance can bill it). The billing
+  screen shows each labourer's days from the attendance (they can't be removed – fix the attendance before its
+  deadline). You may **add ONE day** per labourer (tap a dashed day; it shows "+1 day added at billing" to the
+  DGM), add an advance (deduction) and choose the wage plan. Check the summary and **Send for approval**.
+- A week can be billed more than once (e.g. Wednesday for Mon–Wed, then Saturday for Thu–Sat); both bills are
+  named by the week-ending date. Billed days are locked. If the DGM rejects a bill, its days can be billed
+  again (open it → Edit & resend). Reminders come on the week-ending day at 6 PM and the next day at 10 AM if
+  anything is still not billed.
+- Someone present in attendance can't also be put in a manual daily or weekly entry for that day.
+
+**More → Attendance**: all attendance you can see, week by week, by day or by labourer, with filters and CSV.
+
 ## 4. Change an entry before the DGM reviews it
 
 While an entry is **Pending**, open it (Statements → tap it) and tap **Edit**. Change anything – labourers, days,
@@ -124,6 +155,9 @@ Every entry has a number (#12) shown on the list and on the statement.
 ---
 
 ## 6. Approve or reject (DGM)
+Bills made from attendance say **From attendance** and show the days they cover; a day added at billing is
+highlighted ("+1 day added at billing"). Everything else works as for any weekly entry.
+
 
 1. On **Home**, tap **Pending approval** (or open **Statements → Pending**).
 2. Tap a statement to see every labourer, the totals and the wage plan used. Each labourer is a card showing

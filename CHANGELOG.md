@@ -2,6 +2,18 @@
 
 One entry per version. Newest first.
 
+## 2.3.4 – 2026-11-25
+- Tests: 77 database checks for attendance (deadline Tue 11:59 vs 12:00, road access incl. the API tables,
+  one shared sheet with version check, partial-week billing with the same name and no overlap, locked days,
+  one added day / not outside the bill / not in the future, rejected bills releasing days, labour-reject
+  revisions, manual entries vs attendance both ways, week rollover and the week-ending day setting, 11+
+  labourers, reminders, history, developer powers and audit). 22 direct-API checks, 7 unit tests for the billing
+  wage maths. Rehearsed on a copy of the live database in the Supabase image (pg_cron jobs created).
+- Accessibility: the crossed-out "not in this bill" days on the billing screen had too little contrast; fixed.
+  All attendance screens pass axe (WCAG 2.1 AA) at 360 / 390 / 412 px in light and dark, no sideways scrolling.
+- Guided tour: a step for the attendance buttons on Home.
+- Docs: USER_GUIDE (3c Live attendance), DATABASE (0020–0022), DEVELOPER (Attendance), DEPLOYMENT (pg_cron jobs).
+
 ## 2.3.3 – 2026-11-25
 - **More → Attendance** (everyone, own roads only): week by week with ‹ ›, road (2+ roads), labourer and status
   (marked / billed / unbilled) filters. **By week**: the weekday cards per road (tap for the day's details).

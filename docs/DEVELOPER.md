@@ -113,3 +113,15 @@ it, week-ending dates and a search (`#12`, section, road or name).
   service role only, called by the `developer` function). Editing approved entries is still blocked for
   everyone. Each deleted entry is copied in full (all lines) into the audit log (`dev.entry_deleted`; bulk
   also writes `dev.entries_deleted` with the filter and count).
+
+## Attendance (v2.3.3)
+Developer → **Attendance**: every attendance sheet on every road. Filters: road, from / to, billed / unbilled,
+who marked it.
+- **Change** (pencil): any day, no deadline. A day in an **approved** bill is read-only until it is released.
+- **Release day** (in the editor, for each bill covering the day): a reason and typing RELEASE. The day then counts
+  as not billed for that bill, so its attendance can be corrected. The bill's lines and money never change; people
+  already paid in an approved bill still can't be billed again for that day.
+- **Delete** one sheet (type DELETE) or **Delete all (filtered)** (type DELETE n SHEETS). Days in a bill must be
+  released first.
+- Everything is in the audit log (`dev.attendance_edited`, `dev.attendance_released`, `dev.attendance_deleted`)
+  with old and new values.
