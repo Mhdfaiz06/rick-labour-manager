@@ -148,6 +148,57 @@ export const S = {
     weekEnding: (d: string) => `Week ending ${d}`,
   },
 
+  refusal: {
+    notSent: 'Not sent – fix this first',
+    notSaved: 'Not saved – fix this first',
+    howToFix: 'How to fix:',
+    ok: 'OK, I’ll fix it',
+    blockedHint: 'Fix the problem shown above – then you can send.',
+    blockedSlide: 'Fix the problem above first',
+    checking: 'Checking with the server…',
+    fix: {
+      attendance:
+        'This labourer is already in Live attendance for that day, so a typed entry can’t pay it again. Untick that day (or tap “Untick these days”), send the rest, and pay that day from Live attendance → Slide to enter weekly billing.',
+      entry:
+        'A labourer can be paid only once for a day. Take that day off here (untick it, or mark them absent), or open the other entry or sheet and change it there.',
+      duplicate:
+        'There is already an entry for this road, week and section. Change the section / chainage in step 1, or open the existing entry from Entries and edit it.',
+      labourer:
+        'Remove that labourer from this list, or fix them first under More → Labourers (turn them back on, or check their road).',
+      days: 'Every labourer needs at least one day ticked. Tick their days, or remove anyone who did not work.',
+      details: 'Go back to step 1 and check the road, date / week, section and wage plan.',
+      amount: 'Correct the amount for that labourer (whole rupees, more than ₹0 for extra work, no negative deduction).',
+      stale:
+        'Someone changed or reviewed this after you opened it. Open it again to see the latest, then make your change again if it is still needed.',
+      nothing: 'Nothing is different from what was already saved. Make your change first, or go back.',
+      locked: 'That day can no longer be changed here. If it really is wrong, report it from Help → Report a problem.',
+      access: 'You are not allowed to do this. Ask the DGM if you think you should be.',
+      other:
+        'Change what the message mentions, then try again. If it still won’t go, use Help → Report a problem so the developer can look.',
+    },
+    clashShort: 'already paid elsewhere',
+    clashesTitle: (n: number) => (n === 1 ? '1 day is already paid elsewhere' : `${n} days are already paid elsewhere`),
+    clashesHelp: 'These days are marked in red. Send stays off until they are removed.',
+    clashAttendance: (day: string, road: string) => `${day}: in Live attendance (${road}) – pay it from there`,
+    clashEntry: (day: string, what: string) => `${day}: already in ${what}`,
+    clashEntryName: (no: number, type: string, fromAttendance: boolean) =>
+      fromAttendance ? `bill #${no} (from attendance)` : `${type} entry #${no}`,
+    untickDays: (n: number) => (n === 1 ? 'Untick this day' : `Untick these ${n} days`),
+    removeLabourers: (n: number) => (n === 1 ? 'Remove this labourer' : `Remove these ${n} labourers`),
+    untickedDone: (n: number) => (n === 1 ? '1 day unticked.' : `${n} days unticked.`),
+    removedNoDays: (names: string) => `Removed (no days left): ${names}.`,
+    goLiveAttendance: 'Go to Live attendance',
+    openEntry: (no: number) => `Open entry #${no}`,
+    goStep1: 'Go to step 1',
+    goStep2: 'Go to labourers',
+    openAgain: 'Open it again',
+    inEntryRow: (what: string) => `Already in ${what} for this day – can’t be marked present here.`,
+    markAbsent: (n: number) => (n === 1 ? 'Mark them absent' : `Mark these ${n} absent`),
+    inEntryBanner: (n: number) =>
+      n === 1
+        ? '1 labourer is already paid in a typed entry for this day, so they can’t be marked present.'
+        : `${n} labourers are already paid in a typed entry for this day, so they can’t be marked present.`,
+  },
   entry: {
     title: 'New weekly entry',
     resendTitle: 'Edit & resend',

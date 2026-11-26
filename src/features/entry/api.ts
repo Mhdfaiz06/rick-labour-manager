@@ -45,6 +45,39 @@ export async function submitStatement(d: Draft, plans: WagePlan[]): Promise<stri
   return data
 }
 
+/** A labourer-day in the draft that is already paid elsewhere. */
+export interface Clash {
+  labourer_id: string
+  labourer_name: string
+  date: string
+  day: string
+  kind: 'attendance' | 'entry'
+  road: string
+  entry_no: number | null
+  entry_type: string | null
+  source: string | null
+  entry_id: string | null
+}
+
+export interface EntryCheck {
+  ok: boolean
+  code?: string
+  message?: string
+  clashes: Clash[]
+}
+
+/** Would the server accept this entry (new, or my pending one being edited)? Nothing is saved. */
+export async function checkEntry(d: Draft, plans: WagePlan[]): Promise<EntryCheck> {
+  const p = buildPayload(d, plans)
+  const { data, error } = await supabase.rpc('check_entry', {
+    p: (d.editOf ? { ...p, resubmission_of: undefined } : p) as unknown as Json,
+    ...(d.editOf ? { p_edit: d.editOf, p_version: d.editVersion ?? 0 } : {}),
+  })
+  if (error) throw error
+  const r = data as unknown as EntryCheck
+  return { ...r, clashes: Array.isArray(r.clashes) ? r.clashes : [] }
+}
+
 type LineRow = {
   labourer_id: string
   labourer_name: string

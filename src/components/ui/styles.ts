@@ -29,3 +29,7 @@ export function describedBy(id: string, hint?: unknown, error?: unknown): string
   if (hint) return `${id}-hint`
   return undefined
 }
+
+/** A send button greyed out because the server refused what is on the form (plainly grey, not faded colour). */
+export const blockedClasses =
+  'disabled:opacity-100 disabled:bg-surface-2 disabled:text-muted disabled:border disabled:border-border disabled:shadow-none'

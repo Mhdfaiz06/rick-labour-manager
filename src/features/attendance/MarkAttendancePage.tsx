@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { CheckCheck, CloudOff, Info, Lock } from 'lucide-react'
+import { AlertTriangle, CheckCheck, CloudOff, Info, Lock, UserX } from 'lucide-react'
 import { Page } from '../../components/layout/Page'
 import { ActionBar } from '../../components/layout/ActionBar'
 import { Banner } from '../../components/ui/Banner'
@@ -17,6 +17,9 @@ import { useAsync } from '../../hooks/useAsync'
 import { useOnline } from '../../hooks/useOnline'
 import { addDays, formatDay, formatDateTime } from '../../lib/dates'
 import { friendlyError, isNetworkError } from '../../lib/errors'
+import { sendKey } from '../../lib/refusal'
+import { useRefusal } from '../../hooks/useRefusal'
+import { RefusalBody, RefusalDialog } from '../../components/ui/RefusalDialog'
 import { formatRupees } from '../../lib/money'
 import { S } from '../../lib/strings'
 import { getAttendance, saveAttendance, type AttendanceDay, type AttRow } from './api'
@@ -104,6 +107,14 @@ function Sheet({ day }: { day: AttendanceDay }) {
   const saving = useRef(false)
   const works = useMemo(() => (day.plan?.components ?? []).filter((c) => c.kind === 'work'), [day.plan])
   const readOnly = !day.editable
+  // Already paid in a typed entry for this day: can't be marked present (the server refuses it).
+  const inEntry = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const x of day.in_entries ?? [])
+      m.set(x.labourer_id, S.refusal.clashEntryName(x.entry_no, x.entry_type, false))
+    return m
+  }, [day.in_entries])
+  const refused = useRefusal(sendKey(rows))
 
   // The update popup waits while there are changes not saved on the server (they are in the draft).
   useUnsavedWork(dirty && !readOnly, {
@@ -122,7 +133,7 @@ function Sheet({ day }: { day: AttendanceDay }) {
     setDirty(true)
   }
   const markAll = () => {
-    setRows((rs) => rs.map((r) => ({ ...r, present: true })))
+    setRows((rs) => rs.map((r) => ({ ...r, present: !inEntry.has(r.labourer_id) || r.present })))
     setDirty(true)
   }
 
@@ -145,7 +156,7 @@ function Sheet({ day }: { day: AttendanceDay }) {
         setDirty(true)
         if (!silent) toast.info(S.att.keptOffline)
       } else if (!silent) {
-        toast.error(friendlyError(e))
+        refused.refuse(friendlyError(e))
       }
       return false
     } finally {
@@ -166,6 +177,13 @@ function Sheet({ day }: { day: AttendanceDay }) {
   }, [notSynced, online])
 
   const present = rows.filter((r) => r.present)
+  const lockedPresent = present.filter((r) => inEntry.has(r.labourer_id))
+  const markAbsent = () => {
+    setRows((rs) => rs.map((r) => (inEntry.has(r.labourer_id) ? { ...r, present: false, work: {}, extras: [] } : r)))
+    setDirty(true)
+    refused.closePopup()
+  }
+  const blocked = lockedPresent.length > 0 || refused.blocked
   const workCounts = works.map((w) => ({ code: w.code, n: present.filter((r) => r.work[w.code]).length }))
   const extras = present.reduce((n, r) => n + r.extras.reduce((m, e) => m + (e.amount || 0), 0), 0)
   const shown = q.trim()
@@ -197,6 +215,38 @@ function Sheet({ day }: { day: AttendanceDay }) {
         </Banner>
       )}
 
+      {!readOnly && lockedPresent.length > 0 && (
+        <Banner icon={AlertTriangle} tone="danger">
+          <p className="font-semibold">{S.refusal.inEntryBanner(lockedPresent.length)}</p>
+          <p className="text-sm">{lockedPresent.map((r) => r.labourer_name).join(', ')}</p>
+          <Button variant="danger" className="mt-2" icon={<UserX className="size-5" aria-hidden="true" />} onClick={markAbsent}>
+            {S.refusal.markAbsent(lockedPresent.length)}
+          </Button>
+        </Banner>
+      )}
+      {refused.refusal && (
+        <div role="alert" className="rounded-[var(--radius-card)] border-2 border-danger bg-surface p-4">
+          <RefusalBody refusal={refused.refusal} />
+        </div>
+      )}
+      <RefusalDialog
+        refusal={refused.refusal}
+        open={refused.popupOpen}
+        title={S.refusal.notSaved}
+        onClose={refused.closePopup}
+        actions={
+          refused.refusal?.kind === 'stale' ? (
+            <Button block onClick={() => window.location.reload()}>
+              {S.refusal.openAgain}
+            </Button>
+          ) : lockedPresent.length > 0 ? (
+            <Button variant="danger" block icon={<UserX className="size-5" aria-hidden="true" />} onClick={markAbsent}>
+              {S.refusal.markAbsent(lockedPresent.length)}
+            </Button>
+          ) : undefined
+        }
+      />
+
       {readOnly && !day.sheet ? (
         <EmptyState icon={Info} message={S.att.notMarked} />
       ) : rows.length === 0 ? (
@@ -207,7 +257,7 @@ function Sheet({ day }: { day: AttendanceDay }) {
             {rows.length > SEARCH_FROM && (
               <SearchInput className="min-w-0 sm:flex-1" value={q} onChange={setQ} label={S.att.search} />
             )}
-            {!readOnly && present.length < rows.length && (
+            {!readOnly && rows.some((r) => !r.present && !inEntry.has(r.labourer_id)) && (
               <Button variant="secondary" icon={<CheckCheck className="size-5" aria-hidden="true" />} onClick={markAll}>
                 {S.att.markAll}
               </Button>
@@ -220,6 +270,7 @@ function Sheet({ day }: { day: AttendanceDay }) {
                 row={r}
                 works={works}
                 readOnly={readOnly}
+                inEntry={inEntry.get(r.labourer_id)}
                 onChange={(fn) => update(r.labourer_id, fn)}
               />
             ))}
@@ -240,6 +291,8 @@ function Sheet({ day }: { day: AttendanceDay }) {
               label={day.sheet ? S.att.slideUpdate : S.att.slideMark}
               doneLabel={S.att.slideDone}
               onConfirm={() => send(false)}
+              disabled={blocked}
+              disabledLabel={S.refusal.blockedSlide}
             />
           </div>
         </ActionBar>

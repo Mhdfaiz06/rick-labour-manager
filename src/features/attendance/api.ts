@@ -63,6 +63,8 @@ export interface AttendanceDay extends DayInfo {
   sheet: Sheet | null
   labourers: { id: string; full_name: string }[]
   plan: PlanInfo | null
+  /** Labourers already paid in a typed (manual) entry on this day: they can't be marked present. */
+  in_entries?: { labourer_id: string; entry_no: number; entry_type: string; entry_id: string }[]
 }
 
 export interface WeekDay extends DayInfo {

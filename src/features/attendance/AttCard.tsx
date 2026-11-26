@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react'
+import { AlertTriangle, Check, X } from 'lucide-react'
 import { Switch } from '../../components/ui/Switch'
 import { cn } from '../../lib/cn'
 import { formatRupees } from '../../lib/money'
@@ -11,10 +11,12 @@ interface Props {
   works: PlanComponent[]
   readOnly?: boolean
   onChange?: (update: (r: AttRow) => AttRow) => void
+  /** Already paid in a typed entry for this day ("weekly entry #12"): Present is not allowed. */
+  inEntry?: string
 }
 
 /** One labourer on the attendance sheet: Present / Absent, work types done, extra work. */
-export function AttCard({ row, works, readOnly = false, onChange }: Props) {
+export function AttCard({ row, works, readOnly = false, onChange, inEntry }: Props) {
   const set = (patch: Partial<AttRow>) => onChange?.((r) => ({ ...r, ...patch }))
   const id = `att-${row.labourer_id}`
   const extrasTotal = row.extras.reduce((n, e) => n + (e.amount || 0), 0)
@@ -24,7 +26,11 @@ export function AttCard({ row, works, readOnly = false, onChange }: Props) {
       className={cn(
         'rounded-[var(--radius-card)] border p-3',
         // Absent: dimmed (darker card, no shadow, muted name) – no transparency, so contrast stays AA.
-        row.present ? 'border-accent/50 bg-surface shadow-[var(--shadow)]' : 'border-border bg-surface-2',
+        inEntry && row.present
+          ? 'border-2 border-danger bg-surface'
+          : row.present
+            ? 'border-accent/50 bg-surface shadow-[var(--shadow)]'
+            : 'border-border bg-surface-2',
       )}
     >
       <div className="flex items-center gap-3">
@@ -49,12 +55,14 @@ export function AttCard({ row, works, readOnly = false, onChange }: Props) {
                   type="button"
                   role="radio"
                   aria-checked={on}
+                  disabled={v && !!inEntry && !on}
                   onClick={() => set({ present: v })}
                   className={cn(
                     'inline-flex min-h-11 min-w-[5.5rem] items-center justify-center gap-1 rounded-full px-3 font-semibold transition-colors',
                     on && v && 'bg-accent text-primary-fg shadow',
                     on && !v && 'bg-surface text-text shadow',
                     !on && 'text-muted',
+                    v && !!inEntry && !on && 'cursor-not-allowed line-through',
                   )}
                 >
                   {v ? <Check className="size-5" aria-hidden="true" /> : <X className="size-5" aria-hidden="true" />}
@@ -65,6 +73,13 @@ export function AttCard({ row, works, readOnly = false, onChange }: Props) {
           </div>
         )}
       </div>
+
+      {inEntry && !readOnly && (
+        <p className="mt-2 flex items-start gap-1.5 text-sm font-semibold text-danger">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span className="break-words">{S.refusal.inEntryRow(inEntry)}</span>
+        </p>
+      )}
 
       {row.present && works.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-2">

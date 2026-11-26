@@ -5,6 +5,7 @@ import { Page } from '../../components/layout/Page'
 import { ActionBar } from '../../components/layout/ActionBar'
 import { Banner } from '../../components/ui/Banner'
 import { Button } from '../../components/ui/Button'
+import { blockedClasses } from '../../components/ui/styles'
 import { Card } from '../../components/ui/Card'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { ErrorCard } from '../../components/ui/ErrorCard'
@@ -13,7 +14,10 @@ import { SkeletonList } from '../../components/ui/Skeleton'
 import { useToast } from '../../components/ui/Toast'
 import { useAsync } from '../../hooks/useAsync'
 import { formatDay, formatShort } from '../../lib/dates'
-import { friendlyError } from '../../lib/errors'
+import { friendlyError, isNetworkError } from '../../lib/errors'
+import { sendKey } from '../../lib/refusal'
+import { useRefusal } from '../../hooks/useRefusal'
+import { RefusalBody, RefusalDialog } from '../../components/ui/RefusalDialog'
 import { notifyStatementsChanged } from '../../lib/events'
 import { formatRupees } from '../../lib/money'
 import { planOptionLabel, planSpec, type PlanSnapshot, type WagePlan } from '../../lib/plans'
@@ -107,6 +111,8 @@ function Bill({ p, plans, mode }: { p: BillPreview; plans: WagePlan[]; mode: Mod
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
   const dirty = touched && !sent
+  // A refused send greys the button out until the plan or a labourer's choices are changed.
+  const refused = useRefusal(sendKey({ planId, choices }))
 
   // Kept on the phone until sent; the update popup waits meanwhile.
   useEffect(() => {
@@ -174,7 +180,8 @@ function Bill({ p, plans, mode }: { p: BillPreview; plans: WagePlan[]; mode: Mod
       notifyStatementsChanged()
       navigate(`/statements/${id}`, { replace: true })
     } catch (e) {
-      toast.error(friendlyError(e))
+      if (isNetworkError(e)) toast.error(friendlyError(e))
+      else refused.refuse(friendlyError(e))
     } finally {
       setBusy(false)
     }
@@ -259,6 +266,22 @@ function Bill({ p, plans, mode }: { p: BillPreview; plans: WagePlan[]; mode: Mod
         </dl>
       </Card>
 
+      {refused.refusal && (
+        <div id="bill-refusal" role="alert" className="rounded-[var(--radius-card)] border-2 border-danger bg-surface p-4">
+          <RefusalBody
+            refusal={refused.refusal}
+            extra={refused.refusal.kind === 'stale' && <ReloadButton />}
+          />
+        </div>
+      )}
+      <RefusalDialog
+        refusal={refused.refusal}
+        open={refused.popupOpen}
+        title={mode === 'edit' ? S.refusal.notSaved : S.refusal.notSent}
+        onClose={refused.closePopup}
+        actions={refused.refusal?.kind === 'stale' ? <ReloadButton /> : undefined}
+      />
+
       <ActionBar
         label={S.att.billing}
         lead={
@@ -268,10 +291,19 @@ function Bill({ p, plans, mode }: { p: BillPreview; plans: WagePlan[]; mode: Mod
           </p>
         }
       >
-        <Button size="lg" loading={busy} disabled={!planId || included.length === 0} onClick={() => void send()} icon={<Send className="size-5" aria-hidden="true" />}>
+        <Button size="lg" loading={busy} disabled={!planId || included.length === 0 || refused.blocked} aria-describedby={refused.blocked ? 'bill-refusal' : undefined} className={refused.blocked ? blockedClasses : undefined} onClick={() => void send()} icon={<Send className="size-5" aria-hidden="true" />}>
           {mode === 'edit' ? S.att.saveChanges : S.att.sendForApproval}
         </Button>
       </ActionBar>
     </>
+  )
+}
+
+/** Load the bill again from the server (what you chose is kept on the phone). */
+function ReloadButton() {
+  return (
+    <Button variant="secondary" block onClick={() => window.location.reload()}>
+      {S.refusal.openAgain}
+    </Button>
   )
 }

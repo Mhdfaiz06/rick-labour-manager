@@ -125,7 +125,13 @@ Mark who came to work every day, then bill the week from it – no need to type 
   named by the week-ending date. Billed days are locked. If the DGM rejects a bill, its days can be billed
   again (open it → Edit & resend). Reminders come on the week-ending day at 6 PM and the next day at 10 AM if
   anything is still not billed.
-- Someone present in attendance can't also be put in a manual daily or weekly entry for that day.
+- Someone present in attendance can't also be put in a manual daily or weekly entry for that day. The entry form
+  shows this while you fill it in: the day is marked red on the labourer ("Thu 26 Nov: in Live attendance (VC Road) –
+  pay it from there") and **Send for approval** stays grey. Tap **Untick these days**, send the rest, and bill that
+  day from Live attendance. The other way round, Mark attendance shows "Already in weekly entry #12 for this day" for
+  a labourer who is already paid in a typed entry.
+- If anything can't be sent, a pop-up **"Not sent – fix this first"** says why and how to fix it. The button stays
+  grey until you change something.
 
 **More → Attendance**: all attendance you can see, week by week, by day or by labourer, with filters and CSV.
 

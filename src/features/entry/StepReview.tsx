@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Card } from '../../components/ui/Card'
 import { Banner } from '../../components/ui/Banner'
@@ -19,10 +20,11 @@ interface Props {
   plans: WagePlan[]
   plan: WagePlan | null
   problems: string[]
-  sendError: string | null
+  /** The server's refusal (with how to fix it), shown above the summary. */
+  notice?: ReactNode
 }
 
-export function StepReview({ draft, roadLabel, daily = false, plans, plan, problems, sendError }: Props) {
+export function StepReview({ draft, roadLabel, daily = false, plans, plan, problems, notice }: Props) {
   const rows = draft.lines.map((l) => ({ l, plan: linePlan(l, plan, plans), own: isOverridden(l, plan) }))
   const ready = rows.every((r) => r.plan)
   const totals = ready ? computeTotals(rows.map((r) => ({ line: r.l, plan: r.plan as WagePlan }))) : null
@@ -38,11 +40,7 @@ export function StepReview({ draft, roadLabel, daily = false, plans, plan, probl
           </ul>
         </Banner>
       )}
-      {sendError && (
-        <Banner icon={AlertTriangle} tone="danger">
-          {sendError}
-        </Banner>
-      )}
+      {notice}
 
       <Card>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">

@@ -392,6 +392,17 @@ rate snapshot unchanged after new rate.
   `attach_report_screenshot(report)` links it once the file exists. The block is skipped where Storage isn't
   installed (local test databases).
 
+## v2.4.4 – Checking an entry before it is sent (migration 0025)
+- `check_entry(p, p_edit, p_version)` → `{ ok, code, message, clashes }`: runs the real `submit_statement` (or
+  `update_statement` for an edit) inside a sub-transaction and rolls it back, so the answer is exactly what Send
+  would say. Nothing is saved, logged or notified; `submit_statement` uses a throw-away negative `entry_no` while
+  `is_entry_check()` is true (a flag tied to the current transaction), so real entry numbers have no gaps.
+  Bills made from attendance are not dry-run (they are rebuilt by the server when sent).
+- `entry_day_clashes(type, road, week, lines, self, resub)` (internal): every ticked labourer-day already present in
+  attendance or in another entry where the double-day rule applies; empty for a road the caller can't access.
+- `att_entry_locks(road, date)` (internal) → `get_attendance(...).in_entries`: labourers of the road already in a
+  manual entry on that date.
+
 ## v2.4.2 – Developer report inbox (migration 0024)
 - `report_messages` (the reply thread): read by the report's sender and the developer; no direct writes.
 - Developer functions (service role, via the developer Edge Function): `dev_reports(filter, limit, offset)` (status,

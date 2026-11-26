@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { CheckCircle2, Trash2, UserX } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Trash2, UserX } from 'lucide-react'
 import { Switch } from '../../components/ui/Switch'
 import { cn } from '../../lib/cn'
 import { IconButton } from '../../components/ui/IconButton'
@@ -40,6 +40,8 @@ interface Props {
   /** Receives an updater so quick successive taps never overwrite each other. */
   onChange: (index: number, update: (line: DraftLine) => DraftLine) => void
   onRemove: (index: number, line: DraftLine) => void
+  /** Ticked days the server says are already paid elsewhere (marked red, with why). */
+  clashes?: { key: DayKey; text: string }[]
 }
 
 function LabourerCardInner({
@@ -52,6 +54,7 @@ function LabourerCardInner({
   plan,
   onChange,
   onRemove,
+  clashes = [],
 }: Props) {
   const days = countDays(line.days)
   const dates = datesBetween(period.start, period.end)
@@ -60,6 +63,7 @@ function LabourerCardInner({
   const problems = plan ? lineProblems(line.name, line, plan).filter((p) => !p.includes('tick at least')) : []
   const overridden = line.planId !== null && line.planId !== entryPlan?.id
   const id = `l${index}`
+  const clashKeys = new Set(clashes.map((c) => c.key))
 
   // Fewer days present: no work type may have more days than that.
   const withDays = (l: DraftLine, next: DraftLine['days']): DraftLine => {
@@ -85,7 +89,7 @@ function LabourerCardInner({
       aria-labelledby={`${id}-name`}
       className={cn(
         'rounded-[var(--radius-card)] border bg-surface p-4 shadow-[var(--shadow)]',
-        line.rejectReason ? 'border-2 border-danger' : 'border-border',
+        line.rejectReason || clashes.length > 0 ? 'border-2 border-danger' : 'border-border',
       )}
     >
       <header className="-mt-2 -mr-2 mb-2 flex items-center gap-2">
@@ -124,8 +128,11 @@ function LabourerCardInner({
                 key={d}
                 pressed={line.days[keys[i]]}
                 onToggle={() => toggleDay(keys[i])}
-                className="min-w-0 flex-col gap-0 rounded-xl px-0 py-1 text-[0.8rem] leading-tight"
-                label={`${dayName(d)} ${d.slice(8)}`}
+                className={cn(
+                  'min-w-0 flex-col gap-0 rounded-xl px-0 py-1 text-[0.8rem] leading-tight',
+                  clashKeys.has(keys[i]) && 'ring-2 ring-danger ring-offset-2 ring-offset-surface',
+                )}
+                label={`${dayName(d)} ${d.slice(8)}${clashKeys.has(keys[i]) ? ` – ${S.refusal.clashShort}` : ''}`}
               >
                 <span>{dayName(d)}</span>
                 <span className="text-[0.7rem] font-normal opacity-85">{Number(d.slice(8))}</span>
@@ -147,6 +154,17 @@ function LabourerCardInner({
             <span className="text-sm text-muted">{S.entry.days(days)}</span>
           </div>
         </>
+      )}
+
+      {clashes.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1 rounded-lg bg-danger/[var(--badge-alpha)] px-3 py-2 text-sm font-semibold text-danger">
+          {clashes.map((c) => (
+            <li key={c.key + c.text} className="flex items-start gap-1.5">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span className="break-words">{c.text}</span>
+            </li>
+          ))}
+        </ul>
       )}
 
       <Select

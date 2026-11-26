@@ -983,6 +983,7 @@ export type Database = {
         Returns: undefined
       }
       can_access_road: { Args: { code: string }; Returns: boolean }
+      check_entry: { Args: { p: Json; p_edit?: string; p_version?: number }; Returns: Json }
       check_resubmission: {
         Args: { p_me: string; p_original: string }
         Returns: undefined

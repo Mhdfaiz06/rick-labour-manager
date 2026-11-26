@@ -2,6 +2,26 @@
 
 One entry per version. Newest first.
 
+## 2.4.4 – 2026-11-26
+- **Entries are checked before they are sent.** A moment after each change the server checks the entry exactly as
+  it would on Send (and undoes it – nothing is saved, logged or numbered). Days already paid elsewhere – present in
+  Live attendance, or in another entry or bill – are marked red on the labourer's card ("Thu 26 Nov: in Live
+  attendance (VC Road) – pay it from there"), with **Untick these days** (daily: remove those labourers) and
+  **Go to Live attendance**. Any other refusal (same road/week/section, inactive labourer, missing days, date,
+  amounts…) shows on the review step with how to fix it, and **Send stays grey until it is fixed**.
+  (Found when a supervisor's weekly entry for VC Road was refused for a day already in attendance: the note appeared
+  but Send seemed to do nothing.)
+- **Refused after Send** (any form – weekly / daily entry, edit, resend, weekly billing, mark attendance): a pop-up
+  "Not sent – fix this first" with the reason, how to fix it and buttons that do it (untick the days, go to the
+  right step, open it again…). The button stays grey until something is changed; a network problem is not a
+  refusal (try again as before).
+- **Mark attendance**: labourers already in a typed entry for that day are marked ("Already in weekly entry #12 for
+  this day") and can't be marked present (Mark all present skips them; **Mark them absent** fixes a saved draft).
+- Server: migration 0025 (`check_entry`, `entry_day_clashes`, `att_entry_locks`; `get_attendance` returns
+  `in_entries`; `submit_statement` gives a check a throw-away negative entry number so real numbers have no gaps).
+- Tests: 31 database checks for the check (nothing saved, no number used, every clash listed, edits, access),
+  36 unit tests for the refusal advice; the real VC Road case on 360/390/412 px, light and dark.
+
 ## 2.4.3 – 2026-11-25
 - Test release to check the update notice on real phones (manual checklist step 2). No changes to the app,
   the database or the server functions.

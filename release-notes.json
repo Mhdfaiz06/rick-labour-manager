@@ -1,5 +1,14 @@
 {
   "_help": "Release notes shown to users in the update popup and the What's new card. Add the new version at the top before every release: 1-5 short points in plain language (max 140 characters each). Set required: true, or raise min_supported_version, only when a database change breaks older app versions. The build fails if package.json's version has no notes here.",
+  "2.4.4": {
+    "notes": [
+      "Entries are checked as you fill them in: a day already paid elsewhere is marked red, with a one-tap “Untick these days”.",
+      "If something can’t be sent, a pop-up says why and how to fix it. Send stays grey until it is fixed.",
+      "Mark attendance shows who is already in a typed entry that day – they can’t be marked present."
+    ],
+    "required": false,
+    "min_supported_version": "2.3.0"
+  },
   "2.4.3": {
     "notes": [
       "Test update: checks that the update notice works on your phone. Nothing else has changed."
